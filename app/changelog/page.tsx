@@ -1,4 +1,4 @@
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Changelog - Canfly Avrora',
@@ -77,8 +77,11 @@ export default function ChangelogPage() {
               <span className="text-gray-500">{entry.date}</span>
             </div>
             <ul className="space-y-2">
-              {entry.changes.map((change, index) => (
-                <li key={index} className="flex items-start gap-2">
+              {entry.changes.map((change) => (
+                <li
+                  key={`${change.type}-${change.description}`}
+                  className="flex items-start gap-2"
+                >
                   <span className="text-xl">{getTypeEmoji(change.type)}</span>
                   <span className={getTypeColor(change.type)}>
                     {change.description}
