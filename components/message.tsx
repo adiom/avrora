@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { memo, useState } from 'react';
 import type { Vote } from '@/lib/db/schema';
 import { DocumentToolCall, DocumentToolResult } from './document';
-import { PencilEditIcon, SparklesIcon } from './icons';
+import { PencilEditIcon, SparklesIcon, LoaderIcon } from './icons';
 import { Markdown } from './markdown';
 import { MessageActions } from './message-actions';
 import { PreviewAttachment } from './preview-attachment';
@@ -183,6 +183,8 @@ const PurePreviewMessage = ({
                           args={args}
                           isReadonly={isReadonly}
                         />
+                      ) : toolName === 'mcpDeepresearch' ? (
+                        <DeepResearchMessage />
                       ) : null}
                     </div>
                   );
@@ -212,6 +214,8 @@ const PurePreviewMessage = ({
                           result={result}
                           isReadonly={isReadonly}
                         />
+                      ) : toolName === 'mcpDeepresearch' ? (
+                        <DeepResearchResult result={result} />
                       ) : (
                         <pre>{JSON.stringify(result, null, 2)}</pre>
                       )}
@@ -281,5 +285,99 @@ export const ThinkingMessage = () => {
         </div>
       </div>
     </motion.div>
+  );
+};
+
+export const DeepResearchMessage = () => {
+  const role = 'assistant';
+
+  return (
+    <motion.div
+      data-testid="message-assistant-researching"
+      className="w-full mx-auto max-w-3xl px-4 group/message min-h-96"
+      initial={{ y: 5, opacity: 0 }}
+      animate={{ y: 0, opacity: 1, transition: { delay: 1 } }}
+      data-role={role}
+    >
+      <div
+        className={cx(
+          'flex gap-4 group-data-[role=user]/message:px-3 w-full group-data-[role=user]/message:w-fit group-data-[role=user]/message:ml-auto group-data-[role=user]/message:max-w-2xl group-data-[role=user]/message:py-2 rounded-xl',
+          {
+            'group-data-[role=user]/message:bg-muted': true,
+          },
+        )}
+      >
+        <div className="size-8 flex items-center rounded-full justify-center ring-1 shrink-0 ring-border">
+          <SparklesIcon size={14} />
+        </div>
+
+        <div className="flex flex-col gap-2 w-full">
+          <div className="flex flex-col gap-4 text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <div className="animate-spin">
+                <LoaderIcon />
+              </div>
+              <span>Провожу глубокое исследование...</span>
+            </div>
+            <div className="text-sm text-muted-foreground/70">
+              Это может занять некоторое время. Я анализирую информацию и
+              готовлю подробный ответ.
+            </div>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
+export const DeepResearchResult = ({ result }: { result: string }) => {
+  // Функция для очистки системных символов
+  const cleanMessage = (text: string) => {
+    return text
+      .replace(/data: /g, '') // Удаляем префикс data:
+      .replace(/\\n/g, '\n') // Заменяем \n на реальные переносы строк
+      .replace(/\\"/g, '"') // Заменяем экранированные кавычки
+      .replace(/\\t/g, '  ') // Заменяем табуляцию на пробелы
+      .trim(); // Убираем лишние пробелы в начале и конце
+  };
+
+  // Проверяем, является ли результат JSON-строкой
+  if (result.startsWith('data: {')) {
+    try {
+      // Извлекаем JSON из строки data: {...}
+      const jsonStr = cleanMessage(result);
+      const data = JSON.parse(jsonStr);
+
+      // Если это сообщение о начале исследования
+      if (data.status === 'started') {
+        return (
+          <div className="prose prose-sm max-w-none dark:prose-invert">
+            <div className="text-muted-foreground">Исследование начато...</div>
+          </div>
+        );
+      }
+
+      // Если это финальное сообщение с результатами
+      if (data.status === 'done') {
+        return (
+          <div className="prose prose-sm max-w-none dark:prose-invert">
+            <div className="space-y-6">
+              <Markdown>{cleanMessage(data.message)}</Markdown>
+            </div>
+          </div>
+        );
+      }
+    } catch (e) {
+      console.error('Error parsing JSON:', e);
+    }
+  }
+
+  // Если это markdown или другой формат
+  return (
+    <div className="prose prose-sm max-w-none dark:prose-invert">
+      <div className="space-y-6">
+        <Markdown>{cleanMessage(result)}</Markdown>
+      </div>
+    </div>
   );
 };

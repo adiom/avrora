@@ -332,7 +332,7 @@ const PureToolbar = ({
     timeoutRef.current = setTimeout(() => {
       setSelectedTool(null);
       setIsToolbarVisible(false);
-    }, 2000);
+    }, 5000);
   };
 
   const cancelCloseTimer = () => {

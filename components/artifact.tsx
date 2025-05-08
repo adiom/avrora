@@ -172,7 +172,7 @@ function PureArtifact({
 
   const debouncedHandleContentChange = useDebounceCallback(
     handleContentChange,
-    2000,
+    5000,
   );
 
   const saveContent = useCallback(

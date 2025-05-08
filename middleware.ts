@@ -25,7 +25,13 @@ export async function middleware(request: NextRequest) {
     return new Response('pong', { status: 200 });
   }
 
+  // Пропускаем все запросы к API аутентификации
   if (pathname.startsWith('/api/auth')) {
+    return response;
+  }
+
+  // Пропускаем запросы к SSE
+  if (pathname.startsWith('/sse')) {
     return response;
   }
 
