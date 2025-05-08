@@ -21,27 +21,34 @@ export const createDocument = ({ session, dataStream }: CreateDocumentProps) =>
       kind: z.enum(artifactKinds),
     }),
     execute: async ({ title, kind }) => {
+      console.log('🔄 createDocument called with:', { title, kind });
+
       const id = generateUUID();
+      console.log('📝 Generated document ID:', id);
 
       dataStream.writeData({
         type: 'kind',
         content: kind,
       });
+      console.log('📤 Wrote kind to dataStream:', kind);
 
       dataStream.writeData({
         type: 'id',
         content: id,
       });
+      console.log('📤 Wrote id to dataStream:', id);
 
       dataStream.writeData({
         type: 'title',
         content: title,
       });
+      console.log('📤 Wrote title to dataStream:', title);
 
       dataStream.writeData({
         type: 'clear',
         content: '',
       });
+      console.log('📤 Wrote clear to dataStream');
 
       const documentHandler = documentHandlersByArtifactKind.find(
         (documentHandlerByArtifactKind) =>
@@ -49,23 +56,35 @@ export const createDocument = ({ session, dataStream }: CreateDocumentProps) =>
       );
 
       if (!documentHandler) {
+        console.error('❌ No document handler found for kind:', kind);
         throw new Error(`No document handler found for kind: ${kind}`);
       }
+      console.log('✅ Found document handler for kind:', kind);
 
-      await documentHandler.onCreateDocument({
-        id,
-        title,
-        dataStream,
-        session,
-      });
+      try {
+        await documentHandler.onCreateDocument({
+          id,
+          title,
+          dataStream,
+          session,
+        });
+        console.log('✅ Document handler onCreateDocument completed');
+      } catch (error) {
+        console.error('❌ Error in documentHandler.onCreateDocument:', error);
+        throw error;
+      }
 
       dataStream.writeData({ type: 'finish', content: '' });
+      console.log('📤 Wrote finish to dataStream');
 
-      return {
+      const result = {
         id,
         title,
         kind,
         content: 'A document was created and is now visible to the user.',
       };
+      console.log('✅ createDocument completed successfully:', result);
+
+      return result;
     },
   });

@@ -19,24 +19,29 @@ function PureSuggestedActions({
 }: SuggestedActionsProps) {
   const suggestedActions = [
     {
-      title: 'What are the advantages',
-      label: 'of using Next.js?',
-      action: 'What are the advantages of using Next.js?',
+      title: 'Расскажи мне про',
+      label: 'будущее ИИ',
+      action: 'Расскажи мне про будущее ИИ',
     },
     {
-      title: 'Write code to',
-      label: `demonstrate djikstra's algorithm`,
-      action: `Write code to demonstrate djikstra's algorithm`,
+      title: 'Как Аврора',
+      label: 'учится новому?',
+      action: 'Как Аврора учится новому?',
     },
     {
-      title: 'Help me write an essay',
-      label: `about silicon valley`,
-      action: `Help me write an essay about silicon valley`,
+      title: 'Объясни простыми словами',
+      label: 'квантовые компьютеры',
+      action: 'Объясни простыми словами квантовые компьютеры',
     },
     {
-      title: 'What is the weather',
-      label: 'in San Francisco?',
-      action: 'What is the weather in San Francisco?',
+      title: 'Поделись интересным фактом',
+      label: 'о космосе',
+      action: 'Поделись интересным фактом о космосе',
+    },
+    {
+      title: 'Что такое эмпатия',
+      label: 'с точки зрения ИИ?',
+      action: 'Что такое эмпатия с точки зрения ИИ?',
     },
   ];
 

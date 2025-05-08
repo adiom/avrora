@@ -4,6 +4,8 @@ import {
   createDataStream,
   smoothStream,
   streamText,
+  type Message,
+  type Attachment,
 } from 'ai';
 import { auth, type UserType } from '@/app/(auth)/auth';
 import { type RequestHints, systemPrompt } from '@/lib/ai/prompts';
@@ -64,29 +66,44 @@ export async function POST(request: Request) {
 
   try {
     const json = await request.json();
+    console.log('📥 Received request body:', json);
     requestBody = postRequestBodySchema.parse(json);
-  } catch (_) {
+  } catch (error) {
+    console.error('❌ Invalid request body:', error);
     return new Response('Invalid request body', { status: 400 });
   }
 
   try {
     const { id, message, selectedChatModel, selectedVisibilityType } =
       requestBody;
+    console.log('🤖 Processing request:', {
+      id,
+      selectedChatModel,
+      selectedVisibilityType,
+    });
 
     const session = await auth();
+    console.log('👤 Session:', session?.user?.id);
 
     if (!session?.user) {
+      console.error('❌ Unauthorized: No user session');
       return new Response('Unauthorized', { status: 401 });
     }
 
     const userType: UserType = session.user.type;
+    console.log('👤 User type:', userType);
 
     const messageCount = await getMessageCountByUserId({
       id: session.user.id,
       differenceInHours: 24,
     });
+    console.log('📊 Message count:', messageCount);
 
     if (messageCount > entitlementsByUserType[userType].maxMessagesPerDay) {
+      console.error('❌ Rate limit exceeded:', {
+        messageCount,
+        maxMessages: entitlementsByUserType[userType].maxMessagesPerDay,
+      });
       return new Response(
         'You have exceeded your maximum number of messages for the day! Please try again later.',
         {
@@ -96,8 +113,10 @@ export async function POST(request: Request) {
     }
 
     const chat = await getChatById({ id });
+    console.log('💬 Chat:', chat?.id);
 
     if (!chat) {
+      console.log('📝 Creating new chat');
       const title = await generateTitleFromUserMessage({
         message,
       });
@@ -110,19 +129,31 @@ export async function POST(request: Request) {
       });
     } else {
       if (chat.userId !== session.user.id) {
+        console.error('❌ Forbidden: User does not own chat', {
+          chatUserId: chat.userId,
+          sessionUserId: session.user.id,
+        });
         return new Response('Forbidden', { status: 403 });
       }
     }
 
     const previousMessages = await getMessagesByChatId({ id });
+    console.log('💬 Previous messages count:', previousMessages.length);
 
     const messages = appendClientMessage({
-      // @ts-expect-error: todo add type conversion from DBMessage[] to UIMessage[]
-      messages: previousMessages,
+      messages: previousMessages.map((msg) => ({
+        id: msg.id,
+        role: msg.role as Message['role'],
+        content: '', // Пустая строка, так как content устарел
+        parts: msg.parts as Message['parts'],
+        createdAt: msg.createdAt,
+        experimental_attachments: (msg.attachments ?? []) as Attachment[],
+      })),
       message,
     });
 
     const { longitude, latitude, city, country } = geolocation(request);
+    console.log('📍 Location:', { longitude, latitude, city, country });
 
     const requestHints: RequestHints = {
       longitude,
@@ -145,24 +176,35 @@ export async function POST(request: Request) {
     });
 
     const streamId = generateUUID();
+    console.log('🔄 Stream ID:', streamId);
     await createStreamId({ streamId, chatId: id });
 
     const stream = createDataStream({
       execute: (dataStream) => {
+        console.log('🤖 Starting stream execution');
+        console.log('🤖 Selected chat model:', selectedChatModel);
+        console.log(
+          '🤖 Model provider:',
+          myProvider.languageModel(selectedChatModel),
+        );
+
+        const activeTools =
+          selectedChatModel === 'chat-model-reasoning'
+            ? []
+            : [
+                'getWeather',
+                'createDocument',
+                'updateDocument',
+                'requestSuggestions',
+              ];
+        console.log('🛠️ Active tools:', activeTools);
+
         const result = streamText({
           model: myProvider.languageModel(selectedChatModel),
           system: systemPrompt({ selectedChatModel, requestHints }),
           messages,
           maxSteps: 5,
-          experimental_activeTools:
-            selectedChatModel === 'chat-model-reasoning'
-              ? []
-              : [
-                  'getWeather',
-                  'createDocument',
-                  'updateDocument',
-                  'requestSuggestions',
-                ],
+          experimental_activeTools: activeTools,
           experimental_transform: smoothStream({ chunking: 'word' }),
           experimental_generateMessageId: generateUUID,
           tools: {
@@ -175,6 +217,7 @@ export async function POST(request: Request) {
             }),
           },
           onFinish: async ({ response }) => {
+            console.log('✅ Stream finished');
             if (session.user?.id) {
               try {
                 const assistantId = getTrailingMessageId({
@@ -205,8 +248,8 @@ export async function POST(request: Request) {
                     },
                   ],
                 });
-              } catch (_) {
-                console.error('Failed to save chat');
+              } catch (error) {
+                console.error('❌ Failed to save chat:', error);
               }
             }
           },
@@ -222,12 +265,17 @@ export async function POST(request: Request) {
           sendReasoning: true,
         });
       },
-      onError: () => {
+      onError: (error) => {
+        console.error('❌ Stream error:', error);
         return 'Oops, an error occurred!';
       },
     });
 
     const streamContext = getStreamContext();
+    console.log(
+      '🔄 Stream context:',
+      streamContext ? 'available' : 'not available',
+    );
 
     if (streamContext) {
       return new Response(
@@ -236,7 +284,8 @@ export async function POST(request: Request) {
     } else {
       return new Response(stream);
     }
-  } catch (_) {
+  } catch (error) {
+    console.error('❌ Unhandled error:', error);
     return new Response('An error occurred while processing your request!', {
       status: 500,
     });

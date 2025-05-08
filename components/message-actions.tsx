@@ -113,7 +113,7 @@ export function PureMessageActions({
               <ThumbUpIcon />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Upvote Response</TooltipContent>
+          <TooltipContent>Голосовать за ответ</TooltipContent>
         </Tooltip>
 
         <Tooltip>
@@ -166,7 +166,7 @@ export function PureMessageActions({
               <ThumbDownIcon />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Downvote Response</TooltipContent>
+          <TooltipContent>Голосовать против ответа</TooltipContent>
         </Tooltip>
       </div>
     </TooltipProvider>

@@ -36,6 +36,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
     }
 
+    console.log('📁 File details:', {
+      type: file.type,
+      size: file.size,
+      name: (file as File).name,
+    });
+
     const validatedFile = FileSchema.safeParse({ file });
 
     if (!validatedFile.success) {
@@ -43,6 +49,7 @@ export async function POST(request: Request) {
         .map((error) => error.message)
         .join(', ');
 
+      console.error('❌ File validation failed:', errorMessage);
       return NextResponse.json({ error: errorMessage }, { status: 400 });
     }
 
@@ -55,11 +62,14 @@ export async function POST(request: Request) {
         access: 'public',
       });
 
+      console.log('✅ File uploaded successfully:', data);
       return NextResponse.json(data);
     } catch (error) {
+      console.error('❌ Upload failed:', error);
       return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
     }
   } catch (error) {
+    console.error('❌ Request processing failed:', error);
     return NextResponse.json(
       { error: 'Failed to process request' },
       { status: 500 },
