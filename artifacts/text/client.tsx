@@ -159,7 +159,7 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
         appendMessage({
           role: 'user',
           content:
-            'Please add final polish and check for grammar, add section titles for better structure, and ensure everything reads smoothly.',
+            'Пожалуйста, Аврора, добавь финальную отделку и проверь грамматику, добавь заголовки разделов для лучшей структуры и убедитесь, что все читается плавно.',
         });
       },
     },
@@ -170,7 +170,7 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
         appendMessage({
           role: 'user',
           content:
-            'Please add suggestions you have that could improve the writing.',
+            'Пожалуйста, Аврора, добавь предложения, которые могут улучшить написание.',
         });
       },
     },

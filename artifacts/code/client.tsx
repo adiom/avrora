@@ -10,11 +10,14 @@ import {
 } from '@/components/icons';
 import { toast } from 'sonner';
 import { generateUUID } from '@/lib/utils';
-import {
-  Console,
-  ConsoleOutput,
-  ConsoleOutputContent,
-} from '@/components/console';
+import type { ConsoleOutputContent, ConsoleOutput } from '@/components/console';
+import { Console } from '@/components/console';
+
+declare global {
+  interface Window {
+    loadPyodide: (options: { indexURL: string }) => Promise<any>;
+  }
+}
 
 const OUTPUT_HANDLERS = {
   matplotlib: `
@@ -133,8 +136,13 @@ export const codeArtifact = new Artifact<'code', Metadata>({
         }));
 
         try {
-          // @ts-expect-error - loadPyodide is not defined
-          const currentPyodideInstance = await globalThis.loadPyodide({
+          if (typeof window.loadPyodide === 'undefined') {
+            throw new Error(
+              'Pyodide is not loaded yet. Please try again in a few seconds.',
+            );
+          }
+
+          const currentPyodideInstance = await window.loadPyodide({
             indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.23.4/full/',
           });
 
