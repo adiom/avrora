@@ -191,7 +191,12 @@ export async function POST(request: Request) {
           myProvider.languageModel(selectedChatModel),
         );
 
-        const activeTools =
+        const activeTools: Array<
+          | 'getWeather'
+          | 'createDocument'
+          | 'updateDocument'
+          | 'requestSuggestions'
+        > =
           selectedChatModel === 'chat-model-reasoning'
             ? []
             : [
@@ -199,7 +204,6 @@ export async function POST(request: Request) {
                 'createDocument',
                 'updateDocument',
                 'requestSuggestions',
-                'mcpDeepresearch',
               ];
         console.log('🛠️ Active tools:', activeTools);
 
@@ -219,7 +223,6 @@ export async function POST(request: Request) {
               session,
               dataStream,
             }),
-            mcpDeepresearch,
           },
           onFinish: async ({ response }) => {
             const streamEndTime = performance.now();
