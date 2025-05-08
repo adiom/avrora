@@ -63,6 +63,7 @@ function getStreamContext() {
 }
 
 export async function POST(request: Request) {
+  const startTime = performance.now();
   let requestBody: PostRequestBody;
 
   try {
@@ -182,6 +183,7 @@ export async function POST(request: Request) {
 
     const stream = createDataStream({
       execute: (dataStream) => {
+        const streamStartTime = performance.now();
         console.log('🤖 Starting stream execution');
         console.log('🤖 Selected chat model:', selectedChatModel);
         console.log(
@@ -220,6 +222,12 @@ export async function POST(request: Request) {
             mcpDeepresearch,
           },
           onFinish: async ({ response }) => {
+            const streamEndTime = performance.now();
+            console.log(
+              '⏱️ Stream execution time:',
+              streamEndTime - streamStartTime,
+              'ms',
+            );
             console.log('✅ Stream finished');
             if (session.user?.id) {
               try {
@@ -273,6 +281,9 @@ export async function POST(request: Request) {
         return 'Oops, an error occurred!';
       },
     });
+
+    const endTime = performance.now();
+    console.log('⏱️ Total request processing time:', endTime - startTime, 'ms');
 
     const streamContext = getStreamContext();
     console.log(

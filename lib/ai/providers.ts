@@ -18,6 +18,14 @@ const openrouter = createOpenAICompatible({
   headers: {
     Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
   },
+  onRequest: (request) => {
+    console.log('🚀 OpenRouter request started:', request.url);
+    return request;
+  },
+  onResponse: (response) => {
+    console.log('✅ OpenRouter response received:', response.status);
+    return response;
+  },
 });
 
 export const myProvider = isTestEnvironment
@@ -31,13 +39,13 @@ export const myProvider = isTestEnvironment
     })
   : customProvider({
       languageModels: {
-        'chat-model': openrouter('google/gemini-2.5-flash-preview'),
+        'chat-model': openrouter('openai/gpt-4.1-nano'),
         'chat-model-reasoning': wrapLanguageModel({
           model: openrouter('google/gemini-2.5-flash-preview:thinking'),
           middleware: extractReasoningMiddleware({ tagName: 'think' }),
         }),
-        'title-model': openrouter('google/gemini-2.5-flash-preview'),
-        'artifact-model': openrouter('google/gemini-2.5-pro-preview'),
+        'title-model': openrouter('google/gemma-3-1b-it:free'),
+        'artifact-model': openrouter('anthropic/claude-3.7-sonnet'),
         'small-model': openrouter('google/gemini-2.5-flash-preview'),
       },
     });
