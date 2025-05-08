@@ -18,14 +18,6 @@ const openrouter = createOpenAICompatible({
   headers: {
     Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
   },
-  onRequest: (request) => {
-    console.log('🚀 OpenRouter request started:', request.url);
-    return request;
-  },
-  onResponse: (response) => {
-    console.log('✅ OpenRouter response received:', response.status);
-    return response;
-  },
 });
 
 export const myProvider = isTestEnvironment
@@ -45,7 +37,7 @@ export const myProvider = isTestEnvironment
           middleware: extractReasoningMiddleware({ tagName: 'think' }),
         }),
         'title-model': openrouter('google/gemma-3-1b-it:free'),
-        'artifact-model': openrouter('anthropic/claude-3.7-sonnet'),
+        'artifact-model': openrouter('google/gemini-2.5-flash-preview'),
         'small-model': openrouter('google/gemini-2.5-flash-preview'),
       },
     });
