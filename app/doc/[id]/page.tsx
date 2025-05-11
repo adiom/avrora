@@ -58,11 +58,6 @@ export async function generateMetadata(
 }
 
 export default async function DocumentPage({ params }: PageProps) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    redirect('/login');
-  }
-
   const id = await Promise.resolve(params.id);
   const document = await getDocumentById({ id });
   if (!document) {

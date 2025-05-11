@@ -90,8 +90,7 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
             onSaveContent={onSaveContent}
           />
 
-          {metadata?.suggestions &&
-          metadata.suggestions.length > 0 ? (
+          {metadata?.suggestions && metadata.suggestions.length > 0 ? (
             <div className="md:hidden h-dvh w-12 shrink-0" />
           ) : null}
         </div>
@@ -101,7 +100,7 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
   actions: [
     {
       icon: <ClockRewind size={18} />,
-      description: 'View changes',
+      description: 'Просмотр изменений',
       onClick: ({ handleVersionChange }) => {
         handleVersionChange('toggle');
       },
@@ -115,7 +114,7 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
     },
     {
       icon: <UndoIcon size={18} />,
-      description: 'View Previous version',
+      description: 'Просмотр предыдущей версии',
       onClick: ({ handleVersionChange }) => {
         handleVersionChange('prev');
       },
@@ -129,7 +128,7 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
     },
     {
       icon: <RedoIcon size={18} />,
-      description: 'View Next version',
+      description: 'Просмотр следующей версии',
       onClick: ({ handleVersionChange }) => {
         handleVersionChange('next');
       },
@@ -143,17 +142,17 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
     },
     {
       icon: <CopyIcon size={18} />,
-      description: 'Copy to clipboard',
+      description: 'Копировать в буфер обмена',
       onClick: ({ content }) => {
         navigator.clipboard.writeText(content);
-        toast.success('Copied to clipboard!');
+        toast.success('Скопировано в буфер обмена!');
       },
     },
   ],
   toolbar: [
     {
       icon: <PenIcon />,
-      description: 'Add final polish',
+      description: 'Добавить финальную отделку',
       onClick: ({ appendMessage }) => {
         appendMessage({
           role: 'user',
@@ -164,7 +163,7 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
     },
     {
       icon: <MessageIcon />,
-      description: 'Request suggestions',
+      description: 'Запросить предложения',
       onClick: ({ appendMessage }) => {
         appendMessage({
           role: 'user',

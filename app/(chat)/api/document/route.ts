@@ -14,22 +14,12 @@ export async function GET(request: Request) {
     return new Response('Missing id', { status: 400 });
   }
 
-  const session = await auth();
-
-  if (!session?.user?.id) {
-    return new Response('Unauthorized', { status: 401 });
-  }
-
   const documents = await getDocumentsById({ id });
 
   const [document] = documents;
 
   if (!document) {
     return new Response('Not found', { status: 404 });
-  }
-
-  if (document.userId !== session.user.id) {
-    return new Response('Forbidden', { status: 403 });
   }
 
   return Response.json(documents, { status: 200 });
