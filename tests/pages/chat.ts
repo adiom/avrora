@@ -28,12 +28,7 @@ export class ChatPage {
 
   async createNewChat() {
     try {
-      // Очищаем состояние перед созданием нового чата
-      await this.page.evaluate(() => {
-        localStorage.clear();
-        sessionStorage.clear();
-      });
-
+      // Сначала переходим на страницу
       await this.page.goto('/');
       await this.page.waitForLoadState('networkidle');
 
@@ -43,6 +38,24 @@ export class ChatPage {
         await this.page.goto('/');
         await this.page.waitForLoadState('networkidle');
       }
+
+      // Очищаем хранилище только после загрузки страницы
+      await this.page.evaluate(() => {
+        try {
+          if (window.localStorage) {
+            window.localStorage.clear();
+          }
+          if (window.sessionStorage) {
+            window.sessionStorage.clear();
+          }
+        } catch (e) {
+          console.warn('Could not clear storage:', e);
+        }
+      });
+
+      // Перезагружаем страницу после очистки хранилища
+      await this.page.reload();
+      await this.page.waitForLoadState('networkidle');
     } catch (error) {
       console.error('Error creating new chat:', error);
       throw error;
