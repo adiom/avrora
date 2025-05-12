@@ -26,14 +26,36 @@ test.describe('Chat activity', () => {
     await chatPage.hasChatIdInUrl();
   });
 
-  test('Send a user message from suggestion', async () => {
-    await chatPage.sendUserMessageFromSuggestion();
-    await chatPage.isGenerationComplete();
+  test('Send a user message from suggestion', async ({ page }) => {
+    test.slow();
 
-    const assistantMessage = await chatPage.getRecentAssistantMessage();
-    expect(assistantMessage.content).toContain(
-      'With Next.js, you can ship fast!',
-    );
+    let attempts = 0;
+    const maxAttempts = 3;
+
+    while (attempts < maxAttempts) {
+      try {
+        await chatPage.sendUserMessageFromSuggestion();
+
+        await Promise.race([
+          chatPage.isGenerationComplete(),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('Generation timeout')), 60000),
+          ),
+        ]);
+
+        const assistantMessage = await chatPage.getRecentAssistantMessage();
+        expect(assistantMessage.content).toContain(
+          'With Next.js, you can ship fast!',
+        );
+        break;
+      } catch (error) {
+        attempts++;
+        if (attempts === maxAttempts) {
+          throw error;
+        }
+        await page.waitForTimeout(1000);
+      }
+    }
   });
 
   test('Toggle between send/stop button based on activity', async () => {

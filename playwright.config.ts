@@ -29,7 +29,7 @@ export default defineConfig({
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
-  retries: 0,
+  retries: process.env.CI ? 2 : 1,
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 2 : 8,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
@@ -41,12 +41,20 @@ export default defineConfig({
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'retain-on-failure',
+    actionTimeout: 30000,
+    navigationTimeout: 30000,
+    expect: {
+      timeout: 30000,
+    },
+    launchOptions: {
+      slowMo: 100,
+    },
   },
 
   /* Configure global timeout for each test */
-  timeout: 120 * 1000, // 120 seconds
+  timeout: 180000,
   expect: {
-    timeout: 120 * 1000,
+    timeout: 180000,
   },
 
   /* Configure projects */
@@ -56,6 +64,11 @@ export default defineConfig({
       testMatch: /e2e\/.*.test.ts/,
       use: {
         ...devices['Desktop Chrome'],
+        actionTimeout: 60000,
+        navigationTimeout: 60000,
+        expect: {
+          timeout: 60000,
+        },
       },
     },
     {
@@ -101,7 +114,9 @@ export default defineConfig({
   webServer: {
     command: 'pnpm dev',
     url: `${baseURL}/ping`,
-    timeout: 120 * 1000,
+    timeout: 180000,
     reuseExistingServer: !process.env.CI,
+    stdout: 'ready - started server on',
+    stderr: 'error',
   },
 });

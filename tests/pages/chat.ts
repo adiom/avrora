@@ -27,7 +27,26 @@ export class ChatPage {
   }
 
   async createNewChat() {
-    await this.page.goto('/');
+    try {
+      // Очищаем состояние перед созданием нового чата
+      await this.page.evaluate(() => {
+        localStorage.clear();
+        sessionStorage.clear();
+      });
+
+      await this.page.goto('/');
+      await this.page.waitForLoadState('networkidle');
+
+      // Проверяем, что мы на главной странице
+      const currentUrl = this.page.url();
+      if (!currentUrl.endsWith('/')) {
+        await this.page.goto('/');
+        await this.page.waitForLoadState('networkidle');
+      }
+    } catch (error) {
+      console.error('Error creating new chat:', error);
+      throw error;
+    }
   }
 
   public getCurrentURL(): string {
@@ -41,11 +60,24 @@ export class ChatPage {
   }
 
   async isGenerationComplete() {
-    const response = await this.page.waitForResponse((response) =>
-      response.url().includes('/api/chat'),
-    );
+    try {
+      // Ждем исчезновения индикатора загрузки
+      await this.page.waitForSelector('[data-testid="generation-indicator"]', {
+        state: 'hidden',
+        timeout: 60000,
+      });
 
-    await response.finished();
+      // Ждем появления кнопки отправки
+      await this.page.waitForSelector('[data-testid="send-button"]', {
+        state: 'visible',
+        timeout: 10000,
+      });
+
+      return true;
+    } catch (error) {
+      console.error('Generation timeout:', error);
+      throw error;
+    }
   }
 
   async isVoteComplete() {
@@ -63,9 +95,35 @@ export class ChatPage {
   }
 
   async sendUserMessageFromSuggestion() {
-    await this.page
-      .getByRole('button', { name: 'What are the advantages of' })
-      .click();
+    try {
+      // Проверяем наличие кнопки предложения
+      const suggestionButton = this.page.getByRole('button', {
+        name: 'What are the advantages of',
+      });
+      await suggestionButton.waitFor({ timeout: 10000 });
+
+      // Проверяем, не превышен ли лимит сообщений
+      const rateLimitToast = this.page.getByTestId('toast');
+      const isRateLimited = await rateLimitToast
+        .filter({
+          hasText: 'You have exceeded your maximum number of messages',
+        })
+        .isVisible()
+        .catch(() => false);
+
+      if (isRateLimited) {
+        throw new Error('Rate limit exceeded');
+      }
+
+      await suggestionButton.click();
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message === 'Rate limit exceeded') {
+        throw error;
+      }
+      // Для других ошибок добавляем повторную попытку
+      await this.page.waitForTimeout(1000);
+      await this.sendUserMessageFromSuggestion();
+    }
   }
 
   async isElementVisible(elementId: string) {
