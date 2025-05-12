@@ -36,8 +36,8 @@ export const myProvider = isTestEnvironment
           model: openrouter('google/gemini-2.5-flash-preview:thinking'),
           middleware: extractReasoningMiddleware({ tagName: 'think' }),
         }),
-        'title-model': openrouter('google/gemini-flash-1.5-8b-exp'),
+        'title-model': openrouter('google/gemini-2.5-flash-preview'),
         'artifact-model': openrouter('google/gemini-2.5-pro-preview'),
-        'small-model': openrouter('google/gemini-flash-1.5-8b-exp'),
+        'small-model': openrouter('google/gemini-2.5-flash-preview'),
       },
     });
