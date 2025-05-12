@@ -283,7 +283,7 @@ function PureMultimodalInput({
             event.preventDefault();
 
             if (status !== 'ready') {
-              toast.error('Please wait for the model to finish its response!');
+              toast.error('Пожалуйста, дождитесь завершения ответа модели!');
             } else {
               submitForm();
             }

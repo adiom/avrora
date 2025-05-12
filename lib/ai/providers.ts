@@ -31,13 +31,13 @@ export const myProvider = isTestEnvironment
     })
   : customProvider({
       languageModels: {
-        'chat-model': openrouter('openai/gpt-4.1-nano'),
+        'chat-model': openrouter('google/gemini-2.5-pro-preview'),
         'chat-model-reasoning': wrapLanguageModel({
           model: openrouter('google/gemini-2.5-flash-preview:thinking'),
           middleware: extractReasoningMiddleware({ tagName: 'think' }),
         }),
-        'title-model': openrouter('google/gemma-3-1b-it:free'),
-        'artifact-model': openrouter('google/gemini-2.5-flash-preview'),
-        'small-model': openrouter('google/gemini-2.5-flash-preview'),
+        'title-model': openrouter('google/gemini-flash-1.5-8b-exp'),
+        'artifact-model': openrouter('google/gemini-2.5-pro-preview'),
+        'small-model': openrouter('google/gemini-flash-1.5-8b-exp'),
       },
     });

@@ -25,15 +25,16 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
     const suggestions = await getSuggestions({ documentId });
 
     setMetadata({
-      suggestions,
+      suggestions: suggestions ?? [],
     });
   },
   onStreamPart: ({ streamPart, setMetadata, setArtifact }) => {
     if (streamPart.type === 'suggestion') {
       setMetadata((metadata) => {
+        const currentSuggestions = metadata?.suggestions ?? [];
         return {
           suggestions: [
-            ...metadata.suggestions,
+            ...currentSuggestions,
             streamPart.content as Suggestion,
           ],
         };

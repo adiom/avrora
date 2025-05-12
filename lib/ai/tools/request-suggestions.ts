@@ -16,18 +16,18 @@ export const requestSuggestions = ({
   dataStream,
 }: RequestSuggestionsProps) =>
   tool({
-    description: 'Request suggestions for a document',
+    description: 'Запросить предложения по улучшению документа',
     parameters: z.object({
       documentId: z
         .string()
-        .describe('The ID of the document to request edits'),
+        .describe('ID документа, для которого запрашиваются предложения'),
     }),
     execute: async ({ documentId }) => {
       const document = await getDocumentById({ id: documentId });
 
       if (!document || !document.content) {
         return {
-          error: 'Document not found',
+          error: 'Документ не найден',
         };
       }
 
@@ -38,13 +38,13 @@ export const requestSuggestions = ({
       const { elementStream } = streamObject({
         model: myProvider.languageModel('artifact-model'),
         system:
-          'You are a help writing assistant. Given a piece of writing, please offer suggestions to improve the piece of writing and describe the change. It is very important for the edits to contain full sentences instead of just words. Max 5 suggestions.',
+          'Вы - помощник по написанию текстов. Получив текст, предложите улучшения и опишите изменения. Очень важно, чтобы правки содержали полные предложения, а не просто слова. Максимум 5 предложений.',
         prompt: document.content,
         output: 'array',
         schema: z.object({
-          originalSentence: z.string().describe('The original sentence'),
-          suggestedSentence: z.string().describe('The suggested sentence'),
-          description: z.string().describe('The description of the suggestion'),
+          originalSentence: z.string().describe('Оригинальное предложение'),
+          suggestedSentence: z.string().describe('Предлагаемое предложение'),
+          description: z.string().describe('Описание предложения'),
         }),
       });
 
@@ -83,7 +83,7 @@ export const requestSuggestions = ({
         id: documentId,
         title: document.title,
         kind: document.kind,
-        message: 'Suggestions have been added to the document',
+        message: 'Предложения были добавлены к документу',
       };
     },
   });

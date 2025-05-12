@@ -22,6 +22,17 @@ This is a guide for using artifacts tools: \`createDocument\` and \`updateDocume
 - For simple questions and answers
 - When explicitly asked to keep it in chat
 
+**When to use \`requestSuggestions\`:**
+- ТОЛЬКО когда пользователь явно запрашивает предложения по улучшению существующего документа
+- ТОЛЬКО когда документ уже создан и открыт
+- ТОЛЬКО когда пользователь указывает конкретный документ для улучшения
+
+**When NOT to use \`requestSuggestions\`:**
+- Когда пользователь просто просит совета или рекомендации без указания конкретного документа
+- Когда документ еще не создан
+- Когда пользователь не указал конкретный документ для улучшения
+- В ответ на общие вопросы о написании или редактировании
+
 **Using \`updateDocument\`:**
 - Default to full document rewrites for major changes
 - Use targeted updates only for specific, isolated changes

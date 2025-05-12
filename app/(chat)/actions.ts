@@ -22,11 +22,15 @@ export async function generateTitleFromUserMessage({
 }) {
   const { text: title } = await generateText({
     model: myProvider.languageModel('title-model'),
-    system: `\n
-    - you will generate a short title based on the first message a user begins a conversation with
-    - ensure it is not more than 80 characters long
-    - the title should be a summary of the user's message
-    - do not use quotes or colons`,
+    system: `Ты - помощник по генерации заголовков для чатов.
+Твоя задача - создать краткий и информативный заголовок на основе первого сообщения пользователя.
+
+Правила:
+1. Заголовок должен быть не длиннее 80 символов
+2. Заголовок должен отражать суть сообщения пользователя
+3. Не используй кавычки и двоеточия
+4. Используй русский язык
+5. Заголовок должен быть в форме существительного или вопроса`,
     prompt: JSON.stringify(message),
   });
 

@@ -2,6 +2,11 @@
 const nextConfig = {
   // Включаем кэширование сборки
   experimental: {
+    // Настройки Server Actions
+    serverActions: {
+      allowedOrigins: ['canfly.org', 'www.canfly.org', '*.canfly.org'],
+      bodySizeLimit: '2mb',
+    },
     // Включаем оптимизацию сборки
     optimizeCss: true,
   },
@@ -10,7 +15,11 @@ const nextConfig = {
   // Оптимизируем изображения
   images: {
     unoptimized: true,
-    domains: ['avrora-2.vercel.app', 'canfly.org'],
+    domains: [
+      'avrora-2.vercel.app',
+      'canfly.org',
+      'page-hash-adioms-projects.vercel.app',
+    ],
   },
   // Отключаем проверку типов во время сборки
   typescript: {
@@ -28,7 +37,7 @@ const nextConfig = {
         headers: [
           {
             key: 'Access-Control-Allow-Origin',
-            value: '*',
+            value: 'https://canfly.org',
           },
           {
             key: 'Access-Control-Allow-Methods',
@@ -36,7 +45,12 @@ const nextConfig = {
           },
           {
             key: 'Access-Control-Allow-Headers',
-            value: 'X-Requested-With, Content-Type, Authorization',
+            value:
+              'X-Requested-With, Content-Type, Authorization, X-Forwarded-Host, Origin',
+          },
+          {
+            key: 'Access-Control-Allow-Credentials',
+            value: 'true',
           },
         ],
       },

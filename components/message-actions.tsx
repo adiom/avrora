@@ -81,7 +81,7 @@ export function PureMessageActions({
                 });
 
                 toast.promise(upvote, {
-                  loading: 'Upvoting Response...',
+                  loading: 'Голосую за ответ...',
                   success: () => {
                     mutate<Array<Vote>>(
                       `/api/vote?chatId=${chatId}`,
@@ -104,9 +104,9 @@ export function PureMessageActions({
                       { revalidate: false },
                     );
 
-                    return 'Upvoted Response!';
+                    return 'Ответ отмечен как полезный!';
                   },
-                  error: 'Failed to upvote response.',
+                  error: 'Не удалось проголосовать за ответ.',
                 });
               }}
             >
@@ -134,7 +134,7 @@ export function PureMessageActions({
                 });
 
                 toast.promise(downvote, {
-                  loading: 'Downvoting Response...',
+                  loading: 'Голосую против ответа...',
                   success: () => {
                     mutate<Array<Vote>>(
                       `/api/vote?chatId=${chatId}`,
@@ -157,9 +157,9 @@ export function PureMessageActions({
                       { revalidate: false },
                     );
 
-                    return 'Downvoted Response!';
+                    return 'Ответ отмечен как неполезный!';
                   },
-                  error: 'Failed to downvote response.',
+                  error: 'Не удалось проголосовать против ответа.',
                 });
               }}
             >

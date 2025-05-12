@@ -55,6 +55,26 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 
+  // Получаем оригинальный хост из заголовков
+  const forwardedHost = request.headers.get('x-forwarded-host');
+  const origin = request.headers.get('origin');
+
+  // Если запрос идет через прокси
+  if (forwardedHost && origin) {
+    // Создаем новый объект заголовков
+    const headers = new Headers(request.headers);
+
+    // Устанавливаем правильные заголовки для Server Actions
+    headers.set('x-forwarded-host', origin.replace(/^https?:\/\//, ''));
+
+    // Возвращаем модифицированный запрос
+    return NextResponse.next({
+      request: {
+        headers: headers,
+      },
+    });
+  }
+
   return response;
 }
 
