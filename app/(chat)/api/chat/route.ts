@@ -26,6 +26,7 @@ import { updateDocument } from '@/lib/ai/tools/update-document';
 import { requestSuggestions } from '@/lib/ai/tools/request-suggestions';
 import { getWeather } from '@/lib/ai/tools/get-weather';
 import { isProductionEnvironment } from '@/lib/constants';
+import { mcpDeepresearch } from '@/lib/ai/tools/mcp-deepresearch';
 import { myProvider } from '@/lib/ai/providers';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
 import { postRequestBodySchema, type PostRequestBody } from './schema';
@@ -195,6 +196,7 @@ export async function POST(request: Request) {
           | 'createDocument'
           | 'updateDocument'
           | 'requestSuggestions'
+          | 'mcpDeepresearch'
         > =
           selectedChatModel === 'chat-model-reasoning'
             ? []
@@ -203,6 +205,7 @@ export async function POST(request: Request) {
                 'createDocument',
                 'updateDocument',
                 'requestSuggestions',
+                'mcpDeepresearch',
               ];
         console.log('🛠️ Active tools:', activeTools);
 
@@ -216,6 +219,7 @@ export async function POST(request: Request) {
           experimental_generateMessageId: generateUUID,
           tools: {
             getWeather,
+            mcpDeepresearch,
             createDocument: createDocument({ session, dataStream }),
             updateDocument: updateDocument({ session, dataStream }),
             requestSuggestions: requestSuggestions({
