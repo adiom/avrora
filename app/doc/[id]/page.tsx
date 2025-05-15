@@ -1,4 +1,4 @@
-import { auth } from '@/app/(auth)/auth';
+
 import { getDocumentById } from '@/lib/db/queries';
 import { redirect } from 'next/navigation';
 import DocumentView from './document-view';
