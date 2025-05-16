@@ -13,7 +13,7 @@ export const Greeting = () => {
         transition={{ delay: 0.5 }}
         className="text-2xl font-semibold"
       >
-        Спроси Аврору!
+        Ask Avrora!
       </motion.div>
       <motion.div
         initial={{ opacity: 0, y: 10 }}
@@ -22,7 +22,7 @@ export const Greeting = () => {
         transition={{ delay: 0.6 }}
         className="text-2xl text-zinc-500"
       >
-        Искусственный интеллект для общения и творчества
+        C 2005 года, canfly уже 20 лет это<br /> культура твоего сознания
       </motion.div>
     </div>
   );

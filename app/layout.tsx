@@ -105,7 +105,13 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <Toaster position="top-center" />
-          <SessionProvider>{children}</SessionProvider>
+          <SessionProvider>
+            <div className="flex flex-col min-h-screen">
+              <main className="flex-1">
+                {children}
+              </main>
+            </div>
+          </SessionProvider>
         </ThemeProvider>
 
         {/* Яндекс.Метрика */}
