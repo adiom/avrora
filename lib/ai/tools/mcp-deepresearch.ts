@@ -20,7 +20,16 @@ export const mcpDeepresearch = tool({
   }),
   execute: async ({ query, depth, breadth }) => {
     try {
-      const response = await fetch('http://localhost:8000/mcp/stream', {
+      const baseUrl = process.env.MCP_BASE_URL;
+
+      if (!baseUrl) {
+        return `MCP Deepresearch недоступен: не задан MCP_BASE_URL.`;
+      }
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10_000);
+
+      const response = await fetch(`${baseUrl.replace(/\/$/, '')}/mcp/stream`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -30,7 +39,8 @@ export const mcpDeepresearch = tool({
           depth,
           breadth,
         }),
-      });
+        signal: controller.signal,
+      }).finally(() => clearTimeout(timeout));
 
       if (!response.ok) {
         throw new Error(`MCP deepresearch failed: ${response.statusText}`);
@@ -68,7 +78,9 @@ ${result}
       return formattedResult;
     } catch (error) {
       console.error('MCP deepresearch error:', error);
-      return `Ошибка при выполнении исследования: ${error.message}`;
+      return `Ошибка при выполнении исследования: ${
+        (error as Error).message || String(error)
+      }`;
     }
   },
 });

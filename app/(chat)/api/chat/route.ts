@@ -45,16 +45,25 @@ let globalStreamContext: ResumableStreamContext | null = null;
 function getStreamContext() {
   if (!globalStreamContext) {
     try {
+      console.log('🔄 Creating resumable stream context...');
+      console.log('🔗 Redis URL:', process.env.REDIS_URL || 'not set');
+      
       globalStreamContext = createResumableStreamContext({
         waitUntil: after,
       });
+      console.log('✅ Resumable stream context created successfully');
     } catch (error: any) {
       if (error.message.includes('REDIS_URL')) {
         console.log(
-          ' > Resumable streams are disabled due to missing REDIS_URL',
+          '⚠️ Resumable streams are disabled due to missing REDIS_URL',
         );
       } else {
-        console.error(error);
+        console.error('❌ Error creating resumable stream context:', error);
+        console.error('❌ Error details:', {
+          message: error.message,
+          code: error.code,
+          stack: error.stack
+        });
       }
     }
   }
@@ -191,22 +200,21 @@ export async function POST(request: Request) {
           myProvider.languageModel(selectedChatModel),
         );
 
-        const activeTools: Array<
+        const baseTools: Array<
           | 'getWeather'
           | 'createDocument'
           | 'updateDocument'
           | 'requestSuggestions'
           | 'mcpDeepresearch'
-        > =
-          selectedChatModel === 'chat-model-reasoning'
-            ? []
-            : [
-                'getWeather',
-                'createDocument',
-                'updateDocument',
-                'requestSuggestions',
-                'mcpDeepresearch',
-              ];
+        > = ['getWeather', 'createDocument', 'updateDocument', 'requestSuggestions'];
+
+        // Enable MCP tool only if configured
+        if (process.env.MCP_BASE_URL) {
+          baseTools.push('mcpDeepresearch');
+        }
+
+        const activeTools =
+          selectedChatModel === 'chat-model-reasoning' ? [] : baseTools;
         console.log('🛠️ Active tools:', activeTools);
 
         const result = streamText({
@@ -313,63 +321,106 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const streamContext = getStreamContext();
-
-  if (!streamContext) {
-    return new Response(null, { status: 204 });
-  }
-
-  const { searchParams } = new URL(request.url);
-  const chatId = searchParams.get('chatId');
-
-  if (!chatId) {
-    return new Response('id is required', { status: 400 });
-  }
-
-  const session = await auth();
-
-  if (!session?.user) {
-    return new Response('Unauthorized', { status: 401 });
-  }
-
-  let chat: Chat;
-
+  const startTime = performance.now();
+  console.log('📥 GET /api/chat request received');
+  
   try {
-    chat = await getChatById({ id: chatId });
-  } catch {
-    return new Response('Not found', { status: 404 });
+    const streamContext = getStreamContext();
+    console.log('🔄 Stream context:', streamContext ? 'available' : 'not available');
+
+    if (!streamContext) {
+      console.log('⚠️ No stream context available, returning 204');
+      return new Response(null, { status: 204 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const chatId = searchParams.get('chatId');
+    console.log('💬 Chat ID:', chatId);
+
+    if (!chatId) {
+      console.log('❌ No chat ID provided');
+      return new Response('id is required', { status: 400 });
+    }
+
+    const session = await auth();
+    console.log('👤 Session user:', session?.user?.id);
+
+    if (!session?.user) {
+      console.log('❌ Unauthorized: No user session');
+      return new Response('Unauthorized', { status: 401 });
+    }
+
+    let chat: Chat;
+
+    try {
+      console.log('🔍 Fetching chat from database...');
+      chat = await getChatById({ id: chatId });
+      console.log('💬 Chat found:', chat?.id, 'visibility:', chat?.visibility);
+    } catch (error) {
+      console.error('❌ Database error fetching chat:', error);
+      return new Response('Not found', { status: 404 });
+    }
+
+    if (!chat) {
+      console.log('❌ Chat not found in database');
+      return new Response('Not found', { status: 404 });
+    }
+
+    if (chat.visibility === 'private' && chat.userId !== session.user.id) {
+      console.log('❌ Forbidden: User does not own private chat');
+      return new Response('Forbidden', { status: 403 });
+    }
+
+    console.log('🔍 Fetching stream IDs...');
+    const streamIds = await getStreamIdsByChatId({ chatId });
+    console.log('🔄 Stream IDs found:', streamIds.length);
+
+    if (!streamIds.length) {
+      console.log('❌ No streams found for chat');
+      return new Response('No streams found', { status: 404 });
+    }
+
+    const recentStreamId = streamIds.at(-1);
+    console.log('🔄 Recent stream ID:', recentStreamId);
+
+    if (!recentStreamId) {
+      console.log('❌ No recent stream ID found');
+      return new Response('No recent stream found', { status: 404 });
+    }
+
+    const emptyDataStream = createDataStream({
+      execute: () => {},
+    });
+
+    console.log('✅ Returning resumable stream');
+    const endTime = performance.now();
+    console.log('⏱️ GET request processing time:', endTime - startTime, 'ms');
+
+    try {
+      console.log('🔄 Calling resumableStream...');
+      const stream = await streamContext.resumableStream(recentStreamId, () => emptyDataStream);
+      console.log('✅ resumableStream completed successfully');
+      
+      return new Response(stream, {
+        status: 200,
+      });
+    } catch (streamError: unknown) {
+      console.error('❌ Error in resumableStream:', streamError);
+      if (streamError instanceof Error) {
+        console.error('❌ Stream error details:', {
+          message: streamError.message,
+          code: (streamError as any).code,
+          stack: streamError.stack
+        });
+      }
+      throw streamError; // Перебрасываем ошибку в основной catch блок
+    }
+  } catch (error) {
+    console.error('❌ Unhandled error in GET /api/chat:', error);
+    return new Response('An error occurred while processing your request!', {
+      status: 500,
+    });
   }
-
-  if (!chat) {
-    return new Response('Not found', { status: 404 });
-  }
-
-  if (chat.visibility === 'private' && chat.userId !== session.user.id) {
-    return new Response('Forbidden', { status: 403 });
-  }
-
-  const streamIds = await getStreamIdsByChatId({ chatId });
-
-  if (!streamIds.length) {
-    return new Response('No streams found', { status: 404 });
-  }
-
-  const recentStreamId = streamIds.at(-1);
-
-  if (!recentStreamId) {
-    return new Response('No recent stream found', { status: 404 });
-  }
-
-  const emptyDataStream = createDataStream({
-    execute: () => {},
-  });
-
-  return new Response(
-    await streamContext.resumableStream(recentStreamId, () => emptyDataStream),
-    {
-      status: 200,
-    },
-  );
 }
 
 export async function DELETE(request: Request) {

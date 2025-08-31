@@ -46,7 +46,30 @@ You can deploy your own version of the Next.js AI Chatbot to Vercel with one cli
 
 ## Running locally
 
-You will need to use the environment variables [defined in `.env.example`](.env.example) to run Next.js AI Chatbot. It's recommended you use [Vercel Environment Variables](https://vercel.com/docs/projects/environment-variables) for this, but a `.env` file is all that is necessary.
+Use the environment variables defined in [.env.example](.env.example). Copy it to `.env.local` for local development. You can also use [Vercel Environment Variables](https://vercel.com/docs/projects/environment-variables).
+
+Required:
+
+```
+AUTH_SECRET=changeme-generate-a-strong-random-string
+POSTGRES_URL=postgres://user:password@host:5432/database
+OPENROUTER_API_KEY=your_openrouter_api_key
+```
+
+Optional:
+
+```
+# Local dev server port
+PORT=3000
+
+# Enable MCP deep research tool (leave empty to disable)
+MCP_BASE_URL=http://localhost:8000
+```
+
+Notes:
+
+- If `MCP_BASE_URL` is not set, the optional MCP deep research tool is disabled automatically to avoid connection errors.
+- For production/NextAuth deployments, you may also set `NEXTAUTH_URL`.
 
 > Note: You should not commit your `.env` file or it will expose secrets that will allow others to control access to your various AI and authentication provider accounts.
 
