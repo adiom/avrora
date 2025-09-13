@@ -10,16 +10,8 @@ export const authConfig = {
     // while this file is also used in non-Node.js environments
   ],
   callbacks: {
-    // Запрещаем вход с гостевой учетной записью
     async signIn({ user, account, profile }) {
       console.log('signIn callback вызван:', { user, account, profile });
-
-      // Проверяем, не является ли email гостевой учетной записью
-      if (user?.email?.startsWith('guest-')) {
-        console.log('Гостевой доступ заблокирован');
-        return '/login?error=GuestAccessDisabled';
-      }
-
       console.log('Вход разрешен');
       return true;
     },

@@ -27,20 +27,7 @@ export default function Page() {
   const { update: updateSession } = useSession();
 
   useEffect(() => {
-    // Проверяем параметры URL на наличие ошибки гостевого доступа
-    const searchParams = new URLSearchParams(window.location.search);
-    const error = searchParams.get('error');
-    
-    if (error === 'GuestAccessDisabled') {
-      toast({
-        type: 'error',
-        description: 'Гостевой доступ отключен. Пожалуйста, войдите в свою учетную запись.',
-      });
-      // Удаляем параметр ошибки из URL
-      const newUrl = new URL(window.location.href);
-      newUrl.searchParams.delete('error');
-      window.history.replaceState({}, '', newUrl);
-    } else if (state.status === 'failed') {
+    if (state.status === 'failed') {
       toast({ type: 'error', description: 'Неверный email или пароль!' });
     } else if (state.status === 'invalid_data') {
       toast({
