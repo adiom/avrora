@@ -29,15 +29,19 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  // Настройка заголовков
+  // Настройка заголовков CORS
   async headers() {
+    const isDevelopment = process.env.NODE_ENV === 'development';
+    
     return [
       {
         source: '/:path*',
         headers: [
           {
             key: 'Access-Control-Allow-Origin',
-            value: 'https://canfly.org',
+            value: isDevelopment 
+              ? '*' // В разработке разрешаем все домены
+              : 'https://canfly.org', // В продакшене только canfly.org
           },
           {
             key: 'Access-Control-Allow-Methods',

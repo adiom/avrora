@@ -1,0 +1,1709 @@
+### GIT
+origin	git@github-adiom:adiom/aurora-2.git (fetch)
+origin	git@github-adiom:adiom/aurora-2.git (push)
+## avrora...origin/avrora
+ M lib/ai/providers.ts
+?? aurora2_audit_20250903.txt
+?? dump.rdb
+
+### BRANCHES (top 10)
+avrora — 2025-08-31 Adiom Timur: feat(chat): улучшить логирование и обработку ошибок в API чата
+main — 2025-08-21 Adiom Timur: gpt-5
+
+### LAST 30 COMMITS
+a9e6359 feat(chat): улучшить логирование и обработку ошибок в API чата
+5a3e623 gpt-5
+b28d36d avrora-gpt4.1
+2fef412 llama-4-maverick
+40a2763 AVRORA1
+6972d0f AVRORA
+38ef281 4.1
+df3c4bf layout
+f70402a Optimal AI
+067d66b down AI
+57cb700 down
+702feeb Update providers.td OpenAI
+3d764e2 обвновление тестов
+05743ed update AI - 1
+1ff412f update AI
+eb32bab CORS
+f10c31d russ2
+2a6464f russ
+ec9b1c8 FULL6
+1a25933 FULL5
+703d98c FULL4
+2da89f5 FULL3
+07f2a7b FULL2
+28a0f26 FULL
+1dfcf86 +icons
+9dee32e +doc +MCP
+c9cb068 AI
+566b01f fix: eslint error when use path alias (#982)
+7402af0 feat: fallback to normal stream if cannot resume stream (#980)
+e529d99 fix: strip tags from output (#978)
+
+### TREE (top)
+total 776
+drwxr-xr-x@  41 adiom  staff    1312 Sep  3 22:09 .
+drwxr-xr-x  100 adiom  staff    3200 Aug 21 00:13 ..
+-rw-r--r--@   1 adiom  staff   10244 Sep  2 00:57 .DS_Store
+-rw-r--r--@   1 adiom  staff     568 Aug 31 00:33 .env.example
+-rw-r--r--@   1 adiom  staff    1037 Aug 31 08:57 .env.local
+-rw-r--r--@   1 adiom  staff     501 May  8 17:34 .eslintrc.json
+drwxr-xr-x@  17 adiom  staff     544 Sep  3 22:09 .git
+drwxr-xr-x@   3 adiom  staff      96 May  8 17:34 .github
+-rw-r--r--@   1 adiom  staff     484 May  8 17:34 .gitignore
+drwxr-xr-x@  26 adiom  staff     832 Aug 31 16:15 .next
+drwxr-xr-x@   4 adiom  staff     128 May  8 17:34 .vscode
+-rw-r--r--@   1 adiom  staff    2662 Aug 31 05:12 AGENTS.md
+drwxr-xr-x@   9 adiom  staff     288 May 12 06:41 app
+drwxr-xr-x@   8 adiom  staff     256 May 12 02:51 artifacts
+-rw-r--r--@   1 adiom  staff    1168 Sep  3 22:09 aurora2_audit_20250903.txt
+-rw-r--r--@   1 adiom  staff    4669 May  8 17:34 biome.jsonc
+drwxr-xr-x@  51 adiom  staff    1632 May 21 11:43 components
+-rw-r--r--@   1 adiom  staff     414 May  8 17:34 components.json
+-rw-r--r--@   1 adiom  staff     351 May  8 17:34 drizzle.config.ts
+-rw-r--r--@   1 adiom  staff     339 Aug 31 17:59 dump.rdb
+drwxr-xr-x@   7 adiom  staff     224 May  8 17:34 hooks
+drwxr-xr-x@   9 adiom  staff     288 May 12 07:03 lib
+-rw-r--r--@   1 adiom  staff     552 May  8 17:34 LICENSE
+-rw-r--r--@   1 adiom  staff    2951 May 12 06:00 middleware.ts
+-rw-r--r--@   1 adiom  staff     211 May  8 17:34 next-env.d.ts
+-rw-r--r--@   1 adiom  staff    1693 May 12 06:00 next.config.js
+-rw-r--r--@   1 adiom  staff     244 May  8 17:34 next.config.ts
+-rw-r--r--@   1 adiom  staff    2974 May  8 17:34 nginx.conf
+drwxr-xr-x@  82 adiom  staff    2624 May 12 07:03 node_modules
+-rw-r--r--@   1 adiom  staff    3448 Aug 31 05:17 OTVET.md
+-rw-r--r--@   1 adiom  staff    3817 May  8 18:50 package.json
+drwxr-xr-x@   5 adiom  staff     160 Aug 31 00:40 playwright-report
+-rw-r--r--@   1 adiom  staff    2969 May 15 11:52 playwright.config.ts
+-rw-r--r--@   1 adiom  staff  281077 May  8 18:50 pnpm-lock.yaml
+-rw-r--r--@   1 adiom  staff     166 May  8 17:34 postcss.config.mjs
+drwxr-xr-x@   9 adiom  staff     288 May  8 17:34 public
+-rw-r--r--@   1 adiom  staff    4260 Aug 31 00:38 README.md
+-rw-r--r--@   1 adiom  staff    2500 May  8 17:34 tailwind.config.ts
+drwxr-xr-x@   6 adiom  staff     192 Aug 31 00:40 test-results
+drwxr-xr-x@   9 adiom  staff     288 May 12 07:03 tests
+-rw-r--r--@   1 adiom  staff     640 May  8 17:34 tsconfig.json
+
+### STRUCTURE (2 levels)
+.
+├── AGENTS.md
+├── app
+│   ├── (auth)
+│   ├── (chat)
+│   ├── changelog
+│   ├── doc
+│   ├── globals.css
+│   └── layout.tsx
+├── artifacts
+│   ├── actions.ts
+│   ├── code
+│   ├── image
+│   ├── sheet
+│   └── text
+├── aurora2_audit_20250903.txt
+├── biome.jsonc
+├── components
+│   ├── app-sidebar.tsx
+│   ├── artifact-actions.tsx
+│   ├── artifact-close-button.tsx
+│   ├── artifact-messages.tsx
+│   ├── artifact.tsx
+│   ├── auth
+│   ├── auth-form.tsx
+│   ├── chat-header.tsx
+│   ├── chat.tsx
+│   ├── code-block.tsx
+│   ├── code-editor.tsx
+│   ├── console.tsx
+│   ├── create-artifact.tsx
+│   ├── data-stream-handler.tsx
+│   ├── diffview.tsx
+│   ├── document-preview.tsx
+│   ├── document-skeleton.tsx
+│   ├── document.tsx
+│   ├── footer.tsx
+│   ├── greeting.tsx
+│   ├── icons.tsx
+│   ├── image-editor.tsx
+│   ├── markdown.tsx
+│   ├── message-actions.tsx
+│   ├── message-editor.tsx
+│   ├── message-reasoning.tsx
+│   ├── message.tsx
+│   ├── messages.tsx
+│   ├── model-selector.tsx
+│   ├── multimodal-input.tsx
+│   ├── preview-attachment.tsx
+│   ├── sheet-editor.tsx
+│   ├── sidebar-history-item.tsx
+│   ├── sidebar-history.tsx
+│   ├── sidebar-toggle.tsx
+│   ├── sidebar-user-nav.tsx
+│   ├── sign-out-form.tsx
+│   ├── submit-button.tsx
+│   ├── suggested-actions.tsx
+│   ├── suggestion.tsx
+│   ├── text-editor.tsx
+│   ├── theme-provider.tsx
+│   ├── toast.tsx
+│   ├── toolbar.tsx
+│   ├── ui
+│   ├── version-footer.tsx
+│   ├── visibility-selector.tsx
+│   └── weather.tsx
+├── components.json
+├── drizzle.config.ts
+├── dump.rdb
+├── hooks
+│   ├── use-artifact.ts
+│   ├── use-chat-visibility.ts
+│   ├── use-messages.tsx
+│   ├── use-mobile.tsx
+│   └── use-scroll-to-bottom.tsx
+├── lib
+│   ├── ai
+│   ├── artifacts
+│   ├── constants.ts
+│   ├── db
+│   ├── editor
+│   └── utils.ts
+├── LICENSE
+├── middleware.ts
+├── next-env.d.ts
+├── next.config.js
+├── next.config.ts
+├── nginx.conf
+├── node_modules
+│   ├── @ai-sdk
+│   ├── @biomejs
+│   ├── @codemirror
+│   ├── @eslint
+│   ├── @eslint-community
+│   ├── @next
+│   ├── @playwright
+│   ├── @radix-ui
+│   ├── @rushstack
+│   ├── @tailwindcss
+│   ├── @types
+│   ├── @typescript-eslint
+│   ├── @vercel
+│   ├── ai -> .pnpm/ai@4.3.13_react@19.0.0-rc-45804af1-20241021_zod@3.24.2/node_modules/ai
+│   ├── bcrypt-ts -> .pnpm/bcrypt-ts@5.0.3/node_modules/bcrypt-ts
+│   ├── class-variance-authority -> .pnpm/class-variance-authority@0.7.1/node_modules/class-variance-authority
+│   ├── classnames -> .pnpm/classnames@2.5.1/node_modules/classnames
+│   ├── clsx -> .pnpm/clsx@2.1.1/node_modules/clsx
+│   ├── codemirror -> .pnpm/codemirror@6.0.1/node_modules/codemirror
+│   ├── critters -> .pnpm/critters@0.0.20/node_modules/critters
+│   ├── date-fns -> .pnpm/date-fns@4.1.0/node_modules/date-fns
+│   ├── diff-match-patch -> .pnpm/diff-match-patch@1.0.5/node_modules/diff-match-patch
+│   ├── dotenv -> .pnpm/dotenv@16.4.7/node_modules/dotenv
+│   ├── drizzle-kit -> .pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit
+│   ├── drizzle-orm -> .pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm
+│   ├── eslint -> .pnpm/eslint@8.57.1/node_modules/eslint
+│   ├── eslint-config-next -> .pnpm/eslint-config-next@14.2.5_eslint@8.57.1_typescript@5.4.3/node_modules/eslint-config-next
+│   ├── eslint-config-prettier -> .pnpm/eslint-config-prettier@9.1.0_eslint@8.57.1/node_modules/eslint-config-prettier
+│   ├── eslint-import-resolver-node -> .pnpm/eslint-import-resolver-node@0.3.9/node_modules/eslint-import-resolver-node
+│   ├── eslint-import-resolver-typescript -> .pnpm/eslint-import-resolver-typescript@3.8.7_eslint-plugin-import@2.31.0_eslint@8.57.1/node_modules/eslint-import-resolver-typescript
+│   ├── eslint-module-utils -> .pnpm/eslint-module-utils@2.12.0_@typescript-eslint+parser@7.2.0_eslint@8.57.1_typescript@5.4.3__es_w2ksucigmtc54ix3rnclqadgye/node_modules/eslint-module-utils
+│   ├── eslint-plugin-import -> .pnpm/eslint-plugin-import@2.31.0_@typescript-eslint+parser@7.2.0_eslint@8.57.1_typescript@5.4.3__e_tdzxsujgfri4ziaxtebhttsh44/node_modules/eslint-plugin-import
+│   ├── eslint-plugin-jsx-a11y -> .pnpm/eslint-plugin-jsx-a11y@6.10.2_eslint@8.57.1/node_modules/eslint-plugin-jsx-a11y
+│   ├── eslint-plugin-react -> .pnpm/eslint-plugin-react@7.37.4_eslint@8.57.1/node_modules/eslint-plugin-react
+│   ├── eslint-plugin-react-hooks -> .pnpm/eslint-plugin-react-hooks@5.0.0-canary-7118f5dd7-20230705_eslint@8.57.1/node_modules/eslint-plugin-react-hooks
+│   ├── eslint-plugin-tailwindcss -> .pnpm/eslint-plugin-tailwindcss@3.18.0_tailwindcss@3.4.17/node_modules/eslint-plugin-tailwindcss
+│   ├── eslint-scope -> .pnpm/eslint-scope@7.2.2/node_modules/eslint-scope
+│   ├── eslint-visitor-keys -> .pnpm/eslint-visitor-keys@3.4.3/node_modules/eslint-visitor-keys
+│   ├── fast-deep-equal -> .pnpm/fast-deep-equal@3.1.3/node_modules/fast-deep-equal
+│   ├── framer-motion -> .pnpm/framer-motion@11.18.2_react-dom@19.0.0-rc-45804af1-20241021_react@19.0.0-rc-45804af1-20241021_m7ucjbg3rdljfrn67lo7yukape/node_modules/framer-motion
+│   ├── geist -> .pnpm/geist@1.3.1_next@15.3.0-canary.31_@opentelemetry+api@1.9.0_@playwright+test@1.51.0_react-dom@_ewuyjqe45yt477fdq6vxk4vtoi/node_modules/geist
+│   ├── lucide-react -> .pnpm/lucide-react@0.446.0_react@19.0.0-rc-45804af1-20241021/node_modules/lucide-react
+│   ├── nanoid -> .pnpm/nanoid@5.1.3/node_modules/nanoid
+│   ├── next -> .pnpm/next@15.3.0-canary.31_@opentelemetry+api@1.9.0_@playwright+test@1.51.0_react-dom@19.0.0-rc-45_mlqzopqn56t6gad76627omqvii/node_modules/next
+│   ├── next-auth -> .pnpm/next-auth@5.0.0-beta.25_next@15.3.0-canary.31_@opentelemetry+api@1.9.0_@playwright+test@1.51._lf4dsd2wn3kcsbic2smqoubypy/node_modules/next-auth
+│   ├── next-themes -> .pnpm/next-themes@0.3.0_react-dom@19.0.0-rc-45804af1-20241021_react@19.0.0-rc-45804af1-20241021__re_sru7an3cp7yttzln4o6xubgafu/node_modules/next-themes
+│   ├── orderedmap -> .pnpm/orderedmap@2.1.1/node_modules/orderedmap
+│   ├── papaparse -> .pnpm/papaparse@5.5.2/node_modules/papaparse
+│   ├── postcss -> .pnpm/postcss@8.5.3/node_modules/postcss
+│   ├── postgres -> .pnpm/postgres@3.4.5/node_modules/postgres
+│   ├── prosemirror-example-setup -> .pnpm/prosemirror-example-setup@1.2.3/node_modules/prosemirror-example-setup
+│   ├── prosemirror-inputrules -> .pnpm/prosemirror-inputrules@1.4.0/node_modules/prosemirror-inputrules
+│   ├── prosemirror-markdown -> .pnpm/prosemirror-markdown@1.13.1/node_modules/prosemirror-markdown
+│   ├── prosemirror-model -> .pnpm/prosemirror-model@1.24.1/node_modules/prosemirror-model
+│   ├── prosemirror-schema-basic -> .pnpm/prosemirror-schema-basic@1.2.3/node_modules/prosemirror-schema-basic
+│   ├── prosemirror-schema-list -> .pnpm/prosemirror-schema-list@1.5.1/node_modules/prosemirror-schema-list
+│   ├── prosemirror-state -> .pnpm/prosemirror-state@1.4.3/node_modules/prosemirror-state
+│   ├── prosemirror-view -> .pnpm/prosemirror-view@1.38.1/node_modules/prosemirror-view
+│   ├── react -> .pnpm/react@19.0.0-rc-45804af1-20241021/node_modules/react
+│   ├── react-data-grid -> .pnpm/react-data-grid@7.0.0-beta.47_react-dom@19.0.0-rc-45804af1-20241021_react@19.0.0-rc-45804af1-_hi2zrjquh3lu7cay6ueq33dt3e/node_modules/react-data-grid
+│   ├── react-dom -> .pnpm/react-dom@19.0.0-rc-45804af1-20241021_react@19.0.0-rc-45804af1-20241021/node_modules/react-dom
+│   ├── react-markdown -> .pnpm/react-markdown@9.1.0_@types+react@18.3.18_react@19.0.0-rc-45804af1-20241021/node_modules/react-markdown
+│   ├── react-resizable-panels -> .pnpm/react-resizable-panels@2.1.7_react-dom@19.0.0-rc-45804af1-20241021_react@19.0.0-rc-45804af1-2_7ghuqkr5x5guskfe3jdaurwyw4/node_modules/react-resizable-panels
+│   ├── redis -> .pnpm/redis@5.0.0/node_modules/redis
+│   ├── remark-gfm -> .pnpm/remark-gfm@4.0.1/node_modules/remark-gfm
+│   ├── resumable-stream -> .pnpm/resumable-stream@2.0.0/node_modules/resumable-stream
+│   ├── server-only -> .pnpm/server-only@0.0.1/node_modules/server-only
+│   ├── sonner -> .pnpm/sonner@1.7.4_react-dom@19.0.0-rc-45804af1-20241021_react@19.0.0-rc-45804af1-20241021__react@19.0.0-rc-45804af1-20241021/node_modules/sonner
+│   ├── swr -> .pnpm/swr@2.3.3_react@19.0.0-rc-45804af1-20241021/node_modules/swr
+│   ├── tailwind-merge -> .pnpm/tailwind-merge@2.6.0/node_modules/tailwind-merge
+│   ├── tailwindcss -> .pnpm/tailwindcss@3.4.17/node_modules/tailwindcss
+│   ├── tailwindcss-animate -> .pnpm/tailwindcss-animate@1.0.7_tailwindcss@3.4.17/node_modules/tailwindcss-animate
+│   ├── tsx -> .pnpm/tsx@4.19.3/node_modules/tsx
+│   ├── typescript -> .pnpm/typescript@5.4.3/node_modules/typescript
+│   ├── usehooks-ts -> .pnpm/usehooks-ts@3.1.1_react@19.0.0-rc-45804af1-20241021/node_modules/usehooks-ts
+│   └── zod -> .pnpm/zod@3.24.2/node_modules/zod
+├── OTVET.md
+├── package.json
+├── playwright-report
+│   ├── data
+│   ├── index.html
+│   └── trace
+├── playwright.config.ts
+├── pnpm-lock.yaml
+├── postcss.config.mjs
+├── public
+│   ├── apple-touch-icon-114x114-precomposed.png
+│   ├── apple-touch-icon-144x144-precomposed.png
+│   ├── apple-touch-icon-72x72-precomposed.png
+│   ├── apple-touch-icon-precomposed.png
+│   ├── apple-touch-icon.png
+│   ├── favicon.ico
+│   └── favicon.png
+├── README.md
+├── tailwind.config.ts
+├── test-results
+│   ├── e2e-chat-Chat-activity-Sug-16003-ser-message-from-suggestion-e2e
+│   ├── e2e-chat-Chat-activity-Sug-16003-ser-message-from-suggestion-e2e-retry1
+│   └── e2e-chat-Chat-activity-Sug-16003-ser-message-from-suggestion-e2e-retry2
+├── tests
+│   ├── e2e
+│   ├── fixtures.ts
+│   ├── helpers.ts
+│   ├── pages
+│   ├── prompts
+│   └── routes
+└── tsconfig.json
+
+110 directories, 86 files
+
+### FILE: README.md
+<a href="https://chat.vercel.ai/">
+  <img alt="Next.js 14 and App Router-ready AI chatbot." src="app/(chat)/opengraph-image.png">
+  <h1 align="center">Chat SDK</h1>
+</a>
+
+<p align="center">
+    Chat SDK is a free, open-source template built with Next.js and the AI SDK that helps you quickly build powerful chatbot applications.
+</p>
+
+<p align="center">
+  <a href="https://chat-sdk.dev"><strong>Read Docs</strong></a> ·
+  <a href="#features"><strong>Features</strong></a> ·
+  <a href="#model-providers"><strong>Model Providers</strong></a> ·
+  <a href="#deploy-your-own"><strong>Deploy Your Own</strong></a> ·
+  <a href="#running-locally"><strong>Running locally</strong></a>
+</p>
+<br/>
+
+## Features
+
+- [Next.js](https://nextjs.org) App Router
+  - Advanced routing for seamless navigation and performance
+  - React Server Components (RSCs) and Server Actions for server-side rendering and increased performance
+- [AI SDK](https://sdk.vercel.ai/docs)
+  - Unified API for generating text, structured objects, and tool calls with LLMs
+  - Hooks for building dynamic chat and generative user interfaces
+  - Supports xAI (default), OpenAI, Fireworks, and other model providers
+- [shadcn/ui](https://ui.shadcn.com)
+  - Styling with [Tailwind CSS](https://tailwindcss.com)
+  - Component primitives from [Radix UI](https://radix-ui.com) for accessibility and flexibility
+- Data Persistence
+  - [Neon Serverless Postgres](https://vercel.com/marketplace/neon) for saving chat history and user data
+  - [Vercel Blob](https://vercel.com/storage/blob) for efficient file storage
+- [Auth.js](https://authjs.dev)
+  - Simple and secure authentication
+
+## Model Providers
+
+This template ships with [xAI](https://x.ai) `grok-2-1212` as the default chat model. However, with the [AI SDK](https://sdk.vercel.ai/docs), you can switch LLM providers to [OpenAI](https://openai.com), [Anthropic](https://anthropic.com), [Cohere](https://cohere.com/), and [many more](https://sdk.vercel.ai/providers/ai-sdk-providers) with just a few lines of code.
+
+## Deploy Your Own
+
+You can deploy your own version of the Next.js AI Chatbot to Vercel with one click:
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fai-chatbot&env=AUTH_SECRET&envDescription=Generate%20a%20random%20secret%20to%20use%20for%20authentication&envLink=https%3A%2F%2Fgenerate-secret.vercel.app%2F32&project-name=my-awesome-chatbot&repository-name=my-awesome-chatbot&demo-title=AI%20Chatbot&demo-description=An%20Open-Source%20AI%20Chatbot%20Template%20Built%20With%20Next.js%20and%20the%20AI%20SDK%20by%20Vercel&demo-url=https%3A%2F%2Fchat.vercel.ai&products=%5B%7B%22type%22%3A%22integration%22%2C%22protocol%22%3A%22ai%22%2C%22productSlug%22%3A%22grok%22%2C%22integrationSlug%22%3A%22xai%22%7D%2C%7B%22type%22%3A%22integration%22%2C%22protocol%22%3A%22storage%22%2C%22productSlug%22%3A%22neon%22%2C%22integrationSlug%22%3A%22neon%22%7D%2C%7B%22type%22%3A%22blob%22%7D%5D)
+
+## Running locally
+
+Use the environment variables defined in [.env.example](.env.example). Copy it to `.env.local` for local development. You can also use [Vercel Environment Variables](https://vercel.com/docs/projects/environment-variables).
+
+Required:
+
+```
+AUTH_SECRET=changeme-generate-a-strong-random-string
+POSTGRES_URL=postgres://user:password@host:5432/database
+OPENROUTER_API_KEY=your_openrouter_api_key
+```
+
+Optional:
+
+```
+# Local dev server port
+PORT=3000
+
+# Enable MCP deep research tool (leave empty to disable)
+MCP_BASE_URL=http://localhost:8000
+```
+
+Notes:
+
+- If `MCP_BASE_URL` is not set, the optional MCP deep research tool is disabled automatically to avoid connection errors.
+- For production/NextAuth deployments, you may also set `NEXTAUTH_URL`.
+
+> Note: You should not commit your `.env` file or it will expose secrets that will allow others to control access to your various AI and authentication provider accounts.
+
+1. Install Vercel CLI: `npm i -g vercel`
+2. Link local instance with Vercel and GitHub accounts (creates `.vercel` directory): `vercel link`
+3. Download your environment variables: `vercel env pull`
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Your app template should now be running on [localhost:3000](http://localhost:3000).
+
+### FILE: package.json
+{
+  "name": "ai-chatbot",
+  "version": "3.0.19",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbo",
+    "build": "next build",
+    "build:full": "tsx lib/db/migrate && next build",
+    "start": "next start",
+    "clean": "rm -rf .next && rm -rf node_modules/.cache",
+    "lint": "next lint && biome lint --write --unsafe",
+    "lint:fix": "next lint --fix && biome lint --write --unsafe",
+    "format": "biome format --write",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "npx tsx lib/db/migrate.ts",
+    "db:studio": "drizzle-kit studio",
+    "db:push": "drizzle-kit push",
+    "db:pull": "drizzle-kit pull",
+    "db:check": "drizzle-kit check",
+    "db:up": "drizzle-kit up",
+    "test": "export PLAYWRIGHT=True && pnpm exec playwright test"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "^0.2.14",
+    "@ai-sdk/react": "^1.2.11",
+    "@ai-sdk/xai": "^1.2.15",
+    "@codemirror/lang-javascript": "^6.2.2",
+    "@codemirror/lang-python": "^6.1.6",
+    "@codemirror/state": "^6.5.0",
+    "@codemirror/theme-one-dark": "^6.1.2",
+    "@codemirror/view": "^6.35.3",
+    "@radix-ui/react-alert-dialog": "^1.1.2",
+    "@radix-ui/react-dialog": "^1.1.2",
+    "@radix-ui/react-dropdown-menu": "^2.1.2",
+    "@radix-ui/react-icons": "^1.3.0",
+    "@radix-ui/react-label": "^2.1.0",
+    "@radix-ui/react-select": "^2.1.2",
+    "@radix-ui/react-separator": "^1.1.0",
+    "@radix-ui/react-slot": "^1.1.0",
+    "@radix-ui/react-tooltip": "^1.1.3",
+    "@radix-ui/react-visually-hidden": "^1.1.0",
+    "@vercel/analytics": "^1.5.0",
+    "@vercel/blob": "^0.24.1",
+    "@vercel/functions": "^2.0.0",
+    "@vercel/postgres": "^0.10.0",
+    "@vercel/speed-insights": "^1.2.0",
+    "ai": "4.3.13",
+    "bcrypt-ts": "^5.0.2",
+    "class-variance-authority": "^0.7.0",
+    "classnames": "^2.5.1",
+    "clsx": "^2.1.1",
+    "codemirror": "^6.0.1",
+    "date-fns": "^4.1.0",
+    "diff-match-patch": "^1.0.5",
+    "dotenv": "^16.4.5",
+    "drizzle-orm": "^0.34.0",
+    "fast-deep-equal": "^3.1.3",
+    "framer-motion": "^11.3.19",
+    "geist": "^1.3.1",
+    "lucide-react": "^0.446.0",
+    "nanoid": "^5.0.8",
+    "next": "15.3.0-canary.31",
+    "next-auth": "5.0.0-beta.25",
+    "next-themes": "^0.3.0",
+    "orderedmap": "^2.1.1",
+    "papaparse": "^5.5.2",
+    "postgres": "^3.4.4",
+    "prosemirror-example-setup": "^1.2.3",
+    "prosemirror-inputrules": "^1.4.0",
+    "prosemirror-markdown": "^1.13.1",
+    "prosemirror-model": "^1.23.0",
+    "prosemirror-schema-basic": "^1.2.3",
+    "prosemirror-schema-list": "^1.4.1",
+    "prosemirror-state": "^1.4.3",
+    "prosemirror-view": "^1.34.3",
+    "react": "19.0.0-rc-45804af1-20241021",
+    "react-data-grid": "7.0.0-beta.47",
+    "react-dom": "19.0.0-rc-45804af1-20241021",
+    "react-markdown": "^9.0.1",
+    "react-resizable-panels": "^2.1.7",
+    "redis": "^5.0.0",
+    "remark-gfm": "^4.0.0",
+    "resumable-stream": "^2.0.0",
+    "server-only": "^0.0.1",
+    "sonner": "^1.5.0",
+    "swr": "^2.2.5",
+    "tailwind-merge": "^2.5.2",
+    "tailwindcss-animate": "^1.0.7",
+    "usehooks-ts": "^3.1.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "1.9.4",
+    "@playwright/test": "^1.50.1",
+    "@tailwindcss/typography": "^0.5.15",
+    "@types/d3-scale": "^4.0.8",
+    "@types/node": "^22.8.6",
+    "@types/papaparse": "^5.3.15",
+    "@types/pdf-parse": "^1.1.4",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "critters": "^0.0.20",
+    "drizzle-kit": "^0.25.0",
+    "eslint": "^8.57.0",
+    "eslint-config-next": "14.2.5",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-import-resolver-typescript": "^3.6.3",
+    "eslint-plugin-tailwindcss": "^3.17.5",
+    "postcss": "^8",
+    "tailwindcss": "^3.4.1",
+    "tsx": "^4.19.1",
+    "typescript": "5.4.3"
+  },
+  "packageManager": "pnpm@9.12.3"
+}
+
+### FILE: pnpm-lock.yaml
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      '@ai-sdk/openai-compatible':
+        specifier: ^0.2.14
+        version: 0.2.14(zod@3.24.2)
+      '@ai-sdk/react':
+        specifier: ^1.2.11
+        version: 1.2.11(react@19.0.0-rc-45804af1-20241021)(zod@3.24.2)
+      '@ai-sdk/xai':
+        specifier: ^1.2.15
+        version: 1.2.15(zod@3.24.2)
+      '@codemirror/lang-javascript':
+        specifier: ^6.2.2
+        version: 6.2.3
+      '@codemirror/lang-python':
+        specifier: ^6.1.6
+        version: 6.1.7
+      '@codemirror/state':
+        specifier: ^6.5.0
+        version: 6.5.2
+      '@codemirror/theme-one-dark':
+        specifier: ^6.1.2
+        version: 6.1.2
+      '@codemirror/view':
+        specifier: ^6.35.3
+        version: 6.36.4
+      '@radix-ui/react-alert-dialog':
+        specifier: ^1.1.2
+        version: 1.1.6(@types/react-dom@18.3.5(@types/react@18.3.18))(@types/react@18.3.18)(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      '@radix-ui/react-dialog':
+        specifier: ^1.1.2
+        version: 1.1.6(@types/react-dom@18.3.5(@types/react@18.3.18))(@types/react@18.3.18)(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      '@radix-ui/react-dropdown-menu':
+        specifier: ^2.1.2
+        version: 2.1.6(@types/react-dom@18.3.5(@types/react@18.3.18))(@types/react@18.3.18)(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      '@radix-ui/react-icons':
+        specifier: ^1.3.0
+        version: 1.3.2(react@19.0.0-rc-45804af1-20241021)
+      '@radix-ui/react-label':
+        specifier: ^2.1.0
+        version: 2.1.2(@types/react-dom@18.3.5(@types/react@18.3.18))(@types/react@18.3.18)(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      '@radix-ui/react-select':
+        specifier: ^2.1.2
+        version: 2.1.6(@types/react-dom@18.3.5(@types/react@18.3.18))(@types/react@18.3.18)(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      '@radix-ui/react-separator':
+        specifier: ^1.1.0
+        version: 1.1.2(@types/react-dom@18.3.5(@types/react@18.3.18))(@types/react@18.3.18)(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      '@radix-ui/react-slot':
+        specifier: ^1.1.0
+        version: 1.1.2(@types/react@18.3.18)(react@19.0.0-rc-45804af1-20241021)
+      '@radix-ui/react-tooltip':
+        specifier: ^1.1.3
+        version: 1.1.8(@types/react-dom@18.3.5(@types/react@18.3.18))(@types/react@18.3.18)(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      '@radix-ui/react-visually-hidden':
+        specifier: ^1.1.0
+        version: 1.1.2(@types/react-dom@18.3.5(@types/react@18.3.18))(@types/react@18.3.18)(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      '@vercel/analytics':
+        specifier: ^1.5.0
+        version: 1.5.0(next@15.3.0-canary.31(@opentelemetry/api@1.9.0)(@playwright/test@1.51.0)(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      '@vercel/blob':
+        specifier: ^0.24.1
+        version: 0.24.1
+      '@vercel/functions':
+        specifier: ^2.0.0
+        version: 2.0.0
+      '@vercel/postgres':
+        specifier: ^0.10.0
+        version: 0.10.0
+      '@vercel/speed-insights':
+        specifier: ^1.2.0
+        version: 1.2.0(next@15.3.0-canary.31(@opentelemetry/api@1.9.0)(@playwright/test@1.51.0)(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      ai:
+        specifier: 4.3.13
+        version: 4.3.13(react@19.0.0-rc-45804af1-20241021)(zod@3.24.2)
+      bcrypt-ts:
+        specifier: ^5.0.2
+        version: 5.0.3
+      class-variance-authority:
+        specifier: ^0.7.0
+        version: 0.7.1
+      classnames:
+        specifier: ^2.5.1
+        version: 2.5.1
+      clsx:
+        specifier: ^2.1.1
+        version: 2.1.1
+      codemirror:
+        specifier: ^6.0.1
+        version: 6.0.1
+      date-fns:
+        specifier: ^4.1.0
+        version: 4.1.0
+      diff-match-patch:
+        specifier: ^1.0.5
+        version: 1.0.5
+      dotenv:
+        specifier: ^16.4.5
+        version: 16.4.7
+      drizzle-orm:
+        specifier: ^0.34.0
+        version: 0.34.1(@neondatabase/serverless@0.9.5)(@opentelemetry/api@1.9.0)(@types/pg@8.11.6)(@types/react@18.3.18)(@vercel/postgres@0.10.0)(postgres@3.4.5)(react@19.0.0-rc-45804af1-20241021)
+      fast-deep-equal:
+        specifier: ^3.1.3
+        version: 3.1.3
+      framer-motion:
+        specifier: ^11.3.19
+        version: 11.18.2(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      geist:
+        specifier: ^1.3.1
+        version: 1.3.1(next@15.3.0-canary.31(@opentelemetry/api@1.9.0)(@playwright/test@1.51.0)(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021))
+      lucide-react:
+        specifier: ^0.446.0
+        version: 0.446.0(react@19.0.0-rc-45804af1-20241021)
+      nanoid:
+        specifier: ^5.0.8
+        version: 5.1.3
+      next:
+        specifier: 15.3.0-canary.31
+        version: 15.3.0-canary.31(@opentelemetry/api@1.9.0)(@playwright/test@1.51.0)(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      next-auth:
+        specifier: 5.0.0-beta.25
+        version: 5.0.0-beta.25(next@15.3.0-canary.31(@opentelemetry/api@1.9.0)(@playwright/test@1.51.0)(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      next-themes:
+        specifier: ^0.3.0
+        version: 0.3.0(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      orderedmap:
+        specifier: ^2.1.1
+        version: 2.1.1
+      papaparse:
+        specifier: ^5.5.2
+        version: 5.5.2
+      postgres:
+        specifier: ^3.4.4
+        version: 3.4.5
+      prosemirror-example-setup:
+        specifier: ^1.2.3
+        version: 1.2.3
+      prosemirror-inputrules:
+        specifier: ^1.4.0
+        version: 1.4.0
+      prosemirror-markdown:
+        specifier: ^1.13.1
+        version: 1.13.1
+      prosemirror-model:
+        specifier: ^1.23.0
+        version: 1.24.1
+      prosemirror-schema-basic:
+        specifier: ^1.2.3
+        version: 1.2.3
+      prosemirror-schema-list:
+        specifier: ^1.4.1
+        version: 1.5.1
+      prosemirror-state:
+        specifier: ^1.4.3
+        version: 1.4.3
+      prosemirror-view:
+        specifier: ^1.34.3
+        version: 1.38.1
+      react:
+        specifier: 19.0.0-rc-45804af1-20241021
+        version: 19.0.0-rc-45804af1-20241021
+      react-data-grid:
+        specifier: 7.0.0-beta.47
+        version: 7.0.0-beta.47(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      react-dom:
+        specifier: 19.0.0-rc-45804af1-20241021
+        version: 19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021)
+      react-markdown:
+        specifier: ^9.0.1
+        version: 9.1.0(@types/react@18.3.18)(react@19.0.0-rc-45804af1-20241021)
+      react-resizable-panels:
+        specifier: ^2.1.7
+        version: 2.1.7(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      redis:
+        specifier: ^5.0.0
+        version: 5.0.0
+      remark-gfm:
+        specifier: ^4.0.0
+        version: 4.0.1
+      resumable-stream:
+        specifier: ^2.0.0
+        version: 2.0.0
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
+      sonner:
+        specifier: ^1.5.0
+        version: 1.7.4(react-dom@19.0.0-rc-45804af1-20241021(react@19.0.0-rc-45804af1-20241021))(react@19.0.0-rc-45804af1-20241021)
+      swr:
+        specifier: ^2.2.5
+        version: 2.3.3(react@19.0.0-rc-45804af1-20241021)
+      tailwind-merge:
+        specifier: ^2.5.2
+        version: 2.6.0
+      tailwindcss-animate:
+        specifier: ^1.0.7
+        version: 1.0.7(tailwindcss@3.4.17)
+      usehooks-ts:
+        specifier: ^3.1.0
+        version: 3.1.1(react@19.0.0-rc-45804af1-20241021)
+      zod:
+        specifier: ^3.23.8
+        version: 3.24.2
+    devDependencies:
+      '@biomejs/biome':
+        specifier: 1.9.4
+        version: 1.9.4
+      '@playwright/test':
+        specifier: ^1.50.1
+        version: 1.51.0
+      '@tailwindcss/typography':
+        specifier: ^0.5.15
+        version: 0.5.16(tailwindcss@3.4.17)
+      '@types/d3-scale':
+        specifier: ^4.0.8
+        version: 4.0.9
+      '@types/node':
+        specifier: ^22.8.6
+        version: 22.13.10
+      '@types/papaparse':
+        specifier: ^5.3.15
+        version: 5.3.15
+      '@types/pdf-parse':
+        specifier: ^1.1.4
+        version: 1.1.4
+      '@types/react':
+        specifier: ^18
+        version: 18.3.18
+      '@types/react-dom':
+        specifier: ^18
+        version: 18.3.5(@types/react@18.3.18)
+      critters:
+        specifier: ^0.0.20
+        version: 0.0.20
+      drizzle-kit:
+        specifier: ^0.25.0
+        version: 0.25.0
+      eslint:
+        specifier: ^8.57.0
+        version: 8.57.1
+      eslint-config-next:
+        specifier: 14.2.5
+        version: 14.2.5(eslint@8.57.1)(typescript@5.4.3)
+      eslint-config-prettier:
+        specifier: ^9.1.0
+        version: 9.1.0(eslint@8.57.1)
+      eslint-import-resolver-typescript:
+        specifier: ^3.6.3
+        version: 3.8.7(eslint-plugin-import@2.31.0)(eslint@8.57.1)
+      eslint-plugin-tailwindcss:
+        specifier: ^3.17.5
+        version: 3.18.0(tailwindcss@3.4.17)
+      postcss:
+        specifier: ^8
+        version: 8.5.3
+      tailwindcss:
+        specifier: ^3.4.1
+        version: 3.4.17
+      tsx:
+        specifier: ^4.19.1
+        version: 4.19.3
+      typescript:
+        specifier: 5.4.3
+        version: 5.4.3
+
+packages:
+
+  '@ai-sdk/openai-compatible@0.2.13':
+    resolution: {integrity: sha512-tB+lL8Z3j0qDod/mvxwjrPhbLUHp/aQW+NvMoJaqeTtP+Vmv5qR800pncGczxn5WN0pllQm+7aIRDnm69XeSbg==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.0.0
+
+  '@ai-sdk/openai-compatible@0.2.14':
+    resolution: {integrity: sha512-icjObfMCHKSIbywijaoLdZ1nSnuRnWgMEMLgwoxPJgxsUHMx0aVORnsLUid4SPtdhHI3X2masrt6iaEQLvOSFw==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.0.0
+
+  '@ai-sdk/provider-utils@2.2.7':
+    resolution: {integrity: sha512-kM0xS3GWg3aMChh9zfeM+80vEZfXzR3JEUBdycZLtbRZ2TRT8xOj3WodGHPb06sUK5yD7pAXC/P7ctsi2fvUGQ==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.23.8
+
+  '@ai-sdk/provider-utils@2.2.8':
+    resolution: {integrity: sha512-fqhG+4sCVv8x7nFzYnFo19ryhAa3w096Kmc3hWxMQfW/TubPOmt3A6tYZhl4mUfQWWQMsuSkLrtjlWuXBVSGQA==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.23.8
+
+  '@ai-sdk/provider@1.1.3':
+    resolution: {integrity: sha512-qZMxYJ0qqX/RfnuIaab+zp8UAeJn/ygXXAffR5I4N0n1IrvA6qBsjc8hXLmBiMV2zoXlifkacF7sEFnYnjBcqg==}
+    engines: {node: '>=18'}
+
+  '@ai-sdk/react@1.2.11':
+    resolution: {integrity: sha512-+kPqLkJ3TWP6czaJPV+vzAKSUcKQ1598BUrcLHt56sH99+LhmIIW3ylZp0OfC3O6TR3eO1Lt0Yzw4R0mK6g9Gw==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      react: ^18 || ^19 || ^19.0.0-rc
+      zod: ^3.23.8
+    peerDependenciesMeta:
+      zod:
+        optional: true
+
+  '@ai-sdk/ui-utils@1.2.10':
+    resolution: {integrity: sha512-GUj+LBoAlRQF1dL/M49jtufGqtLOMApxTpCmVjoRpIPt/dFALVL9RfqfvxwztyIwbK+IxGzcYjSGRsrWrj+86g==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.23.8
+
+  '@ai-sdk/xai@1.2.15':
+    resolution: {integrity: sha512-18qEYyVHIqTiOMePE00bfx4kJrTHM4dV3D3Rpe+eBISlY80X1FnzZRnRTJo3Q6MOSmW5+ZKVaX9jtryhoFpn0A==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.0.0
+
+  '@alloc/quick-lru@5.2.0':
+    resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
+    engines: {node: '>=10'}
+
+  '@auth/core@0.37.2':
+    resolution: {integrity: sha512-kUvzyvkcd6h1vpeMAojK2y7+PAV5H+0Cc9+ZlKYDFhDY31AlvsB+GW5vNO4qE3Y07KeQgvNO9U0QUx/fN62kBw==}
+    peerDependencies:
+      '@simplewebauthn/browser': ^9.0.1
+      '@simplewebauthn/server': ^9.0.2
+      nodemailer: ^6.8.0
+    peerDependenciesMeta:
+      '@simplewebauthn/browser':
+        optional: true
+      '@simplewebauthn/server':
+        optional: true
+      nodemailer:
+        optional: true
+
+  '@biomejs/biome@1.9.4':
+    resolution: {integrity: sha512-1rkd7G70+o9KkTn5KLmDYXihGoTaIGO9PIIN2ZB7UJxFrWw04CZHPYiMRjYsaDvVV7hP1dYNRLxSANLaBFGpog==}
+    engines: {node: '>=14.21.3'}
+    hasBin: true
+
+  '@biomejs/cli-darwin-arm64@1.9.4':
+    resolution: {integrity: sha512-bFBsPWrNvkdKrNCYeAp+xo2HecOGPAy9WyNyB/jKnnedgzl4W4Hb9ZMzYNbf8dMCGmUdSavlYHiR01QaYR58cw==}
+    engines: {node: '>=14.21.3'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@biomejs/cli-darwin-x64@1.9.4':
+    resolution: {integrity: sha512-ngYBh/+bEedqkSevPVhLP4QfVPCpb+4BBe2p7Xs32dBgs7rh9nY2AIYUL6BgLw1JVXV8GlpKmb/hNiuIxfPfZg==}
+    engines: {node: '>=14.21.3'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@biomejs/cli-linux-arm64-musl@1.9.4':
+    resolution: {integrity: sha512-v665Ct9WCRjGa8+kTr0CzApU0+XXtRgwmzIf1SeKSGAv+2scAlW6JR5PMFo6FzqqZ64Po79cKODKf3/AAmECqA==}
+    engines: {node: '>=14.21.3'}
+    cpu: [arm64]
+    os: [linux]
+
+  '@biomejs/cli-linux-arm64@1.9.4':
+    resolution: {integrity: sha512-fJIW0+LYujdjUgJJuwesP4EjIBl/N/TcOX3IvIHJQNsAqvV2CHIogsmA94BPG6jZATS4Hi+xv4SkBBQSt1N4/g==}
+    engines: {node: '>=14.21.3'}
+    cpu: [arm64]
+    os: [linux]
+
+  '@biomejs/cli-linux-x64-musl@1.9.4':
+    resolution: {integrity: sha512-gEhi/jSBhZ2m6wjV530Yy8+fNqG8PAinM3oV7CyO+6c3CEh16Eizm21uHVsyVBEB6RIM8JHIl6AGYCv6Q6Q9Tg==}
+    engines: {node: '>=14.21.3'}
+    cpu: [x64]
+    os: [linux]
+
+  '@biomejs/cli-linux-x64@1.9.4':
+    resolution: {integrity: sha512-lRCJv/Vi3Vlwmbd6K+oQ0KhLHMAysN8lXoCI7XeHlxaajk06u7G+UsFSO01NAs5iYuWKmVZjmiOzJ0OJmGsMwg==}
+    engines: {node: '>=14.21.3'}
+    cpu: [x64]
+    os: [linux]
+
+  '@biomejs/cli-win32-arm64@1.9.4':
+    resolution: {integrity: sha512-tlbhLk+WXZmgwoIKwHIHEBZUwxml7bRJgk0X2sPyNR3S93cdRq6XulAZRQJ17FYGGzWne0fgrXBKpl7l4M87Hg==}
+    engines: {node: '>=14.21.3'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@biomejs/cli-win32-x64@1.9.4':
+    resolution: {integrity: sha512-8Y5wMhVIPaWe6jw2H+KlEm4wP/f7EW3810ZLmDlrEEy5KvBsb9ECEfu/kMWD484ijfQ8+nIi0giMgu9g1UAuuA==}
+    engines: {node: '>=14.21.3'}
+    cpu: [x64]
+    os: [win32]
+
+  '@codemirror/autocomplete@6.18.6':
+    resolution: {integrity: sha512-PHHBXFomUs5DF+9tCOM/UoW6XQ4R44lLNNhRaW9PKPTU0D7lIjRg3ElxaJnTwsl/oHiR93WSXDBrekhoUGCPtg==}
+
+  '@codemirror/commands@6.8.0':
+
+### FILE: next.config.js
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // Включаем кэширование сборки
+  experimental: {
+    // Настройки Server Actions
+    serverActions: {
+      allowedOrigins: ['canfly.org', 'www.canfly.org', '*.canfly.org'],
+      bodySizeLimit: '2mb',
+    },
+    // Включаем оптимизацию сборки
+    optimizeCss: true,
+  },
+  // Отключаем генерацию source maps в production
+  productionBrowserSourceMaps: false,
+  // Оптимизируем изображения
+  images: {
+    unoptimized: true,
+    domains: [
+      'avrora-2.vercel.app',
+      'canfly.org',
+      'page-hash-adioms-projects.vercel.app',
+    ],
+  },
+  // Отключаем проверку типов во время сборки
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+  // Отключаем проверку ESLint во время сборки
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
+  // Настройка заголовков
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: 'https://canfly.org',
+          },
+          {
+            key: 'Access-Control-Allow-Methods',
+            value: 'GET, POST, PUT, DELETE, OPTIONS',
+          },
+          {
+            key: 'Access-Control-Allow-Headers',
+            value:
+              'X-Requested-With, Content-Type, Authorization, X-Forwarded-Host, Origin',
+          },
+          {
+            key: 'Access-Control-Allow-Credentials',
+            value: 'true',
+          },
+        ],
+      },
+    ];
+  },
+};
+
+module.exports = nextConfig;
+
+### FILE: next.config.ts
+import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {
+  experimental: {
+    ppr: true,
+  },
+  images: {
+    remotePatterns: [
+      {
+        hostname: 'avatar.vercel.sh',
+      },
+    ],
+  },
+};
+
+export default nextConfig;
+
+### FILE: tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    "next.config.js"
+  ],
+  "exclude": ["node_modules"]
+}
+
+### FILE: .eslintrc.json
+{
+  "extends": [
+    "next/core-web-vitals",
+    "plugin:import/recommended",
+    "plugin:import/typescript",
+    "prettier",
+    "plugin:tailwindcss/recommended"
+  ],
+  "plugins": ["tailwindcss"],
+  "rules": {
+    "tailwindcss/no-custom-classname": "off",
+    "tailwindcss/classnames-order": "off"
+  },
+  "settings": {
+    "import/resolver": {
+      "typescript": {
+        "alwaysTryTypes": true,
+        "project": "./tsconfig.json"
+      }
+    }
+  },
+  "ignorePatterns": ["**/components/ui/**"]
+}
+
+### FILE: biome.jsonc
+{
+  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+  "files": {
+    "ignoreUnknown": false,
+    "ignore": [
+      "**/pnpm-lock.yaml",
+      "lib/db/migrations",
+      "lib/editor/react-renderer.tsx",
+      "node_modules",
+      ".next",
+      "public",
+      ".vercel"
+    ]
+  },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "defaultBranch": "main",
+    "useIgnoreFile": true
+  },
+  "formatter": {
+    "enabled": true,
+    "formatWithErrors": false,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineEnding": "lf",
+    "lineWidth": 80,
+    "attributePosition": "auto"
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      "a11y": {
+        "useHtmlLang": "warn", // Not in recommended ruleset, turning on manually
+        "noHeaderScope": "warn", // Not in recommended ruleset, turning on manually
+        "useValidAriaRole": {
+          "level": "warn",
+          "options": {
+            "ignoreNonDom": false,
+            "allowInvalidRoles": ["none", "text"]
+          }
+        },
+        "useSemanticElements": "off", // Rule is buggy, revisit later
+        "noSvgWithoutTitle": "off", // We do not intend to adhere to this rule
+        "useMediaCaption": "off", // We would need a cultural change to turn this on
+        "noAutofocus": "off", // We're highly intentional about when we use autofocus
+        "noBlankTarget": "off", // Covered by Conformance
+        "useFocusableInteractive": "off", // Disable focusable interactive element requirement
+        "useAriaPropsForRole": "off", // Disable required ARIA attributes check
+        "useKeyWithClickEvents": "off" // Disable keyboard event requirement with click events
+      },
+      "complexity": {
+        "noUselessStringConcat": "warn", // Not in recommended ruleset, turning on manually
+        "noForEach": "off", // forEach is too familiar to ban
+        "noUselessSwitchCase": "off", // Turned off due to developer preferences
+        "noUselessThisAlias": "off", // Turned off due to developer preferences
+        "noBannedTypes": "off"
+      },
+      "correctness": {
+        "noUnusedImports": "warn", // Not in recommended ruleset, turning on manually
+        "useArrayLiterals": "warn", // Not in recommended ruleset, turning on manually
+        "noNewSymbol": "warn", // Not in recommended ruleset, turning on manually
+        "useJsxKeyInIterable": "off", // Rule is buggy, revisit later
+        "useExhaustiveDependencies": "off", // Community feedback on this rule has been poor, we will continue with ESLint
+        "noUnnecessaryContinue": "off" // Turned off due to developer preferences
+      },
+      "security": {
+        "noDangerouslySetInnerHtml": "off" // Covered by Conformance
+      },
+      "style": {
+        "useFragmentSyntax": "warn", // Not in recommended ruleset, turning on manually
+        "noYodaExpression": "warn", // Not in recommended ruleset, turning on manually
+        "useDefaultParameterLast": "warn", // Not in recommended ruleset, turning on manually
+        "useExponentiationOperator": "off", // Obscure and arguably not easily readable
+        "noUnusedTemplateLiteral": "off", // Stylistic opinion
+        "noUselessElse": "off" // Stylistic opinion
+      },
+      "suspicious": {
+        "noExplicitAny": "off" // We trust Vercelians to use any only when necessary
+      },
+      "nursery": {
+        "noStaticElementInteractions": "warn",
+        "noHeadImportInDocument": "warn",
+        "noDocumentImportInPage": "warn",
+        "noDuplicateElseIf": "warn",
+        "noIrregularWhitespace": "warn",
+        "useValidAutocomplete": "warn"
+      }
+    }
+  },
+  "javascript": {
+    "jsxRuntime": "reactClassic",
+    "formatter": {
+      "jsxQuoteStyle": "double",
+      "quoteProperties": "asNeeded",
+      "trailingCommas": "all",
+      "semicolons": "always",
+      "arrowParentheses": "always",
+      "bracketSpacing": true,
+      "bracketSameLine": false,
+      "quoteStyle": "single",
+      "attributePosition": "auto"
+    }
+  },
+  "json": {
+    "formatter": {
+      "enabled": true,
+      "trailingCommas": "none"
+    },
+    "parser": {
+      "allowComments": true,
+      "allowTrailingCommas": false
+    }
+  },
+  "css": {
+    "formatter": { "enabled": false },
+    "linter": { "enabled": false }
+  },
+  "organizeImports": { "enabled": false },
+  "overrides": [
+    // Playwright requires an object destructure, even if empty
+    // https://github.com/microsoft/playwright/issues/30007
+    {
+      "include": ["playwright/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noEmptyPattern": "off"
+          }
+        }
+      }
+    }
+  ]
+}
+
+### FILE: tailwind.config.ts
+import type { Config } from 'tailwindcss';
+
+const config: Config = {
+  darkMode: ['class'],
+  content: [
+    './pages/**/*.{js,ts,jsx,tsx,mdx}',
+    './components/**/*.{js,ts,jsx,tsx,mdx}',
+    './app/**/*.{js,ts,jsx,tsx,mdx}',
+  ],
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['var(--font-geist)'],
+        mono: ['var(--font-geist-mono)'],
+      },
+      screens: {
+        'toast-mobile': '600px',
+      },
+      borderRadius: {
+        lg: 'var(--radius)',
+        md: 'calc(var(--radius) - 2px)',
+        sm: 'calc(var(--radius) - 4px)',
+      },
+      colors: {
+        background: 'hsl(var(--background))',
+        foreground: 'hsl(var(--foreground))',
+        card: {
+          DEFAULT: 'hsl(var(--card))',
+          foreground: 'hsl(var(--card-foreground))',
+        },
+        popover: {
+          DEFAULT: 'hsl(var(--popover))',
+          foreground: 'hsl(var(--popover-foreground))',
+        },
+        primary: {
+          DEFAULT: 'hsl(var(--primary))',
+          foreground: 'hsl(var(--primary-foreground))',
+        },
+        secondary: {
+          DEFAULT: 'hsl(var(--secondary))',
+          foreground: 'hsl(var(--secondary-foreground))',
+        },
+        muted: {
+          DEFAULT: 'hsl(var(--muted))',
+          foreground: 'hsl(var(--muted-foreground))',
+        },
+        accent: {
+          DEFAULT: 'hsl(var(--accent))',
+          foreground: 'hsl(var(--accent-foreground))',
+        },
+        destructive: {
+          DEFAULT: 'hsl(var(--destructive))',
+          foreground: 'hsl(var(--destructive-foreground))',
+        },
+        border: 'hsl(var(--border))',
+        input: 'hsl(var(--input))',
+        ring: 'hsl(var(--ring))',
+        chart: {
+          '1': 'hsl(var(--chart-1))',
+          '2': 'hsl(var(--chart-2))',
+          '3': 'hsl(var(--chart-3))',
+          '4': 'hsl(var(--chart-4))',
+          '5': 'hsl(var(--chart-5))',
+        },
+        sidebar: {
+          DEFAULT: 'hsl(var(--sidebar-background))',
+          foreground: 'hsl(var(--sidebar-foreground))',
+          primary: 'hsl(var(--sidebar-primary))',
+          'primary-foreground': 'hsl(var(--sidebar-primary-foreground))',
+          accent: 'hsl(var(--sidebar-accent))',
+          'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
+          border: 'hsl(var(--sidebar-border))',
+          ring: 'hsl(var(--sidebar-ring))',
+        },
+      },
+    },
+  },
+  plugins: [require('tailwindcss-animate'), require('@tailwindcss/typography')],
+};
+export default config;
+
+### FILE: drizzle.config.ts
+import { config } from 'dotenv';
+import { defineConfig } from 'drizzle-kit';
+
+config({
+  path: '.env.local',
+});
+
+export default defineConfig({
+  schema: './lib/db/schema.ts',
+  out: './lib/db/migrations',
+  dialect: 'postgresql',
+  dbCredentials: {
+    // biome-ignore lint: Forbidden non-null assertion.
+    url: process.env.POSTGRES_URL!,
+  },
+});
+
+### FILE: playwright.config.ts
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * Read environment variables from file.
+ * https://github.com/motdotla/dotenv
+ */
+import { config } from 'dotenv';
+
+config({
+  path: '.env.local',
+});
+
+/* Use process.env.PORT by default and fallback to port 3000 */
+const PORT = process.env.PORT || 3000;
+
+/**
+ * Set webServer.url and use.baseURL with the location
+ * of the WebServer respecting the correct set port
+ */
+const baseURL = `http://localhost:${PORT}`;
+
+/**
+ * See https://playwright.dev/docs/test-configuration.
+ */
+export default defineConfig({
+  testDir: './tests',
+  /* Run tests in files in parallel */
+  fullyParallel: true,
+  /* Fail the build on CI if you accidentally left test.only in the source code. */
+  forbidOnly: !!process.env.CI,
+  /* Retry on CI only */
+  retries: process.env.CI ? 2 : 1,
+  /* Opt out of parallel tests on CI. */
+  workers: process.env.CI ? 2 : 8,
+  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
+  reporter: 'html',
+  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
+  use: {
+    /* Base URL to use in actions like `await page.goto('/')`. */
+    baseURL,
+
+    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
+    trace: 'retain-on-failure',
+    actionTimeout: 30000,
+    navigationTimeout: 30000,
+    expect: {
+      timeout: 30000,
+    },
+    launchOptions: {
+      slowMo: 100,
+    },
+  },
+
+  /* Configure global timeout for each test */
+  timeout: 180000,
+  expect: {
+    timeout: 180000,
+  },
+
+  /* Configure projects */
+  projects: [
+    {
+      name: 'e2e',
+      testMatch: /e2e\/.*.test.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        actionTimeout: 60000,
+        navigationTimeout: 60000,
+        expect: {
+          timeout: 60000,
+        },
+      },
+    },
+    {
+      name: 'routes',
+      testMatch: /routes\/.*.test.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+      },
+    },
+
+    // {
+    //   name: 'firefox',
+    //   use: { ...devices['Desktop Firefox'] },
+    // },
+
+    // {
+    //   name: 'webkit',
+    //   use: { ...devices['Desktop Safari'] },
+    // },
+
+    /* Test against mobile viewports. */
+    // {
+    //   name: 'Mobile Chrome',
+    //   use: { ...devices['Pixel 5'] },
+    // },
+    // {
+    //   name: 'Mobile Safari',
+    //   use: { ...devices['iPhone 12'] },
+    // },
+
+    /* Test against branded browsers. */
+    // {
+    //   name: 'Microsoft Edge',
+    //   use: { ...devices['Desktop Edge'], channel: 'msedge' },
+    // },
+    // {
+    //   name: 'Google Chrome',
+    //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
+    // },
+  ],
+
+  /* Run your local dev server before starting the tests */
+  webServer: {
+    command: 'pnpm dev',
+    url: `${baseURL}/ping`,
+    timeout: 180000,
+    reuseExistingServer: !process.env.CI,
+    stdout: 'ready - started server on',
+    stderr: 'error',
+  },
+});
+
+### FILE: .env.example
+# Copy this file to `.env.local` for local development
+# These variables are read by Next.js, Playwright, and Drizzle (see drizzle.config.ts, playwright.config.ts)
+
+# Required
+AUTH_SECRET=changeme-generate-a-strong-random-string
+POSTGRES_URL=postgres://user:password@host:5432/database
+OPENROUTER_API_KEY=
+
+# Optional
+# Local dev server port (Playwright also uses this to determine baseURL)
+PORT=3000
+
+# Enable MCP deep research tool (leave empty to disable)
+MCP_BASE_URL=
+
+# For NextAuth/production deployments you may also set
+# NEXTAUTH_URL=https://your-domain.com
+
+### DRIZZLE / DB hints
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/api.d.ts:1:import { LibSQLDatabase } from 'drizzle-orm/libsql';
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/api.d.ts:2:import { MySql2Database } from 'drizzle-orm/mysql2';
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/api.d.ts:3:import { PgDatabase } from 'drizzle-orm/pg-core';
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/api.d.ts:1401:declare const pushSchema: (imports: Record<string, unknown>, drizzleInstance: PgDatabase<any>, schemaFilters?: string[]) => Promise<{
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/api.d.ts:1409:declare const pushSQLiteSchema: (imports: Record<string, unknown>, drizzleInstance: LibSQLDatabase<any>) => Promise<{
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/api.d.ts:1417:declare const pushMySQLSchema: (imports: Record<string, unknown>, drizzleInstance: MySql2Database<any>, databaseName: string) => Promise<{
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:19: * **You are currently using version 0.21.0+ of drizzle-kit. If you have just upgraded to this version, please make sure to read the changelog to understand what changes have been made and what
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:20: * adjustments may be necessary for you. See https://orm.drizzle.team/kit-docs/upgrade-21#how-to-migrate-to-0210**
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:27: * See https://orm.drizzle.team/kit-docs/config-reference#dialect
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:33: * See https://orm.drizzle.team/kit-docs/config-reference#schema
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:36: * `out` - allows you to define the folder for your migrations and a folder, where drizzle will introspect the schema and relations
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:38: * See https://orm.drizzle.team/kit-docs/config-reference#out
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:43: * If you don't use AWS Data API, D1, Turso or Expo - ypu don't need this driver. You can check a driver strategy choice here: https://orm.drizzle.team/kit-docs/upgrade-21
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:45: * See https://orm.drizzle.team/kit-docs/config-reference#driver
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:51: * See https://orm.drizzle.team/kit-docs/config-reference#dbcredentials
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:57: * the `__drizzle_migrations` table, and for PostgreSQL, inside the drizzle schema.
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:60: * See https://orm.drizzle.team/kit-docs/config-reference#migrations
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:69: * See https://orm.drizzle.team/kit-docs/config-reference#breakpoints
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:76: * How to define multi-project tables with Drizzle ORM — see https://orm.drizzle.team/docs/goodies#multi-project-schema
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:78: * See https://orm.drizzle.team/kit-docs/config-reference#tablesfilters
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:84: * No glob pattern is supported here. By default, drizzle will use the public schema for both commands,
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:88: * drizzle schema that are a part of the my_schema schema.
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:90: * See https://orm.drizzle.team/kit-docs/config-reference#schemafilter
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:94: * `verbose` - command is used for drizzle-kit push commands and prints all statements that will be executed.
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:99: * See https://orm.drizzle.team/kit-docs/config-reference#verbose
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:103: * `strict` - command is used for drizzle-kit push commands and will always ask for your confirmation,
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:106: * See https://orm.drizzle.team/kit-docs/config-reference#strict
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:189: * **You are currently using version 0.21.0+ of drizzle-kit. If you have just upgraded to this version, please make sure to read the changelog to understand what changes have been made and what
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:190: * adjustments may be necessary for you. See https://orm.drizzle.team/kit-docs/upgrade-21#how-to-migrate-to-0210**
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:197: * See https://orm.drizzle.team/kit-docs/config-reference#dialect
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:203: * See https://orm.drizzle.team/kit-docs/config-reference#schema
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:206: * `out` - allows you to define the folder for your migrations and a folder, where drizzle will introspect the schema and relations
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:208: * See https://orm.drizzle.team/kit-docs/config-reference#out
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:213: * If you don't use AWS Data API, D1, Turso or Expo - ypu don't need this driver. You can check a driver strategy choice here: https://orm.drizzle.team/kit-docs/upgrade-21
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:215: * See https://orm.drizzle.team/kit-docs/config-reference#driver
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:221: * See https://orm.drizzle.team/kit-docs/config-reference#dbcredentials
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:227: * the `__drizzle_migrations` table, and for PostgreSQL, inside the drizzle schema.
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:230: * See https://orm.drizzle.team/kit-docs/config-reference#migrations
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:239: * See https://orm.drizzle.team/kit-docs/config-reference#breakpoints
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:246: * How to define multi-project tables with Drizzle ORM — see https://orm.drizzle.team/docs/goodies#multi-project-schema
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:248: * See https://orm.drizzle.team/kit-docs/config-reference#tablesfilters
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:254: * No glob pattern is supported here. By default, drizzle will use the public schema for both commands,
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:258: * drizzle schema that are a part of the my_schema schema.
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:260: * See https://orm.drizzle.team/kit-docs/config-reference#schemafilter
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:264: * `verbose` - command is used for drizzle-kit push commands and prints all statements that will be executed.
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:269: * See https://orm.drizzle.team/kit-docs/config-reference#verbose
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:273: * `strict` - command is used for drizzle-kit push commands and will always ask for your confirmation,
+./node_modules/.pnpm/drizzle-kit@0.25.0/node_modules/drizzle-kit/index.d.ts:276: * See https://orm.drizzle.team/kit-docs/config-reference#strict
+./node_modules/.pnpm/lucide-react@0.446.0_react@19.0.0-rc-45804af1-20241021/node_modules/lucide-react/dist/lucide-react.d.ts:5204: * @preview ![img](data:image/svg+xml;base64,PHN2ZyAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iIzAwMCIgc3R5bGU9ImJhY2tncm91bmQtY29sb3I6ICNmZmY7IGJvcmRlci1yYWRpdXM6IDJweCIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJNNCAxNC44OTlBNyA3IDAgMSAxIDE1LjcxIDhoMS43OWE0LjUgNC41IDAgMCAxIDIuNSA4LjI0MiIgLz4KICA8cGF0aCBkPSJNOCAxOXYxIiAvPgogIDxwYXRoIGQ9Ik04IDE0djEiIC8+CiAgPHBhdGggZD0iTTE2IDE5djEiIC8+CiAgPHBhdGggZD0iTTE2IDE0djEiIC8+CiAgPHBhdGggZD0iTTEyIDIxdjEiIC8+CiAgPHBhdGggZD0iTTEyIDE2djEiIC8+Cjwvc3ZnPgo=) - https://lucide.dev/icons/cloud-drizzle
+./node_modules/.pnpm/lucide-react@0.446.0_react@19.0.0-rc-45804af1-20241021/node_modules/lucide-react/dynamicIconImports.d.ts:19242: * @preview ![img](data:image/svg+xml;base64,PHN2ZyAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iIzAwMCIgc3R5bGU9ImJhY2tncm91bmQtY29sb3I6ICNmZmY7IGJvcmRlci1yYWRpdXM6IDJweCIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJNNCAxNC44OTlBNyA3IDAgMSAxIDE1LjcxIDhoMS43OWE0LjUgNC41IDAgMCAxIDIuNSA4LjI0MiIgLz4KICA8cGF0aCBkPSJNOCAxOXYxIiAvPgogIDxwYXRoIGQ9Ik04IDE0djEiIC8+CiAgPHBhdGggZD0iTTE2IDE5djEiIC8+CiAgPHBhdGggZD0iTTE2IDE0djEiIC8+CiAgPHBhdGggZD0iTTEyIDIxdjEiIC8+CiAgPHBhdGggZD0iTTEyIDE2djEiIC8+Cjwvc3ZnPgo=) - https://lucide.dev/icons/cloud-drizzle
+./node_modules/.pnpm/lucide-react@0.446.0_react@19.0.0-rc-45804af1-20241021/node_modules/lucide-react/dynamicIconImports.d.ts:19251:declare namespace __icons_cloud_drizzle {
+./node_modules/.pnpm/lucide-react@0.446.0_react@19.0.0-rc-45804af1-20241021/node_modules/lucide-react/dynamicIconImports.d.ts:26438:    'cloud-drizzle': () => Promise<typeof __icons_cloud_drizzle>;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/neon-serverless/driver.d.ts:24:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>, TClient extends NeonClient = NeonClient>(client: TClient, config?: DrizzleConfig<TSchema>): NeonDatabase<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/db.d.ts:40:     * See docs: {@link https://orm.drizzle.team/docs/select#with-clause}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/db.d.ts:76:     * See docs: {@link https://orm.drizzle.team/docs/select#with-clause}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/db.d.ts:110:     * See docs: {@link https://orm.drizzle.team/docs/select}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/db.d.ts:148:     * See docs: {@link https://orm.drizzle.team/docs/select#distinct}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/db.d.ts:175:     * See docs: {@link https://orm.drizzle.team/docs/update}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/db.d.ts:201:     * See docs: {@link https://orm.drizzle.team/docs/insert}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/db.d.ts:226:     * See docs: {@link https://orm.drizzle.team/docs/delete}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/table.d.ts:34:export declare const sqliteTable: SQLiteTableFn;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/table.d.ts:35:export declare function sqliteTableCreator(customizeTableName: (name: string) => string): SQLiteTableFn;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/delete.d.ts:56:     * See docs: {@link https://orm.drizzle.team/docs/delete}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/delete.d.ts:86:     * See docs: {@link https://orm.drizzle.team/docs/delete#delete-with-return}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/update.d.ts:72:     * See docs: {@link https://orm.drizzle.team/docs/update}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/update.d.ts:106:     * See docs: {@link https://orm.drizzle.team/docs/update#update-with-returning}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/insert.d.ts:80:     * See docs: {@link https://orm.drizzle.team/docs/insert#insert-returning}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/insert.d.ts:102:     * See docs: {@link https://orm.drizzle.team/docs/insert#on-conflict-do-nothing}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/insert.d.ts:128:     * See docs: {@link https://orm.drizzle.team/docs/insert#upserts-and-conflicts}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:69:     * See docs: {@link https://orm.drizzle.team/docs/joins#left-join}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:97:     * See docs: {@link https://orm.drizzle.team/docs/joins#right-join}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:125:     * See docs: {@link https://orm.drizzle.team/docs/joins#inner-join}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:153:     * See docs: {@link https://orm.drizzle.team/docs/joins#full-join}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:182:     * See docs: {@link https://orm.drizzle.team/docs/set-operations#union}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:194:     * import { union } from 'drizzle-orm/sqlite-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:208:     * See docs: {@link https://orm.drizzle.team/docs/set-operations#union-all}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:220:     * import { unionAll } from 'drizzle-orm/sqlite-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:234:     * See docs: {@link https://orm.drizzle.team/docs/set-operations#intersect}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:246:     * import { intersect } from 'drizzle-orm/sqlite-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:260:     * See docs: {@link https://orm.drizzle.team/docs/set-operations#except}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:272:     * import { except } from 'drizzle-orm/sqlite-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:286:     * See docs: {@link https://orm.drizzle.team/docs/select#filtering}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:316:     * See docs: {@link https://orm.drizzle.team/docs/select#aggregations}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:339:     * See docs: {@link https://orm.drizzle.team/docs/select#aggregations}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:360:     * See docs: {@link https://orm.drizzle.team/docs/select#order-by}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:386:     * See docs: {@link https://orm.drizzle.team/docs/select#limit--offset}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:403:     * See docs: {@link https://orm.drizzle.team/docs/select#limit--offset}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:435: * See docs: {@link https://orm.drizzle.team/docs/set-operations#union}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:441: * import { union } from 'drizzle-orm/sqlite-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:461: * See docs: {@link https://orm.drizzle.team/docs/set-operations#union-all}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:467: * import { unionAll } from 'drizzle-orm/sqlite-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:487: * See docs: {@link https://orm.drizzle.team/docs/set-operations#intersect}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:493: * import { intersect } from 'drizzle-orm/sqlite-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:513: * See docs: {@link https://orm.drizzle.team/docs/set-operations#except}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-core/query-builders/select.d.ts:519: * import { except } from 'drizzle-orm/sqlite-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/vercel-postgres/driver.d.ts:23:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(client: VercelPgClient, config?: DrizzleConfig<TSchema>): VercelPgDatabase<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql2/driver.d.ts:33:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>, TClient extends MySql2Client | CallbackConnection | CallbackPool = MySql2Client | CallbackConnection | CallbackPool>(client: TClient, config?: MySql2DrizzleConfig<TSchema>): MySql2Database<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-proxy/driver.d.ts:23:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(callback: RemoteCallback, config?: DrizzleConfig<TSchema>): SqliteRemoteDatabase<TSchema>;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sqlite-proxy/driver.d.ts:24:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(callback: RemoteCallback, batchCallback?: AsyncBatchRemoteCallback, config?: DrizzleConfig<TSchema>): SqliteRemoteDatabase<TSchema>;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/d1/driver.d.ts:12:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>, TClient extends AnyD1Database = AnyD1Database>(client: TClient, config?: DrizzleConfig<TSchema>): DrizzleD1Database<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/op-sqlite/driver.d.ts:8:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(client: OPSQLiteConnection, config?: DrizzleConfig<TSchema>): OPSQLiteDatabase<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/expo-sqlite/driver.d.ts:8:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(client: SQLiteDatabase, config?: DrizzleConfig<TSchema>): ExpoSQLiteDatabase<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/prisma/sqlite/driver.d.ts:5:export declare function drizzle(config?: PrismaSQLiteConfig): (client: any) => {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/prisma/sqlite/driver.d.ts:12:                $drizzle: () => PrismaSQLiteDatabase;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/prisma/pg/driver.d.ts:12:export declare function drizzle(config?: PrismaPgConfig): (client: any) => {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/prisma/pg/driver.d.ts:19:                $drizzle: () => PrismaPgDatabase;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/prisma/mysql/driver.d.ts:12:export declare function drizzle(config?: PrismaMySqlConfig): (client: any) => {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/prisma/mysql/driver.d.ts:19:                $drizzle: () => PrismaMySqlDatabase;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/neon-http/migrator.d.ts:8: * @param db - drizzle db instance
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/neon-http/migrator.d.ts:9: * @param config - path to migration folder generated by drizzle-kit
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/neon-http/driver.d.ts:26:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>, TClient extends NeonQueryFunction<any, any> = NeonQueryFunction<any, any>>(client: TClient, config?: DrizzleConfig<TSchema>): NeonHttpDatabase<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/bun-sqlite/driver.d.ts:9:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(client: Database, config?: DrizzleConfig<TSchema>): BunSQLiteDatabase<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pglite/driver.d.ts:23:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(client: PgliteClient, config?: DrizzleConfig<TSchema>): PgliteDatabase<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/planetscale-serverless/driver.d.ts:14:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>, TClient extends Client | Connection = Client | Connection>(client: TClient, config?: DrizzleConfig<TSchema>): PlanetScaleDatabase<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/better-sqlite3/driver.d.ts:8:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(client: Database, config?: DrizzleConfig<TSchema>): BetterSQLite3Database<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/db.d.ts:41:     * See docs: {@link https://orm.drizzle.team/docs/select#with-clause}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/db.d.ts:77:     * See docs: {@link https://orm.drizzle.team/docs/select#with-clause}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/db.d.ts:115:     * See docs: {@link https://orm.drizzle.team/docs/select}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/db.d.ts:153:     * See docs: {@link https://orm.drizzle.team/docs/select#distinct}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/db.d.ts:179:     * See docs: {@link https://orm.drizzle.team/docs/select#distinct}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/db.d.ts:206:     * See docs: {@link https://orm.drizzle.team/docs/update}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/db.d.ts:232:     * See docs: {@link https://orm.drizzle.team/docs/insert}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/db.d.ts:257:     * See docs: {@link https://orm.drizzle.team/docs/delete}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/table.d.ts:34:export declare const pgTable: PgTableFn;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/table.d.ts:35:export declare function pgTableCreator(customizeTableName: (name: string) => string): PgTableFn;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/delete.d.ts:48:     * See docs: {@link https://orm.drizzle.team/docs/delete}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/delete.d.ts:78:     * See docs: {@link https://orm.drizzle.team/docs/delete#delete-with-return}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/update.d.ts:66:     * See docs: {@link https://orm.drizzle.team/docs/update}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/update.d.ts:100:     * See docs: {@link https://orm.drizzle.team/docs/update#update-with-returning}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/insert.d.ts:73:     * See docs: {@link https://orm.drizzle.team/docs/insert#insert-returning}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/insert.d.ts:95:     * See docs: {@link https://orm.drizzle.team/docs/insert#on-conflict-do-nothing}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/insert.d.ts:121:     * See docs: {@link https://orm.drizzle.team/docs/insert#upserts-and-conflicts}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:78:     * See docs: {@link https://orm.drizzle.team/docs/joins#left-join}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:106:     * See docs: {@link https://orm.drizzle.team/docs/joins#right-join}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:134:     * See docs: {@link https://orm.drizzle.team/docs/joins#inner-join}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:162:     * See docs: {@link https://orm.drizzle.team/docs/joins#full-join}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:191:     * See docs: {@link https://orm.drizzle.team/docs/set-operations#union}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:203:     * import { union } from 'drizzle-orm/pg-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:217:     * See docs: {@link https://orm.drizzle.team/docs/set-operations#union-all}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:229:     * import { unionAll } from 'drizzle-orm/pg-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:243:     * See docs: {@link https://orm.drizzle.team/docs/set-operations#intersect}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:255:     * import { intersect } from 'drizzle-orm/pg-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:269:     * See docs: {@link https://orm.drizzle.team/docs/set-operations#intersect-all}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:288:     * import { intersectAll } from 'drizzle-orm/pg-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:310:     * See docs: {@link https://orm.drizzle.team/docs/set-operations#except}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:322:     * import { except } from 'drizzle-orm/pg-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:336:     * See docs: {@link https://orm.drizzle.team/docs/set-operations#except-all}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:355:     * import { exceptAll } from 'drizzle-orm/pg-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:377:     * See docs: {@link https://orm.drizzle.team/docs/select#filtering}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:407:     * See docs: {@link https://orm.drizzle.team/docs/select#aggregations}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:430:     * See docs: {@link https://orm.drizzle.team/docs/select#aggregations}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:451:     * See docs: {@link https://orm.drizzle.team/docs/select#order-by}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:477:     * See docs: {@link https://orm.drizzle.team/docs/select#limit--offset}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:494:     * See docs: {@link https://orm.drizzle.team/docs/select#limit--offset}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:540: * See docs: {@link https://orm.drizzle.team/docs/set-operations#union}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:546: * import { union } from 'drizzle-orm/pg-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:566: * See docs: {@link https://orm.drizzle.team/docs/set-operations#union-all}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:572: * import { unionAll } from 'drizzle-orm/pg-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:592: * See docs: {@link https://orm.drizzle.team/docs/set-operations#intersect}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:598: * import { intersect } from 'drizzle-orm/pg-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:618: * See docs: {@link https://orm.drizzle.team/docs/set-operations#intersect-all}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:624: * import { intersectAll } from 'drizzle-orm/pg-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:659: * See docs: {@link https://orm.drizzle.team/docs/set-operations#except}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:665: * import { except } from 'drizzle-orm/pg-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:685: * See docs: {@link https://orm.drizzle.team/docs/set-operations#except-all}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-core/query-builders/select.d.ts:691: * import { exceptAll } from 'drizzle-orm/pg-core'
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/utils.d.ts:21:    $drizzleTypeError: T;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/node-postgres/driver.d.ts:24:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>, TClient extends NodePgClient = NodePgClient>(client: TClient, config?: DrizzleConfig<TSchema>): NodePgDatabase<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/postgres-js/driver.d.ts:9:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(client: Sql, config?: DrizzleConfig<TSchema>): PostgresJsDatabase<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/libsql/driver.d.ts:10:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(client: Client, config?: DrizzleConfig<TSchema>): LibSQLDatabase<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/monodriver.d.ts:166:export declare function drizzle<TClient extends DatabaseClient, TSchema extends Record<string, unknown> = Record<string, never>>(client: TClient, ...params: TClient extends 'bun:sqlite' | 'better-sqlite3' | 'pglite' ? ([
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-proxy/driver.d.ts:13:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(callback: RemoteCallback, config?: DrizzleConfig<TSchema>): MySqlRemoteDatabase<TSchema>;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/tidb-serverless/driver.d.ts:13:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(client: Connection, config?: DrizzleConfig<TSchema>): TiDBServerlessDatabase<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/xata-http/migrator.d.ts:11: * @param db - drizzle db instance
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/xata-http/migrator.d.ts:12: * @param config - path to migration folder generated by drizzle-kit
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/xata-http/driver.d.ts:24:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(client: XataHttpClient, config?: DrizzleConfig<TSchema>): XataHttpDatabase<TSchema> & {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/pg-proxy/driver.d.ts:12:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(callback: RemoteCallback, config?: DrizzleConfig<TSchema>, _dialect?: () => PgDialect): PgRemoteDatabase<TSchema>;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/sql-js/driver.d.ts:5:export declare function drizzle<TSchema extends Record<string, unknown> = Record<string, never>>(client: Database, config?: DrizzleConfig<TSchema>): SQLJsDatabase<TSchema>;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/column-builder.d.ts:156:     * const users = pgTable('users', {
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/column-builder.d.ts:183:     * **Note:** This value does not affect the `drizzle-kit` behavior, it is only used at runtime in `drizzle-orm`.
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/column-builder.d.ts:199:     * **Note:** This value does not affect the `drizzle-kit` behavior, it is only used at runtime in `drizzle-orm`.
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/db.d.ts:38:     * See docs: {@link https://orm.drizzle.team/docs/select#with-clause}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/db.d.ts:74:     * See docs: {@link https://orm.drizzle.team/docs/select#with-clause}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/db.d.ts:107:     * See docs: {@link https://orm.drizzle.team/docs/select}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/db.d.ts:145:     * See docs: {@link https://orm.drizzle.team/docs/select#distinct}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/db.d.ts:171:     * See docs: {@link https://orm.drizzle.team/docs/update}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/db.d.ts:191:     * See docs: {@link https://orm.drizzle.team/docs/insert}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/db.d.ts:211:     * See docs: {@link https://orm.drizzle.team/docs/delete}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/table.d.ts:21:export declare function mysqlTableWithSchema<TTableName extends string, TSchemaName extends string | undefined, TColumnsMap extends Record<string, MySqlColumnBuilderBase>>(name: TTableName, columns: TColumnsMap | ((columnTypes: MySqlColumnBuilders) => TColumnsMap), extraConfig: ((self: BuildColumns<TTableName, TColumnsMap, 'mysql'>) => MySqlTableExtraConfig) | undefined, schema: TSchemaName, baseName?: TTableName): MySqlTableWithColumns<{
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/table.d.ts:41:export declare const mysqlTable: MySqlTableFn;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/table.d.ts:42:export declare function mysqlTableCreator(customizeTableName: (name: string) => string): MySqlTableFn;
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/query-builders/delete.d.ts:44:     * See docs: {@link https://orm.drizzle.team/docs/delete}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/query-builders/update.d.ts:61:     * See docs: {@link https://orm.drizzle.team/docs/update}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/query-builders/insert.d.ts:77:     * See docs: {@link https://orm.drizzle.team/docs/insert#on-duplicate-key-update}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/query-builders/insert.d.ts:91:     * import { sql } from 'drizzle-orm';
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/query-builders/select.d.ts:66:     * See docs: {@link https://orm.drizzle.team/docs/joins#left-join}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/query-builders/select.d.ts:94:     * See docs: {@link https://orm.drizzle.team/docs/joins#right-join}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/query-builders/select.d.ts:122:     * See docs: {@link https://orm.drizzle.team/docs/joins#inner-join}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/query-builders/select.d.ts:150:     * See docs: {@link https://orm.drizzle.team/docs/joins#full-join}
+./node_modules/.pnpm/drizzle-orm@0.34.1_@neondatabase+serverless@0.9.5_@opentelemetry+api@1.9.0_@types+pg@8.11.6_@_srt2eg4lod2s4l27ufrb7onr6e/node_modules/drizzle-orm/mysql-core/query-builders/select.d.ts:179:     * See docs: {@link https://orm.drizzle.team/docs/set-operations#union}
+
+### APP ROUTES
+app
+app/(auth)
+app/(auth)/api
+app/(auth)/login
+app/(auth)/register
+app/(chat)
+app/(chat)/api
+app/(chat)/chat
+app/changelog
+app/doc
+app/doc/[id]
+
+### COMPONENTS
+components/theme-provider.tsx
+components/ui/alert-dialog.tsx
+components/ui/card.tsx
+components/ui/sheet.tsx
+components/ui/label.tsx
+components/ui/tooltip.tsx
+components/ui/sidebar.tsx
+components/ui/separator.tsx
+components/ui/button.tsx
+components/ui/dropdown-menu.tsx
+components/ui/select.tsx
+components/ui/textarea.tsx
+components/ui/input.tsx
+components/ui/skeleton.tsx
+components/document-skeleton.tsx
+components/sidebar-history.tsx
+components/.DS_Store
+components/document.tsx
+components/artifact-messages.tsx
+components/message-reasoning.tsx
+components/sidebar-user-nav.tsx
+components/markdown.tsx
+components/code-editor.tsx
+components/auth/auth-form.tsx
+components/model-selector.tsx
+components/diffview.tsx
+components/version-footer.tsx
+components/toolbar.tsx
+components/data-stream-handler.tsx
+components/preview-attachment.tsx
+components/weather.tsx
+components/suggestion.tsx
+components/artifact-actions.tsx
+components/message-editor.tsx
+components/create-artifact.tsx
+components/sheet-editor.tsx
+components/app-sidebar.tsx
+components/sidebar-toggle.tsx
+components/footer.tsx
+components/auth-form.tsx
+components/sign-out-form.tsx
+components/text-editor.tsx
+components/sidebar-history-item.tsx
+components/console.tsx
+components/artifact.tsx
+components/icons.tsx
+components/chat-header.tsx
+components/message-actions.tsx
+components/visibility-selector.tsx
+components/code-block.tsx
+components/multimodal-input.tsx
+components/message.tsx
+components/messages.tsx
+components/document-preview.tsx
+components/artifact-close-button.tsx
+components/chat.tsx
+components/submit-button.tsx
+components/toast.tsx
+components/suggested-actions.tsx
+components/image-editor.tsx
+components/greeting.tsx
+
+### TESTS
+tests/fixtures.ts
+tests/helpers.ts
+tests/.DS_Store
+tests/prompts/routes.ts
+tests/prompts/utils.ts
+tests/prompts/basic.ts
+tests/e2e/artifacts.test.ts
+tests/e2e/reasoning.test.ts
+tests/e2e/chat.test.ts
+tests/e2e/session.test.ts
+tests/pages/chat.ts
+tests/pages/artifact.ts
+tests/pages/auth.ts
+tests/routes/document.test.ts
+tests/routes/chat.test.ts

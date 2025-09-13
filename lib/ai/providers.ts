@@ -33,7 +33,7 @@ export const myProvider = isTestEnvironment
     })
   : customProvider({
       languageModels: {
-        'chat-model': openrouter('openai/gpt-4.1'),
+        'chat-model': openrouter('x-ai/grok-4'),
         'chat-model-reasoning': wrapLanguageModel({
           model: openrouter('openai/o4-mini-high'),
           middleware: extractReasoningMiddleware({ tagName: 'think' }),
