@@ -16,12 +16,226 @@ interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    version: '3.0.19',
+    date: '2025-01-03',
+    changes: [
+      {
+        type: 'added',
+        description: 'Поддержка React 19 RC с улучшенной производительностью',
+      },
+      {
+        type: 'added',
+        description:
+          'Интеграция с OpenRouter для доступа к множеству AI моделей',
+      },
+      {
+        type: 'added',
+        description: 'MCP Deep Research инструмент для глубокого исследования',
+      },
+      {
+        type: 'fixed',
+        description:
+          'Улучшена стабильность выполнения Python кода в артефактах',
+      },
+      {
+        type: 'changed',
+        description: 'Обновлен AI SDK до версии 4.3.13',
+      },
+    ],
+  },
+  {
+    version: '3.0.15',
+    date: '2024-12-15',
+    changes: [
+      {
+        type: 'added',
+        description: 'Система предложений улучшений для текстовых документов',
+      },
+      {
+        type: 'added',
+        description: 'Поддержка Gemini 2.0 Flash Lite для быстрых операций',
+      },
+      {
+        type: 'added',
+        description: 'Инструмент получения погоды с геолокацией',
+      },
+      {
+        type: 'changed',
+        description: 'Улучшен интерфейс редактора таблиц с новыми функциями',
+      },
+    ],
+  },
+  {
+    version: '3.0.10',
+    date: '2024-11-20',
+    changes: [
+      {
+        type: 'added',
+        description: 'Поддержка артефактов: код, изображения, таблицы, текст',
+      },
+      {
+        type: 'added',
+        description: 'Выполнение Python кода с поддержкой matplotlib',
+      },
+      {
+        type: 'added',
+        description: 'Редактор изображений с версионированием',
+      },
+      {
+        type: 'added',
+        description: 'Spreadsheet редактор с экспортом в CSV',
+      },
+      {
+        type: 'added',
+        description: 'Продвинутый текстовый редактор с ProseMirror',
+      },
+    ],
+  },
+  {
+    version: '3.0.0',
+    date: '2024-10-01',
+    changes: [
+      {
+        type: 'added',
+        description: 'Полная переработка архитектуры на Next.js 15',
+      },
+      {
+        type: 'added',
+        description: 'Интеграция с AI SDK для работы с языковыми моделями',
+      },
+      {
+        type: 'added',
+        description: 'Система аутентификации с NextAuth.js',
+      },
+      {
+        type: 'added',
+        description: 'База данных PostgreSQL с Drizzle ORM',
+      },
+      {
+        type: 'added',
+        description: 'Поддержка гостевого режима',
+      },
+      {
+        type: 'added',
+        description: 'Система голосования за сообщения',
+      },
+      {
+        type: 'added',
+        description: 'История чатов с поиском',
+      },
+    ],
+  },
+  {
+    version: '2.5.0',
+    date: '2024-08-15',
+    changes: [
+      {
+        type: 'added',
+        description: 'Поддержка множественных AI провайдеров',
+      },
+      {
+        type: 'added',
+        description: 'Система ролей и разрешений',
+      },
+      {
+        type: 'added',
+        description: 'API для интеграции с внешними сервисами',
+      },
+      {
+        type: 'changed',
+        description: 'Улучшена производительность обработки сообщений',
+      },
+    ],
+  },
+  {
+    version: '2.0.0',
+    date: '2024-06-01',
+    changes: [
+      {
+        type: 'added',
+        description: 'Интерфейс на основе shadcn/ui компонентов',
+      },
+      {
+        type: 'added',
+        description: 'Темная и светлая темы',
+      },
+      {
+        type: 'added',
+        description: 'Адаптивный дизайн для мобильных устройств',
+      },
+      {
+        type: 'added',
+        description: 'Система уведомлений и toast сообщений',
+      },
+      {
+        type: 'changed',
+        description: 'Полностью переработанный UI/UX',
+      },
+    ],
+  },
+  {
+    version: '1.5.0',
+    date: '2024-04-15',
+    changes: [
+      {
+        type: 'added',
+        description: 'Поддержка загрузки файлов и изображений',
+      },
+      {
+        type: 'added',
+        description: 'Система сохранения и загрузки чатов',
+      },
+      {
+        type: 'added',
+        description: 'Экспорт чатов в различные форматы',
+      },
+      {
+        type: 'fixed',
+        description: 'Исправлены проблемы с длинными сообщениями',
+      },
+    ],
+  },
+  {
+    version: '1.2.0',
+    date: '2024-03-25',
+    changes: [
+      {
+        type: 'added',
+        description: 'Поддержка markdown форматирования',
+      },
+      {
+        type: 'added',
+        description: 'Синтаксис подсветка для кода',
+      },
+      {
+        type: 'added',
+        description: 'Система команд и горячих клавиш',
+      },
+      {
+        type: 'changed',
+        description: 'Улучшена обработка ошибок',
+      },
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2024-03-20',
     changes: [
       {
         type: 'added',
         description: 'Начальная версия Canfly Avrora',
+      },
+      {
+        type: 'added',
+        description: 'Базовый AI чат интерфейс',
+      },
+      {
+        type: 'added',
+        description: 'Поддержка текстовых сообщений',
+      },
+      {
+        type: 'added',
+        description: 'Простая система аутентификации',
       },
     ],
   },
