@@ -1,38 +1,37 @@
 'use client';
 
 interface CodeBlockProps {
-  node: any;
-  inline: boolean;
-  className: string;
-  children: any;
+  node?: any;
+  inline?: boolean;
+  className?: string;
+  children?: React.ReactNode;
+  [key: string]: any;
 }
 
 export function CodeBlock({
   node,
-  inline,
-  className,
+  inline = false,
+  className = '',
   children,
   ...props
 }: CodeBlockProps) {
-  if (!inline) {
+  if (inline) {
     return (
-      <div className="not-prose flex flex-col">
-        <pre
-          {...props}
-          className={`text-sm w-full overflow-x-auto dark:bg-zinc-900 p-4 border border-zinc-200 dark:border-zinc-700 rounded-xl dark:text-zinc-50 text-zinc-900`}
-        >
-          <code className="whitespace-pre-wrap break-words">{children}</code>
-        </pre>
-      </div>
-    );
-  } else {
-    return (
-      <code
-        className={`${className} text-sm bg-zinc-100 dark:bg-zinc-800 py-0.5 px-1 rounded-md`}
-        {...props}
-      >
+      <code className={`bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded-md text-sm ${className}`} {...props}>
         {children}
       </code>
     );
   }
+
+  return (
+    <div className="not-prose flex flex-col my-4">
+      <div className="text-sm w-full overflow-x-auto dark:bg-zinc-900 p-4 border border-zinc-200 dark:border-zinc-700 rounded-xl dark:text-zinc-50 text-zinc-900">
+        <pre className="m-0 p-0 bg-transparent" key={Math.random()}>
+          <code className="whitespace-pre-wrap break-words font-mono">
+            {children}
+          </code>
+        </pre>
+      </div>
+    </div>
+  );
 }

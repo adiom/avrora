@@ -2,6 +2,7 @@ import {
   appendClientMessage,
   appendResponseMessages,
   createDataStream,
+  experimental_generateImage,
   smoothStream,
   streamText,
   type Message,
@@ -104,10 +105,12 @@ export async function POST(request: Request) {
     const userType: UserType = session.user.type;
     console.log('👤 User type:', userType);
 
-    const messageCount = await getMessageCountByUserId({
-      id: session.user.id,
-      differenceInHours: 24,
-    });
+    // Parallelize independent DB calls for lower latency
+    const [messageCount, chat, previousMessages] = await Promise.all([
+      getMessageCountByUserId({ id: session.user.id, differenceInHours: 24 }),
+      getChatById({ id }),
+      getMessagesByChatId({ id }),
+    ]);
     console.log('📊 Message count:', messageCount);
 
     if (messageCount > entitlementsByUserType[userType].maxMessagesPerDay) {
@@ -123,7 +126,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const chat = await getChatById({ id });
     console.log('💬 Chat:', chat?.id);
 
     if (!chat) {
@@ -148,8 +150,20 @@ export async function POST(request: Request) {
       }
     }
 
-    const previousMessages = await getMessagesByChatId({ id });
     console.log('💬 Previous messages count:', previousMessages.length);
+
+    // Check if the message is an image generation request
+    const isImageRequest = message.parts.some(part => {
+      const text = typeof part === 'string' ? part : '';
+      return text.toLowerCase().includes('нарисуй') || 
+             text.toLowerCase().includes('сгенерируй изображение') ||
+             text.toLowerCase().includes('создай картинку');
+    });
+    
+    // Create a variable to store the model to use
+    const modelToUse = isImageRequest 
+      ? 'small-model' 
+      : selectedChatModel;
 
     const messages = appendClientMessage({
       messages: previousMessages.map((msg) => ({
@@ -190,111 +204,160 @@ export async function POST(request: Request) {
     console.log('🔄 Stream ID:', streamId);
     await createStreamId({ streamId, chatId: id });
 
-    const stream = createDataStream({
-      execute: (dataStream) => {
-        const streamStartTime = performance.now();
-        console.log('🤖 Starting stream execution');
-        console.log('🤖 Selected chat model:', selectedChatModel);
-        console.log(
-          '🤖 Model provider:',
-          myProvider.languageModel(selectedChatModel),
-        );
-
-        const baseTools: Array<
-          | 'getWeather'
-          | 'createDocument'
-          | 'updateDocument'
-          | 'requestSuggestions'
-          | 'mcpDeepresearch'
-        > = ['getWeather', 'createDocument', 'updateDocument', 'requestSuggestions'];
-
-        // Enable MCP tool only if configured
-        if (process.env.MCP_BASE_URL) {
-          baseTools.push('mcpDeepresearch');
-        }
-
-        const activeTools =
-          selectedChatModel === 'chat-model-reasoning' ? [] : baseTools;
-        console.log('🛠️ Active tools:', activeTools);
-
-        const result = streamText({
-          model: myProvider.languageModel(selectedChatModel),
-          system: systemPrompt({ selectedChatModel, requestHints }),
-          messages,
-          maxSteps: 5,
-          experimental_activeTools: activeTools,
-          experimental_transform: smoothStream({ chunking: 'word' }),
-          experimental_generateMessageId: generateUUID,
-          tools: {
-            getWeather,
-            mcpDeepresearch,
-            createDocument: createDocument({ session, dataStream }),
-            updateDocument: updateDocument({ session, dataStream }),
-            requestSuggestions: requestSuggestions({
-              session,
-              dataStream,
-            }),
-          },
-          onFinish: async ({ response }) => {
-            const streamEndTime = performance.now();
-            console.log(
-              '⏱️ Stream execution time:',
-              streamEndTime - streamStartTime,
-              'ms',
-            );
-            console.log('✅ Stream finished');
-            if (session.user?.id) {
-              try {
-                const assistantId = getTrailingMessageId({
-                  messages: response.messages.filter(
-                    (message) => message.role === 'assistant',
-                  ),
-                });
-
-                if (!assistantId) {
-                  throw new Error('No assistant message found!');
-                }
-
-                const [, assistantMessage] = appendResponseMessages({
-                  messages: [message],
-                  responseMessages: response.messages,
-                });
-
-                await saveMessages({
-                  messages: [
-                    {
-                      id: assistantId,
-                      chatId: id,
-                      role: assistantMessage.role,
-                      parts: assistantMessage.parts,
-                      attachments:
-                        assistantMessage.experimental_attachments ?? [],
-                      createdAt: new Date(),
-                    },
-                  ],
-                });
-              } catch (error) {
-                console.error('❌ Failed to save chat:', error);
+    // Create stream lazily to shorten POST duration
+    const makeStream = () =>
+      createDataStream({
+        execute: (dataStream) => {
+          const streamStartTime = performance.now();
+          console.log('🤖 Starting stream execution');
+          console.log('🤖 Selected chat model:', selectedChatModel);
+          
+          console.log('🤖 Selected model:', modelToUse);
+          
+          // For image generation, we'll handle it differently in the stream
+          if (isImageRequest) {
+            const promptText = message.parts
+              .map(part => typeof part === 'string' ? part : '')
+              .join(' ');
+              
+            // Use the experimental_generateImage function directly
+            experimental_generateImage({
+              model: myProvider.imageModel('small-model'),
+              prompt: promptText,
+              n: 1,
+            }).then((result) => {
+              // The result should have an images array with at least one image
+              if (!result.images || result.images.length === 0) {
+                throw new Error('No images were generated');
               }
-            }
-          },
-          experimental_telemetry: {
-            isEnabled: isProductionEnvironment,
-            functionId: 'stream-text',
-          },
-        });
+              
+              // The image data should be in the first item of the images array
+              const imageData = result.images[0];
+              
+              // Convert the image data to a string if it's not already
+              const imageStr = typeof imageData === 'string' 
+                ? imageData 
+                : JSON.stringify(imageData);
+              
+              dataStream.writeData({
+                type: 'image-delta',
+                content: imageStr,
+              });
+            }).catch((error: Error) => {
+              console.error('❌ Image generation failed:', error);
+              dataStream.writeData({
+                type: 'error',
+                content: 'Failed to generate image. Please try again.'
+              });
+            }).finally(() => {
+              // End the stream by sending a special end marker
+              dataStream.writeData({
+                type: 'end',
+                content: ''
+              });
+            });
+            
+            return;
+          }
+          
+          // For regular chat, use the language model
+          const model = myProvider.languageModel(modelToUse);
 
-        result.consumeStream();
+          const baseTools: Array<
+            | 'getWeather'
+            | 'createDocument'
+            | 'updateDocument'
+            | 'requestSuggestions'
+            | 'mcpDeepresearch'
+          > = ['getWeather', 'createDocument', 'updateDocument', 'requestSuggestions'];
 
-        result.mergeIntoDataStream(dataStream, {
-          sendReasoning: true,
-        });
-      },
-      onError: (error) => {
-        console.error('❌ Stream error:', error);
-        return 'Oops, an error occurred!';
-      },
-    });
+          // Enable MCP tool only if configured
+          if (process.env.MCP_BASE_URL) {
+            baseTools.push('mcpDeepresearch');
+          }
+
+          const activeTools =
+            selectedChatModel === 'chat-model-reasoning' ? [] : baseTools;
+          console.log('🛠️ Active tools:', activeTools);
+
+          const result = streamText({
+            model: model,
+            system: systemPrompt({ selectedChatModel, requestHints }),
+            messages,
+            maxSteps: 5,
+            experimental_activeTools: activeTools,
+            experimental_transform: smoothStream({ chunking: 'word' }),
+            experimental_generateMessageId: generateUUID,
+            tools: {
+              getWeather,
+              mcpDeepresearch,
+              createDocument: createDocument({ session, dataStream }),
+              updateDocument: updateDocument({ session, dataStream }),
+              requestSuggestions: requestSuggestions({
+                session,
+                dataStream,
+              }),
+            },
+            onFinish: async ({ response }) => {
+              const streamEndTime = performance.now();
+              console.log(
+                '⏱️ Stream execution time:',
+                streamEndTime - streamStartTime,
+                'ms',
+              );
+              console.log('✅ Stream finished');
+              if (session.user?.id) {
+                try {
+                  const assistantId = getTrailingMessageId({
+                    messages: response.messages.filter(
+                      (message) => message.role === 'assistant',
+                    ),
+                  });
+
+                  if (!assistantId) {
+                    throw new Error('No assistant message found!');
+                  }
+
+                  const [, assistantMessage] = appendResponseMessages({
+                    messages: [message],
+                    responseMessages: response.messages,
+                  });
+
+                  await saveMessages({
+                    messages: [
+                      {
+                        id: assistantId,
+                        chatId: id,
+                        role: assistantMessage.role,
+                        parts: assistantMessage.parts,
+                        attachments:
+                          assistantMessage.experimental_attachments ?? [],
+                        createdAt: new Date(),
+                      },
+                    ],
+                  });
+                } catch (error) {
+                  console.error('❌ Failed to save chat:', error);
+                }
+              }
+            },
+            experimental_telemetry: {
+              isEnabled: isProductionEnvironment,
+              functionId: 'stream-text',
+            },
+          });
+
+          result.consumeStream();
+
+          result.mergeIntoDataStream(dataStream, {
+            sendReasoning: true,
+          });
+        },
+        onError: (error) => {
+          console.error('❌ Stream error:', error);
+          return 'Oops, an error occurred!';
+        },
+      });
 
     const endTime = performance.now();
     console.log('⏱️ Total request processing time:', endTime - startTime, 'ms');
@@ -307,10 +370,10 @@ export async function POST(request: Request) {
 
     if (streamContext) {
       return new Response(
-        await streamContext.resumableStream(streamId, () => stream),
+        await streamContext.resumableStream(streamId, makeStream),
       );
     } else {
-      return new Response(stream);
+      return new Response(makeStream());
     }
   } catch (error) {
     console.error('❌ Unhandled error:', error);

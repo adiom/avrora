@@ -32,17 +32,24 @@ export async function middleware(request: NextRequest) {
     secureCookie: !isDevelopmentEnvironment,
   });
 
-  if (!token) {
-    const redirectUrl = encodeURIComponent(request.url);
-
+  // Проверяем, не находимся ли мы уже на странице входа или регистрации
+  const isAuthPage = ['/login', '/register'].includes(pathname);
+  
+  // Перенаправляем неавторизованных пользователей на страницу входа,
+  // только если они еще не на странице входа
+  if (!token && !isAuthPage) {
+    const redirectUrl = encodeURIComponent(pathname);
+    const baseUrl = isDevelopmentEnvironment 
+      ? `http://${request.nextUrl.host}` // Используем http для локального окружения
+      : 'https://canfly.org';
+      
     return NextResponse.redirect(
-      new URL(`/api/auth/guest?redirectUrl=${redirectUrl}`, request.url),
+      new URL(`/login?callbackUrl=${redirectUrl}`, baseUrl),
     );
   }
 
-  const isGuest = guestRegex.test(token?.email ?? '');
-
-  if (token && !isGuest && ['/login', '/register'].includes(pathname)) {
+  // Запрещаем доступ к страницам входа и регистрации для авторизованных пользователей
+  if (token && ['/login', '/register'].includes(pathname)) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 

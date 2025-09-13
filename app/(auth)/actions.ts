@@ -25,14 +25,25 @@ export const login = async (
       password: formData.get('password'),
     });
 
-    await signIn('credentials', {
+    console.log('Попытка входа для email:', validatedData.email);
+
+    const result = await signIn('credentials', {
       email: validatedData.email,
       password: validatedData.password,
       redirect: false,
     });
 
+    console.log('Результат signIn:', result);
+
+    if (result?.error) {
+      console.log('Ошибка аутентификации:', result.error);
+      return { status: 'failed' };
+    }
+
     return { status: 'success' };
   } catch (error) {
+    console.log('Ошибка в login:', error);
+
     if (error instanceof z.ZodError) {
       return { status: 'invalid_data' };
     }
