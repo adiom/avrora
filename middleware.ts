@@ -26,6 +26,11 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Пропускаем запросы к публичным документам
+  if (pathname.startsWith('/doc/')) {
+    return response;
+  }
+
   const token = await getToken({
     req: request,
     secret: process.env.AUTH_SECRET,
@@ -34,15 +39,15 @@ export async function middleware(request: NextRequest) {
 
   // Проверяем, не находимся ли мы уже на странице входа или регистрации
   const isAuthPage = ['/login', '/register'].includes(pathname);
-  
+
   // Перенаправляем неавторизованных пользователей на страницу входа,
   // только если они еще не на странице входа
   if (!token && !isAuthPage) {
     const redirectUrl = encodeURIComponent(pathname);
-    const baseUrl = isDevelopmentEnvironment 
+    const baseUrl = isDevelopmentEnvironment
       ? `http://${request.nextUrl.host}` // Используем http для локального окружения
       : 'https://canfly.org';
-      
+
     return NextResponse.redirect(
       new URL(`/login?callbackUrl=${redirectUrl}`, baseUrl),
     );

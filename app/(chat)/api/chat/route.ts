@@ -26,6 +26,7 @@ import { createDocument } from '@/lib/ai/tools/create-document';
 import { updateDocument } from '@/lib/ai/tools/update-document';
 import { requestSuggestions } from '@/lib/ai/tools/request-suggestions';
 import { getWeather } from '@/lib/ai/tools/get-weather';
+import { parseUrl } from '@/lib/ai/tools/parse-url';
 import { isProductionEnvironment } from '@/lib/constants';
 import { mcpDeepresearch } from '@/lib/ai/tools/mcp-deepresearch';
 import { myProvider } from '@/lib/ai/providers';
@@ -48,7 +49,7 @@ function getStreamContext() {
     try {
       console.log('🔄 Creating resumable stream context...');
       console.log('🔗 Redis URL:', process.env.REDIS_URL || 'not set');
-      
+
       globalStreamContext = createResumableStreamContext({
         waitUntil: after,
       });
@@ -63,7 +64,7 @@ function getStreamContext() {
         console.error('❌ Error details:', {
           message: error.message,
           code: error.code,
-          stack: error.stack
+          stack: error.stack,
         });
       }
     }
@@ -153,17 +154,17 @@ export async function POST(request: Request) {
     console.log('💬 Previous messages count:', previousMessages.length);
 
     // Check if the message is an image generation request
-    const isImageRequest = message.parts.some(part => {
+    const isImageRequest = message.parts.some((part) => {
       const text = typeof part === 'string' ? part : '';
-      return text.toLowerCase().includes('нарисуй') || 
-             text.toLowerCase().includes('сгенерируй изображение') ||
-             text.toLowerCase().includes('создай картинку');
+      return (
+        text.toLowerCase().includes('нарисуй') ||
+        text.toLowerCase().includes('сгенерируй изображение') ||
+        text.toLowerCase().includes('создай картинку')
+      );
     });
-    
+
     // Create a variable to store the model to use
-    const modelToUse = isImageRequest 
-      ? 'small-model' 
-      : selectedChatModel;
+    const modelToUse = isImageRequest ? 'small-model' : selectedChatModel;
 
     const messages = appendClientMessage({
       messages: previousMessages.map((msg) => ({
@@ -211,55 +212,59 @@ export async function POST(request: Request) {
           const streamStartTime = performance.now();
           console.log('🤖 Starting stream execution');
           console.log('🤖 Selected chat model:', selectedChatModel);
-          
+
           console.log('🤖 Selected model:', modelToUse);
-          
+
           // For image generation, we'll handle it differently in the stream
           if (isImageRequest) {
             const promptText = message.parts
-              .map(part => typeof part === 'string' ? part : '')
+              .map((part) => (typeof part === 'string' ? part : ''))
               .join(' ');
-              
+
             // Use the experimental_generateImage function directly
             experimental_generateImage({
               model: myProvider.imageModel('small-model'),
               prompt: promptText,
               n: 1,
-            }).then((result) => {
-              // The result should have an images array with at least one image
-              if (!result.images || result.images.length === 0) {
-                throw new Error('No images were generated');
-              }
-              
-              // The image data should be in the first item of the images array
-              const imageData = result.images[0];
-              
-              // Convert the image data to a string if it's not already
-              const imageStr = typeof imageData === 'string' 
-                ? imageData 
-                : JSON.stringify(imageData);
-              
-              dataStream.writeData({
-                type: 'image-delta',
-                content: imageStr,
+            })
+              .then((result) => {
+                // The result should have an images array with at least one image
+                if (!result.images || result.images.length === 0) {
+                  throw new Error('No images were generated');
+                }
+
+                // The image data should be in the first item of the images array
+                const imageData = result.images[0];
+
+                // Convert the image data to a string if it's not already
+                const imageStr =
+                  typeof imageData === 'string'
+                    ? imageData
+                    : JSON.stringify(imageData);
+
+                dataStream.writeData({
+                  type: 'image-delta',
+                  content: imageStr,
+                });
+              })
+              .catch((error: Error) => {
+                console.error('❌ Image generation failed:', error);
+                dataStream.writeData({
+                  type: 'error',
+                  content: 'Failed to generate image. Please try again.',
+                });
+              })
+              .finally(() => {
+                // End the stream by sending a special end marker
+                dataStream.writeData({
+                  type: 'end',
+                  content: '',
+                });
               });
-            }).catch((error: Error) => {
-              console.error('❌ Image generation failed:', error);
-              dataStream.writeData({
-                type: 'error',
-                content: 'Failed to generate image. Please try again.'
-              });
-            }).finally(() => {
-              // End the stream by sending a special end marker
-              dataStream.writeData({
-                type: 'end',
-                content: ''
-              });
-            });
-            
+
             return;
           }
-          
+
           // For regular chat, use the language model
           const model = myProvider.languageModel(modelToUse);
 
@@ -268,8 +273,15 @@ export async function POST(request: Request) {
             | 'createDocument'
             | 'updateDocument'
             | 'requestSuggestions'
+            | 'parseUrl'
             | 'mcpDeepresearch'
-          > = ['getWeather', 'createDocument', 'updateDocument', 'requestSuggestions'];
+          > = [
+            'getWeather',
+            'createDocument',
+            'updateDocument',
+            'requestSuggestions',
+            'parseUrl',
+          ];
 
           // Enable MCP tool only if configured
           if (process.env.MCP_BASE_URL) {
@@ -290,6 +302,7 @@ export async function POST(request: Request) {
             experimental_generateMessageId: generateUUID,
             tools: {
               getWeather,
+              parseUrl: parseUrl(),
               mcpDeepresearch,
               createDocument: createDocument({ session, dataStream }),
               updateDocument: updateDocument({ session, dataStream }),
@@ -386,10 +399,13 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const startTime = performance.now();
   console.log('📥 GET /api/chat request received');
-  
+
   try {
     const streamContext = getStreamContext();
-    console.log('🔄 Stream context:', streamContext ? 'available' : 'not available');
+    console.log(
+      '🔄 Stream context:',
+      streamContext ? 'available' : 'not available',
+    );
 
     if (!streamContext) {
       console.log('⚠️ No stream context available, returning 204');
@@ -461,9 +477,12 @@ export async function GET(request: Request) {
 
     try {
       console.log('🔄 Calling resumableStream...');
-      const stream = await streamContext.resumableStream(recentStreamId, () => emptyDataStream);
+      const stream = await streamContext.resumableStream(
+        recentStreamId,
+        () => emptyDataStream,
+      );
       console.log('✅ resumableStream completed successfully');
-      
+
       return new Response(stream, {
         status: 200,
       });
@@ -473,7 +492,7 @@ export async function GET(request: Request) {
         console.error('❌ Stream error details:', {
           message: streamError.message,
           code: (streamError as any).code,
-          stack: streamError.stack
+          stack: streamError.stack,
         });
       }
       throw streamError; // Перебрасываем ошибку в основной catch блок

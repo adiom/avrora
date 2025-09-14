@@ -1,8 +1,8 @@
-
 import { getDocumentById } from '@/lib/db/queries';
 import { redirect } from 'next/navigation';
 import DocumentView from './document-view';
 import type { Metadata, ResolvingMetadata } from 'next';
+import { auth } from '@/app/(auth)/auth';
 
 interface PageProps {
   params: {
@@ -15,7 +15,8 @@ export async function generateMetadata(
   { params }: PageProps,
   parent: ResolvingMetadata,
 ): Promise<Metadata> {
-  const document = await getDocumentById({ id: params.id });
+  const { id } = await params;
+  const document = await getDocumentById({ id });
 
   if (!document) {
     return {
@@ -58,10 +59,21 @@ export async function generateMetadata(
 }
 
 export default async function DocumentPage({ params }: PageProps) {
-  const id = await Promise.resolve(params.id);
+  const { id } = await params;
   const document = await getDocumentById({ id });
+
   if (!document) {
     redirect('/404');
+  }
+
+  // Проверяем права доступа к документу
+  const session = await auth();
+
+  // Если документ приватный, проверяем авторизацию и права владельца
+  if (document.visibility === 'private') {
+    if (!session?.user?.id || document.userId !== session.user.id) {
+      redirect('/403');
+    }
   }
 
   return <DocumentView document={document} />;

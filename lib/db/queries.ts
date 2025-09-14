@@ -10,6 +10,7 @@ import {
   gte,
   inArray,
   lt,
+  or,
   type SQL,
 } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
@@ -26,6 +27,7 @@ import {
   vote,
   type DBMessage,
   type Chat,
+  type Document,
   stream,
 } from './schema';
 import type { ArtifactKind } from '@/components/artifact';
@@ -269,12 +271,14 @@ export async function saveDocument({
   kind,
   content,
   userId,
+  visibility = 'private',
 }: {
   id: string;
   title: string;
   kind: ArtifactKind;
   content: string;
   userId: string;
+  visibility?: 'public' | 'private';
 }) {
   try {
     return await db
@@ -285,6 +289,7 @@ export async function saveDocument({
         kind,
         content,
         userId,
+        visibility,
         createdAt: new Date(),
       })
       .returning();
@@ -506,6 +511,333 @@ export async function getStreamIdsByChatId({ chatId }: { chatId: string }) {
     return streamIds.map(({ id }) => id);
   } catch (error) {
     console.error('Failed to get stream ids by chat id from database');
+    throw error;
+  }
+}
+
+// Новые функции для работы с публичными чатами и документами
+
+/**
+ * Получает все публичные чаты (видимые всем пользователям)
+ */
+export async function getPublicChats({
+  limit,
+  startingAfter,
+  endingBefore,
+}: {
+  limit: number;
+  startingAfter: string | null;
+  endingBefore: string | null;
+}) {
+  try {
+    const extendedLimit = limit + 1;
+
+    const query = (whereCondition?: SQL<any>) =>
+      db
+        .select()
+        .from(chat)
+        .where(
+          whereCondition
+            ? and(whereCondition, eq(chat.visibility, 'public'))
+            : eq(chat.visibility, 'public'),
+        )
+        .orderBy(desc(chat.createdAt))
+        .limit(extendedLimit);
+
+    let filteredChats: Array<Chat> = [];
+
+    if (startingAfter) {
+      const [selectedChat] = await db
+        .select()
+        .from(chat)
+        .where(eq(chat.id, startingAfter))
+        .limit(1);
+
+      if (!selectedChat) {
+        throw new Error(`Chat with id ${startingAfter} not found`);
+      }
+
+      filteredChats = await query(gt(chat.createdAt, selectedChat.createdAt));
+    } else if (endingBefore) {
+      const [selectedChat] = await db
+        .select()
+        .from(chat)
+        .where(eq(chat.id, endingBefore))
+        .limit(1);
+
+      if (!selectedChat) {
+        throw new Error(`Chat with id ${endingBefore} not found`);
+      }
+
+      filteredChats = await query(lt(chat.createdAt, selectedChat.createdAt));
+    } else {
+      filteredChats = await query();
+    }
+
+    const hasMore = filteredChats.length > limit;
+
+    return {
+      chats: hasMore ? filteredChats.slice(0, limit) : filteredChats,
+      hasMore,
+    };
+  } catch (error) {
+    console.error('Failed to get public chats from database');
+    throw error;
+  }
+}
+
+/**
+ * Получает чаты пользователя (приватные) + все публичные чаты
+ */
+export async function getAllVisibleChats({
+  userId,
+  limit,
+  startingAfter,
+  endingBefore,
+}: {
+  userId: string;
+  limit: number;
+  startingAfter: string | null;
+  endingBefore: string | null;
+}) {
+  try {
+    const extendedLimit = limit + 1;
+
+    const query = (whereCondition?: SQL<any>) =>
+      db
+        .select()
+        .from(chat)
+        .where(
+          whereCondition
+            ? and(
+                whereCondition,
+                or(eq(chat.userId, userId), eq(chat.visibility, 'public')),
+              )
+            : or(eq(chat.userId, userId), eq(chat.visibility, 'public')),
+        )
+        .orderBy(desc(chat.createdAt))
+        .limit(extendedLimit);
+
+    let filteredChats: Array<Chat> = [];
+
+    if (startingAfter) {
+      const [selectedChat] = await db
+        .select()
+        .from(chat)
+        .where(eq(chat.id, startingAfter))
+        .limit(1);
+
+      if (!selectedChat) {
+        throw new Error(`Chat with id ${startingAfter} not found`);
+      }
+
+      filteredChats = await query(gt(chat.createdAt, selectedChat.createdAt));
+    } else if (endingBefore) {
+      const [selectedChat] = await db
+        .select()
+        .from(chat)
+        .where(eq(chat.id, endingBefore))
+        .limit(1);
+
+      if (!selectedChat) {
+        throw new Error(`Chat with id ${endingBefore} not found`);
+      }
+
+      filteredChats = await query(lt(chat.createdAt, selectedChat.createdAt));
+    } else {
+      filteredChats = await query();
+    }
+
+    const hasMore = filteredChats.length > limit;
+
+    return {
+      chats: hasMore ? filteredChats.slice(0, limit) : filteredChats,
+      hasMore,
+    };
+  } catch (error) {
+    console.error('Failed to get all visible chats from database');
+    throw error;
+  }
+}
+
+/**
+ * Получает все публичные документы (видимые всем пользователям)
+ */
+export async function getPublicDocuments({
+  limit,
+  startingAfter,
+  endingBefore,
+}: {
+  limit: number;
+  startingAfter: string | null;
+  endingBefore: string | null;
+}) {
+  try {
+    const extendedLimit = limit + 1;
+
+    const query = (whereCondition?: SQL<any>) =>
+      db
+        .select()
+        .from(document)
+        .where(
+          whereCondition
+            ? and(whereCondition, eq(document.visibility, 'public'))
+            : eq(document.visibility, 'public'),
+        )
+        .orderBy(desc(document.createdAt))
+        .limit(extendedLimit);
+
+    let filteredDocuments: Array<Document> = [];
+
+    if (startingAfter) {
+      const [selectedDocument] = await db
+        .select()
+        .from(document)
+        .where(eq(document.id, startingAfter))
+        .limit(1);
+
+      if (!selectedDocument) {
+        throw new Error(`Document with id ${startingAfter} not found`);
+      }
+
+      filteredDocuments = await query(
+        gt(document.createdAt, selectedDocument.createdAt),
+      );
+    } else if (endingBefore) {
+      const [selectedDocument] = await db
+        .select()
+        .from(document)
+        .where(eq(document.id, endingBefore))
+        .limit(1);
+
+      if (!selectedDocument) {
+        throw new Error(`Document with id ${endingBefore} not found`);
+      }
+
+      filteredDocuments = await query(
+        lt(document.createdAt, selectedDocument.createdAt),
+      );
+    } else {
+      filteredDocuments = await query();
+    }
+
+    const hasMore = filteredDocuments.length > limit;
+
+    return {
+      documents: hasMore
+        ? filteredDocuments.slice(0, limit)
+        : filteredDocuments,
+      hasMore,
+    };
+  } catch (error) {
+    console.error('Failed to get public documents from database');
+    throw error;
+  }
+}
+
+/**
+ * Получает документы пользователя (приватные) + все публичные документы
+ */
+export async function getAllVisibleDocuments({
+  userId,
+  limit,
+  startingAfter,
+  endingBefore,
+}: {
+  userId: string;
+  limit: number;
+  startingAfter: string | null;
+  endingBefore: string | null;
+}) {
+  try {
+    const extendedLimit = limit + 1;
+
+    const query = (whereCondition?: SQL<any>) =>
+      db
+        .select()
+        .from(document)
+        .where(
+          whereCondition
+            ? and(
+                whereCondition,
+                or(
+                  eq(document.userId, userId),
+                  eq(document.visibility, 'public'),
+                ),
+              )
+            : or(
+                eq(document.userId, userId),
+                eq(document.visibility, 'public'),
+              ),
+        )
+        .orderBy(desc(document.createdAt))
+        .limit(extendedLimit);
+
+    let filteredDocuments: Array<Document> = [];
+
+    if (startingAfter) {
+      const [selectedDocument] = await db
+        .select()
+        .from(document)
+        .where(eq(document.id, startingAfter))
+        .limit(1);
+
+      if (!selectedDocument) {
+        throw new Error(`Document with id ${startingAfter} not found`);
+      }
+
+      filteredDocuments = await query(
+        gt(document.createdAt, selectedDocument.createdAt),
+      );
+    } else if (endingBefore) {
+      const [selectedDocument] = await db
+        .select()
+        .from(document)
+        .where(eq(document.id, endingBefore))
+        .limit(1);
+
+      if (!selectedDocument) {
+        throw new Error(`Document with id ${endingBefore} not found`);
+      }
+
+      filteredDocuments = await query(
+        lt(document.createdAt, selectedDocument.createdAt),
+      );
+    } else {
+      filteredDocuments = await query();
+    }
+
+    const hasMore = filteredDocuments.length > limit;
+
+    return {
+      documents: hasMore
+        ? filteredDocuments.slice(0, limit)
+        : filteredDocuments,
+      hasMore,
+    };
+  } catch (error) {
+    console.error('Failed to get all visible documents from database');
+    throw error;
+  }
+}
+
+/**
+ * Обновляет видимость документа
+ */
+export async function updateDocumentVisibilityById({
+  documentId,
+  visibility,
+}: {
+  documentId: string;
+  visibility: 'private' | 'public';
+}) {
+  try {
+    return await db
+      .update(document)
+      .set({ visibility })
+      .where(eq(document.id, documentId));
+  } catch (error) {
+    console.error('Failed to update document visibility in database');
     throw error;
   }
 }

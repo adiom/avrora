@@ -14,12 +14,20 @@ export async function GET(request: Request) {
     return new Response('Missing id', { status: 400 });
   }
 
+  const session = await auth();
   const documents = await getDocumentsById({ id });
 
   const [document] = documents;
 
   if (!document) {
     return new Response('Not found', { status: 404 });
+  }
+
+  // Проверяем права доступа к документу
+  if (document.visibility === 'private') {
+    if (!session?.user?.id || document.userId !== session.user.id) {
+      return new Response('Forbidden', { status: 403 });
+    }
   }
 
   return Response.json(documents, { status: 200 });
