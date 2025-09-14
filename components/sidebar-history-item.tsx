@@ -26,6 +26,9 @@ import {
 import { memo } from 'react';
 import { useChatVisibility } from '@/hooks/use-chat-visibility';
 
+// ID специального пользователя guest для просмотра всех гостевых чатов
+const GUEST_USER_ID = '9dc801eb-ccea-40d3-97c6-199890dc94a9';
+
 const PureChatItem = ({
   chat,
   isActive,
@@ -42,11 +45,23 @@ const PureChatItem = ({
     initialVisibilityType: chat.visibility,
   });
 
+  // Определяем, является ли это гостевой чат
+  const isGuestChat =
+    chat.userId.startsWith('guest-') || chat.userId.startsWith('test-');
+  const isCurrentUserGuest = chat.userId === GUEST_USER_ID;
+
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={isActive}>
         <Link href={`/chat/${chat.id}`} onClick={() => setOpenMobile(false)}>
-          <span>{chat.title}</span>
+          <div className="flex flex-col">
+            <span>{chat.title}</span>
+            {isGuestChat && (
+              <span className="text-xs text-muted-foreground">
+                👤 {chat.userId}
+              </span>
+            )}
+          </div>
         </Link>
       </SidebarMenuButton>
 

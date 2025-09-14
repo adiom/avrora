@@ -115,10 +115,6 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
     ? paginatedChatHistories.some((page) => page.hasMore === false)
     : false;
 
-  const hasEmptyChatHistory = paginatedChatHistories
-    ? paginatedChatHistories.every((page) => page.chats.length === 0)
-    : false;
-
   const handleDelete = async () => {
     const deletePromise = fetch(`/api/chat?id=${deleteId}`, {
       method: 'DELETE',
@@ -158,10 +154,19 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
           </div>
           <SidebarMenu>
             {paginatedChatHistories &&
+              paginatedChatHistories.length > 0 &&
               (() => {
                 const chatsFromHistory = paginatedChatHistories.flatMap(
                   (paginatedChatHistory) => paginatedChatHistory.chats,
                 );
+
+                if (chatsFromHistory.length === 0) {
+                  return (
+                    <div className="px-2 text-zinc-500 w-full flex flex-row justify-center items-center text-sm gap-2">
+                      Публичных чатов пока нет
+                    </div>
+                  );
+                }
 
                 const groupedChats = groupChatsByDate(chatsFromHistory);
 
@@ -253,7 +258,7 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
                     )}
                   </div>
                 );
-              })}
+              })()}
           </SidebarMenu>
         </SidebarGroupContent>
       </SidebarGroup>
@@ -289,28 +294,25 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
     );
   }
 
-  if (hasEmptyChatHistory) {
-    return (
-      <SidebarGroup>
-        <SidebarGroupContent>
-          <div className="px-2 text-zinc-500 w-full flex flex-row justify-center items-center text-sm gap-2">
-            Ваши чаты появятся здесь, как только вы начнете общение!
-          </div>
-        </SidebarGroupContent>
-      </SidebarGroup>
-    );
-  }
-
   return (
     <>
       <SidebarGroup>
         <SidebarGroupContent>
           <SidebarMenu>
             {paginatedChatHistories &&
+              paginatedChatHistories.length > 0 &&
               (() => {
                 const chatsFromHistory = paginatedChatHistories.flatMap(
                   (paginatedChatHistory) => paginatedChatHistory.chats,
                 );
+
+                if (chatsFromHistory.length === 0) {
+                  return (
+                    <div className="px-2 text-zinc-500 w-full flex flex-row justify-center items-center text-sm gap-2">
+                      Ваши чаты появятся здесь, как только вы начнете общение!
+                    </div>
+                  );
+                }
 
                 const groupedChats = groupChatsByDate(chatsFromHistory);
 

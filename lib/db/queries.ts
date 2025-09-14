@@ -43,6 +43,9 @@ import type { VisibilityType } from '@/components/visibility-selector';
 const client = postgres(process.env.POSTGRES_URL!);
 const db = drizzle(client);
 
+// ID специального пользователя guest для просмотра всех гостевых чатов
+const GUEST_USER_ID = '9dc801eb-ccea-40d3-97c6-199890dc94a9';
+
 export async function getUser(email: string): Promise<Array<User>> {
   try {
     return await db.select().from(user).where(eq(user.email, email));
@@ -134,17 +137,32 @@ export async function getChatsByUserId({
   try {
     const extendedLimit = limit + 1;
 
-    const query = (whereCondition?: SQL<any>) =>
-      db
-        .select()
-        .from(chat)
-        .where(
-          whereCondition
-            ? and(whereCondition, eq(chat.userId, id))
-            : eq(chat.userId, id),
-        )
-        .orderBy(desc(chat.createdAt))
-        .limit(extendedLimit);
+    // Специальная логика для пользователя guest
+    const isGuestUser = id === GUEST_USER_ID;
+
+    const query = (whereCondition?: SQL<any>) => {
+      if (isGuestUser) {
+        // Для пользователя guest показываем ВСЕ чаты
+        return db
+          .select()
+          .from(chat)
+          .where(whereCondition || undefined)
+          .orderBy(desc(chat.createdAt))
+          .limit(extendedLimit);
+      } else {
+        // Обычная логика для других пользователей
+        return db
+          .select()
+          .from(chat)
+          .where(
+            whereCondition
+              ? and(whereCondition, eq(chat.userId, id))
+              : eq(chat.userId, id),
+          )
+          .orderBy(desc(chat.createdAt))
+          .limit(extendedLimit);
+      }
+    };
 
     let filteredChats: Array<Chat> = [];
 
@@ -603,20 +621,35 @@ export async function getAllVisibleChats({
   try {
     const extendedLimit = limit + 1;
 
-    const query = (whereCondition?: SQL<any>) =>
-      db
-        .select()
-        .from(chat)
-        .where(
-          whereCondition
-            ? and(
-                whereCondition,
-                or(eq(chat.userId, userId), eq(chat.visibility, 'public')),
-              )
-            : or(eq(chat.userId, userId), eq(chat.visibility, 'public')),
-        )
-        .orderBy(desc(chat.createdAt))
-        .limit(extendedLimit);
+    // Специальная логика для пользователя guest
+    const isGuestUser = userId === GUEST_USER_ID;
+
+    const query = (whereCondition?: SQL<any>) => {
+      if (isGuestUser) {
+        // Для пользователя guest показываем ВСЕ чаты (приватные + публичные)
+        return db
+          .select()
+          .from(chat)
+          .where(whereCondition || undefined)
+          .orderBy(desc(chat.createdAt))
+          .limit(extendedLimit);
+      } else {
+        // Обычная логика для других пользователей
+        return db
+          .select()
+          .from(chat)
+          .where(
+            whereCondition
+              ? and(
+                  whereCondition,
+                  or(eq(chat.userId, userId), eq(chat.visibility, 'public')),
+                )
+              : or(eq(chat.userId, userId), eq(chat.visibility, 'public')),
+          )
+          .orderBy(desc(chat.createdAt))
+          .limit(extendedLimit);
+      }
+    };
 
     let filteredChats: Array<Chat> = [];
 
@@ -655,7 +688,7 @@ export async function getAllVisibleChats({
       hasMore,
     };
   } catch (error) {
-    console.error('Failed to get all visible chats from database');
+    console.error('Failed to get all visible chats from database', error);
     throw error;
   }
 }
