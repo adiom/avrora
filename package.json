@@ -19,7 +19,8 @@
     "db:check": "drizzle-kit check",
     "db:up": "drizzle-kit up",
     "test": "export PLAYWRIGHT=True && pnpm exec playwright test",
-    "test:parse-url": "tsx lib/ai/tools/test-parse-url.ts"
+    "test:parse-url": "tsx lib/ai/tools/test-parse-url.ts",
+    "bot": "tsx scripts/telegram-bot.ts"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^0.2.14",
@@ -94,7 +95,8 @@
     "tailwind-merge": "^2.5.2",
     "tailwindcss-animate": "^1.0.7",
     "usehooks-ts": "^3.1.0",
-    "zod": "^3.23.8"
+    "zod": "^3.23.8",
+    "telegraf": "^4.16.3"
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",

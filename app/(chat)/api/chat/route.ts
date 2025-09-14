@@ -39,10 +39,33 @@ import {
 } from 'resumable-stream';
 import { after } from 'next/server';
 import type { Chat } from '@/lib/db/schema';
+import type { Session } from 'next-auth';
 
 export const maxDuration = 60;
 
 let globalStreamContext: ResumableStreamContext | null = null;
+
+const BOT_AUTH_HEADER = 'x-bot-token';
+
+async function getSessionFromRequest(
+  request: Request,
+): Promise<Session | null> {
+  try {
+    const token = request.headers.get(BOT_AUTH_HEADER);
+    if (token && process.env.BOT_TOKEN && token === process.env.BOT_TOKEN) {
+      const botSession: Session = {
+        user: {
+          id: process.env.BOT_USER_ID || 'bot-user',
+          type: 'regular' as UserType,
+        },
+        expires: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      };
+      return botSession;
+    }
+  } catch (_) {}
+
+  return await auth();
+}
 
 function getStreamContext() {
   if (!globalStreamContext) {
@@ -95,7 +118,7 @@ export async function POST(request: Request) {
       selectedVisibilityType,
     });
 
-    const session = await auth();
+    const session = await getSessionFromRequest(request);
     console.log('👤 Session:', session?.user?.id);
 
     if (!session?.user) {
@@ -421,7 +444,7 @@ export async function GET(request: Request) {
       return new Response('id is required', { status: 400 });
     }
 
-    const session = await auth();
+    const session = await getSessionFromRequest(request);
     console.log('👤 Session user:', session?.user?.id);
 
     if (!session?.user) {
@@ -513,7 +536,7 @@ export async function DELETE(request: Request) {
     return new Response('Not Found', { status: 404 });
   }
 
-  const session = await auth();
+  const session = await getSessionFromRequest(request);
 
   if (!session?.user?.id) {
     return new Response('Unauthorized', { status: 401 });

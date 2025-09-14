@@ -83,3 +83,22 @@ pnpm dev
 ```
 
 Your app template should now be running on [localhost:3000](http://localhost:3000).
+
+### Telegram Bot for Aurora-2 API
+
+Environment variables:
+
+```
+TELEGRAM_BOT_TOKEN=123:abc
+BOT_TOKEN=super-secret-shared-token
+AURORA_BASE_URL=http://localhost:3000
+BOT_USER_ID=bot-user
+```
+
+Run the bot:
+
+```bash
+pnpm bot
+```
+
+The bot authenticates to the aurora-2 API by sending header `x-bot-token: $BOT_TOKEN` to `POST /app/(chat)/api/chat`.
