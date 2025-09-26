@@ -20,6 +20,189 @@ import { DocumentPreview } from './document-preview';
 import { MessageReasoning } from './message-reasoning';
 import type { UseChatHelpers } from '@ai-sdk/react';
 
+// --- parseUrl: типы событий и парсер NDJSON ---
+interface UrlAnalysisStatus {
+  type: 'url_analysis_status';
+  content: {
+    status: 'processing' | 'analyzing' | 'completed';
+    message: string;
+    url: string;
+  };
+}
+interface UrlContent {
+  type: 'url_content';
+  content: {
+    url: string;
+    title: string;
+    description: string;
+    contentLength: number;
+    wordCount: number;
+    metadata: Record<string, any>;
+  };
+}
+interface UrlAnalysisResult {
+  type: 'url_analysis';
+  content: {
+    id: string;
+    url: string;
+    analysisType: string;
+    result: any;
+    timestamp: string;
+  };
+}
+interface UrlAnalysisError {
+  type: 'url_analysis_error';
+  content: { error: string; url: string };
+}
+type UrlEvent =
+  | UrlAnalysisStatus
+  | UrlContent
+  | UrlAnalysisResult
+  | UrlAnalysisError;
+
+function parseNdjson(input: string): UrlEvent[] {
+  if (typeof input !== 'string') return [];
+  return input
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      try {
+        return JSON.parse(line) as UrlEvent;
+      } catch {
+        return null as unknown as UrlEvent;
+      }
+    })
+    .filter(Boolean) as UrlEvent[];
+}
+
+function UrlAnalysisView({ data }: { data: string }) {
+  const events = parseNdjson(data);
+
+  const model = events.reduce(
+    (acc,
+    ev: UrlEvent) => {
+      if (ev.type === 'url_analysis_status') {
+        acc.status = ev.content.status;
+        acc.statusMessage = ev.content.message;
+        acc.url = ev.content.url;
+      } else if (ev.type === 'url_content') {
+        acc.url = ev.content.url;
+        acc.title = ev.content.title;
+        acc.description = ev.content.description;
+        acc.wordCount = ev.content.wordCount;
+        acc.metadata = ev.content.metadata || {};
+      } else if (ev.type === 'url_analysis') {
+        acc.analysisType = ev.content.analysisType;
+        acc.analysis = ev.content.result;
+        acc.timestamp = ev.content.timestamp;
+      } else if (ev.type === 'url_analysis_error') {
+        acc.error = ev.content.error;
+        acc.url = ev.content.url;
+      }
+      return acc;
+    },
+    {
+      url: '',
+      status: undefined as undefined | 'processing' | 'analyzing' | 'completed',
+      statusMessage: '',
+      title: '',
+      description: '',
+      wordCount: undefined as number | undefined,
+      metadata: {} as Record<string, any>,
+      analysisType: '' as string,
+      analysis: undefined as any,
+      error: '' as string,
+      timestamp: '' as string,
+    },
+  );
+
+  if (!events.length) {
+    return (
+      <div className="prose prose-sm max-w-none dark:prose-invert">
+        <div className="text-muted-foreground">Нет данных анализа</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="prose prose-sm max-w-none dark:prose-invert">
+      <div className="space-y-4">
+        <div className="rounded-lg border p-3">
+          <div className="text-xs text-muted-foreground">URL</div>
+          <div className="font-medium break-all">{model.url || '—'}</div>
+        </div>
+
+        {(model.title || model.description || model.wordCount != null) && (
+          <div className="rounded-lg border p-3 space-y-2">
+            <div className="font-semibold">Краткая информация</div>
+            {model.title && (
+              <div>
+                <span className="text-xs text-muted-foreground">Заголовок:</span>{' '}
+                {model.title}
+              </div>
+            )}
+            {model.description && (
+              <div className="text-sm text-muted-foreground">{model.description}</div>
+            )}
+            {model.wordCount != null && (
+              <div className="text-xs text-muted-foreground">Слов: {model.wordCount}</div>
+            )}
+          </div>
+        )}
+
+        {model.status && (
+          <div className="rounded-lg border p-3 flex items-center gap-2">
+            {(model.status === 'processing' || model.status === 'analyzing') && (
+              <div className="animate-spin">
+                <LoaderIcon />
+              </div>
+            )}
+            <div>
+              <div className="font-medium">
+                {model.status === 'processing'
+                  ? 'Получение содержимого…'
+                  : model.status === 'analyzing'
+                    ? 'Анализирую…'
+                    : 'Завершено'}
+              </div>
+              {model.statusMessage && (
+                <div className="text-xs text-muted-foreground">{model.statusMessage}</div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {model.error && (
+          <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-3">
+            <div className="font-semibold text-destructive">Ошибка</div>
+            <div className="text-sm">{model.error}</div>
+          </div>
+        )}
+
+        {model.analysis && (
+          <div className="rounded-lg border p-3 space-y-2">
+            <div className="font-semibold">
+              Результат анализа
+              {model.analysisType ? ` (${model.analysisType})` : ''}
+            </div>
+            {typeof model.analysis === 'string' ? (
+              <Markdown>{model.analysis}</Markdown>
+            ) : (
+              <pre className="text-xs overflow-auto">{JSON.stringify(model.analysis, null, 2)}</pre>
+            )}
+            {model.timestamp && (
+              <div className="text-xs text-muted-foreground">
+                {new Date(model.timestamp).toLocaleString()}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const PurePreviewMessage = ({
   chatId,
   message,
@@ -185,6 +368,19 @@ const PurePreviewMessage = ({
                         />
                       ) : toolName === 'mcpDeepresearch' ? (
                         <DeepResearchMessage />
+                      ) : toolName === 'parseUrl' ? (
+                        <div className="rounded-lg border p-3 flex items-center gap-2">
+                          <div className="animate-spin">
+                            <LoaderIcon />
+                          </div>
+                          <div>
+                            <div className="font-medium">Анализирую страницу…</div>
+                            <div className="text-xs text-muted-foreground break-all">
+                              {args?.url}
+                              {args?.analysisType ? ` • ${args.analysisType}` : ''}
+                            </div>
+                          </div>
+                        </div>
                       ) : null}
                     </div>
                   );
@@ -216,6 +412,12 @@ const PurePreviewMessage = ({
                         />
                       ) : toolName === 'mcpDeepresearch' ? (
                         <DeepResearchResult result={result} />
+                      ) : toolName === 'parseUrl' ? (
+                        typeof result === 'string' ? (
+                          <UrlAnalysisView data={result} />
+                        ) : (
+                          <pre className="text-xs overflow-auto">{JSON.stringify(result, null, 2)}</pre>
+                        )
                       ) : (
                         <pre>{JSON.stringify(result, null, 2)}</pre>
                       )}
