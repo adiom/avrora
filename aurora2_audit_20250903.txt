@@ -899,7 +899,7 @@ const nextConfig = {
   experimental: {
     // Настройки Server Actions
     serverActions: {
-      allowedOrigins: ['canfly.org', 'www.canfly.org', '*.canfly.org'],
+      allowedOrigins: ['avrora.click', 'www.avrora.click', '*.avrora.click'],
       bodySizeLimit: '2mb',
     },
     // Включаем оптимизацию сборки
@@ -912,7 +912,7 @@ const nextConfig = {
     unoptimized: true,
     domains: [
       'avrora-2.vercel.app',
-      'canfly.org',
+      'avrora.click',
       'page-hash-adioms-projects.vercel.app',
     ],
   },
@@ -932,7 +932,7 @@ const nextConfig = {
         headers: [
           {
             key: 'Access-Control-Allow-Origin',
-            value: 'https://canfly.org',
+            value: 'https://avrora.click',
           },
           {
             key: 'Access-Control-Allow-Methods',

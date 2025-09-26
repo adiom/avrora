@@ -9,10 +9,10 @@ if (!process.env.AUTH_SECRET) {
   throw new Error('AUTH_SECRET не установлен в переменных окружения');
 }
 
-console.log(
-  'NextAuth конфигурация загружена с AUTH_SECRET:',
-  process.env.AUTH_SECRET ? 'установлен' : 'не установлен',
-);
+// console.log(
+//   'NextAuth конфигурация загружена с AUTH_SECRET:',
+//   process.env.AUTH_SECRET ? 'установлен' : 'не установлен',
+// );
 
 export type UserType = 'guest' | 'regular';
 

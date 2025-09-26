@@ -9,17 +9,17 @@ import './globals.css';
 import { SessionProvider } from 'next-auth/react';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://canfly.org'),
+  metadataBase: new URL('https://avrora.click'),
   title: 'Аврора Canfly',
   description: 'Спроси Аврору',
   openGraph: {
     title: 'Аврора Canfly',
     description: 'Спроси Аврору',
-    url: 'https://canfly.org',
+    url: 'https://avrora.click',
     siteName: 'Аврора Canfly',
     images: [
       {
-        url: 'https://canfly.org/og-image.png',
+        url: 'https://avrora.click/og-image.png',
         width: 1200,
         height: 630,
         alt: 'Аврора Canfly',
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Аврора Canfly',
     description: 'Спроси Аврору',
-    images: ['https://canfly.org/og-image.png'],
+    images: ['https://avrora.click/og-image.png'],
   },
   icons: {
     icon: '/favicon.ico',
