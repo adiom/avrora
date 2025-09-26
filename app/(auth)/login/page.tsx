@@ -1,7 +1,13 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useActionState, useEffect, useRef, startTransition } from 'react';
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  startTransition,
+  Suspense,
+} from 'react';
 import { toast } from '@/components/toast';
 
 import { MagicLinkForm } from '@/components/magic-link-form';
@@ -9,7 +15,7 @@ import { MagicLinkForm } from '@/components/magic-link-form';
 import { login, type LoginActionState } from '../actions';
 import { useSession } from 'next-auth/react';
 
-export default function Page() {
+function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -69,5 +75,13 @@ export default function Page() {
         <MagicLinkForm />
       </div>
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<div>Загрузка...</div>}>
+      <LoginContent />
+    </Suspense>
   );
 }
