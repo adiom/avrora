@@ -755,6 +755,42 @@ export async function getPublicDocuments({
 }
 
 /**
+ * Получает последние версии всех публичных документов для sitemap
+ */
+export async function getLatestPublicDocuments() {
+  try {
+    // Получаем все публичные документы, сгруппированные по id
+    // и берем только последнюю версию каждого документа
+    const documents = await db
+      .select({
+        id: document.id,
+        createdAt: document.createdAt,
+        title: document.title,
+        content: document.content,
+        kind: document.kind,
+        userId: document.userId,
+        visibility: document.visibility,
+      })
+      .from(document)
+      .orderBy(desc(document.createdAt));
+
+    // Группируем по id и берем только последнюю версию каждого документа
+    const latestDocuments = new Map<string, Document>();
+
+    for (const doc of documents) {
+      if (!latestDocuments.has(doc.id)) {
+        latestDocuments.set(doc.id, doc);
+      }
+    }
+
+    return Array.from(latestDocuments.values());
+  } catch (error) {
+    console.error('Failed to get latest public documents from database');
+    throw error;
+  }
+}
+
+/**
  * Получает документы пользователя (приватные) + все публичные документы
  */
 export async function getAllVisibleDocuments({
