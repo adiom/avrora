@@ -18,7 +18,7 @@ const openrouter = createOpenAICompatible({
   headers: {
     Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
     'X-Title': 'Aurora',
-    'HTTP-Referer': 'https://canfly.org',
+    'HTTP-Referer': 'https://avrora.click',
   },
 });
 

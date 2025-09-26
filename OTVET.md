@@ -36,7 +36,7 @@
 
 ## Конфигурация и переменные
 - Обязательные: `AUTH_SECRET`, `POSTGRES_URL`, `OPENROUTER_API_KEY`; опциональные: `PORT`, `MCP_BASE_URL`, `NEXTAUTH_URL`.
-- `next.config.js`: `serverActions.allowedOrigins` для `canfly.org`, отключены type‑check и ESLint на сборке; `images.unoptimized: true`.
+- `next.config.js`: `serverActions.allowedOrigins` для `avrora.click`, отключены type‑check и ESLint на сборке; `images.unoptimized: true`.
 
 ## Рекомендации
 - Унифицировать CORS: в `middleware.ts` сейчас `*`, а в `next.config.js` — конкретный домен; лучше оставить список доверенных доменов.

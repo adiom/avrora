@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 
-import { AppSidebar } from '@/components/app-sidebar';
+//import { AppSidebar } from '@/components/app-sidebar';
+import { AppSidebarV2 } from '@/components/app-sidebar-v2'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { auth } from '../(auth)/auth';
 import Script from 'next/script';
@@ -22,7 +23,7 @@ export default async function Layout({
         strategy="afterInteractive"
       />
       <SidebarProvider defaultOpen={!isCollapsed}>
-        <AppSidebar user={session?.user} />
+        <AppSidebarV2 user={session?.user} />
         <SidebarInset>{children}</SidebarInset>
       </SidebarProvider>
     </>
