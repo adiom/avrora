@@ -85,8 +85,9 @@ export function AppSidebarV2({ user }: { user: User | undefined }) {
 
   // Демо-закреплённые чаты (можно заменить на реальные данные)
   const [pins] = useState<readonly Pin[]>([
-    { id: "pin-1", title: "Быстрый доступ: Идеи", href: "/chat/pin-1" },
-    { id: "pin-2", title: "Заметки по проекту", href: "/chat/pin-2" },
+    // Используем безопасный маршрут '/', чтобы не переходить на невалидные chatId
+    { id: "pin-1", title: "Быстрый доступ: Идеи", href: "/" },
+    { id: "pin-2", title: "Заметки по проекту", href: "/" },
   ]);
 
   const filteredPins = useMemo(() => {
