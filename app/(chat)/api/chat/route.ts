@@ -29,7 +29,7 @@ import { getWeather } from '@/lib/ai/tools/get-weather';
 import { parseUrl } from '@/lib/ai/tools/parse-url';
 import { isProductionEnvironment } from '@/lib/constants';
 import { mcpDeepresearch } from '@/lib/ai/tools/mcp-deepresearch';
-import { myProvider } from '@/lib/ai/providers';
+import { getLanguageModelId, myProvider } from '@/lib/ai/providers';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
 import { postRequestBodySchema, type PostRequestBody } from './schema';
 import { geolocation } from '@vercel/functions';
@@ -234,9 +234,9 @@ export async function POST(request: Request) {
         execute: (dataStream) => {
           const streamStartTime = performance.now();
           console.log('🤖 Starting stream execution');
-          console.log('🤖 Selected chat model:', selectedChatModel);
-
-          console.log('🤖 Selected model:', modelToUse);
+          const resolvedModelId = getLanguageModelId(modelToUse);
+          console.log('🤖 Selected chat model (key):', selectedChatModel);
+          console.log('🤖 Resolved provider model (id):', resolvedModelId);
 
           // For image generation, we'll handle it differently in the stream
           if (isImageRequest) {

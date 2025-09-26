@@ -32,14 +32,14 @@ const nextConfig = {
   // Настройка заголовков CORS
   async headers() {
     const isDevelopment = process.env.NODE_ENV === 'development';
-    
+
     return [
       {
         source: '/:path*',
         headers: [
           {
             key: 'Access-Control-Allow-Origin',
-            value: isDevelopment 
+            value: isDevelopment
               ? '*' // В разработке разрешаем все домены
               : 'https://canfly.org', // В продакшене только canfly.org
           },
@@ -61,5 +61,7 @@ const nextConfig = {
     ];
   },
 };
+
+console.log('Loading next.config.js');
 
 module.exports = nextConfig;

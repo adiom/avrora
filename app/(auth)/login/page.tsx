@@ -1,21 +1,17 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useActionState, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useActionState, useEffect, useRef, startTransition } from 'react';
 import { toast } from '@/components/toast';
 
-import { AuthForm } from '@/components/auth-form';
-import { SubmitButton } from '@/components/submit-button';
+import { MagicLinkForm } from '@/components/magic-link-form';
 
 import { login, type LoginActionState } from '../actions';
 import { useSession } from 'next-auth/react';
 
 export default function Page() {
   const router = useRouter();
-
-  const [email, setEmail] = useState('');
-  const [isSuccessful, setIsSuccessful] = useState(false);
+  const searchParams = useSearchParams();
 
   const [state, formAction] = useActionState<LoginActionState, FormData>(
     login,
@@ -25,27 +21,40 @@ export default function Page() {
   );
 
   const { update: updateSession } = useSession();
+  const loginTriggeredRef = useRef(false);
+  const successHandledRef = useRef(false);
+
+  // Автоматический вход через Magic Link
+  useEffect(() => {
+    if (loginTriggeredRef.current) return;
+    const magicEmail = searchParams.get('magic_email');
+    if (!magicEmail) return;
+
+    loginTriggeredRef.current = true;
+    // Автоматически выполняем вход (один раз)
+    const formData = new FormData();
+    formData.append('email', magicEmail);
+    formData.append('password', ''); // Пустой пароль для Magic Link
+    startTransition(() => {
+      formAction(formData);
+    });
+  }, [searchParams, formAction]);
 
   useEffect(() => {
     if (state.status === 'failed') {
-      toast({ type: 'error', description: 'Неверный email или пароль!' });
+      toast({ type: 'error', description: 'Ошибка входа через Magic Link!' });
     } else if (state.status === 'invalid_data') {
       toast({
         type: 'error',
         description: 'Ошибка валидации данных!',
       });
-    } else if (state.status === 'success') {
+    } else if (state.status === 'success' && !successHandledRef.current) {
+      successHandledRef.current = true;
       toast({ type: 'success', description: 'Вход выполнен успешно!' });
-      setIsSuccessful(true);
       updateSession();
-      router.refresh();
+      router.push('/');
     }
-  }, [state.status]);
-
-  const handleSubmit = (formData: FormData) => {
-    setEmail(formData.get('email') as string);
-    formAction(formData);
-  };
+  }, [state.status, updateSession, router]);
 
   return (
     <div className="flex h-dvh w-screen items-start pt-12 md:pt-0 md:items-center justify-center bg-background">
@@ -53,22 +62,11 @@ export default function Page() {
         <div className="flex flex-col items-center justify-center gap-2 px-4 text-center sm:px-16">
           <h3 className="text-xl font-semibold dark:text-zinc-50">Вход</h3>
           <p className="text-sm text-gray-500 dark:text-zinc-400">
-            Войдите в свой аккаунт, используя email и пароль
+            Введите email для получения ссылки входа
           </p>
         </div>
-        <AuthForm action={handleSubmit} defaultEmail={email}>
-          <SubmitButton isSuccessful={isSuccessful}>Войти</SubmitButton>
-          <p className="text-center text-sm text-gray-600 mt-4 dark:text-zinc-400">
-            {'Нет аккаунта? '}
-            <Link
-              href="/register"
-              className="font-semibold text-gray-800 hover:underline dark:text-zinc-200"
-            >
-              Зарегистрироваться
-            </Link>
-            {' для создания нового аккаунта.'}
-          </p>
-        </AuthForm>
+
+        <MagicLinkForm />
       </div>
     </div>
   );

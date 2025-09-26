@@ -57,6 +57,13 @@
       "when": 1757813359185,
       "tag": "0007_fast_smiling_tiger",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1758872386832,
+      "tag": "0008_magic_token_manual",
+      "breakpoints": true
     }
   ]
 }

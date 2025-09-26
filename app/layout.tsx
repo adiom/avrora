@@ -107,7 +107,7 @@ export default async function RootLayout({
           <SessionProvider>{children}</SessionProvider>
         </ThemeProvider>
 
-        {/* Яндекс.Метрика */}
+        {/* Яндекс.Метрика
         <Script id="yandex-metrika" strategy="afterInteractive">
           {`
             (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
@@ -134,6 +134,7 @@ export default async function RootLayout({
           </div>
         </noscript>
         <SpeedInsights />
+        */}
       </body>
     </html>
   );

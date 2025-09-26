@@ -605,7 +605,7 @@ export async function getPublicChats({
 }
 
 /**
- * Получает чаты пользователя (приватные) + все публичные чаты
+ * Получает только приватные чаты, принадлежащие пользователю
  */
 export async function getAllVisibleChats({
   userId,
@@ -621,35 +621,21 @@ export async function getAllVisibleChats({
   try {
     const extendedLimit = limit + 1;
 
-    // Специальная логика для пользователя guest
-    const isGuestUser = userId === GUEST_USER_ID;
-
-    const query = (whereCondition?: SQL<any>) => {
-      if (isGuestUser) {
-        // Для пользователя guest показываем ВСЕ чаты (приватные + публичные)
-        return db
-          .select()
-          .from(chat)
-          .where(whereCondition || undefined)
-          .orderBy(desc(chat.createdAt))
-          .limit(extendedLimit);
-      } else {
-        // Обычная логика для других пользователей
-        return db
-          .select()
-          .from(chat)
-          .where(
-            whereCondition
-              ? and(
-                  whereCondition,
-                  or(eq(chat.userId, userId), eq(chat.visibility, 'public')),
-                )
-              : or(eq(chat.userId, userId), eq(chat.visibility, 'public')),
-          )
-          .orderBy(desc(chat.createdAt))
-          .limit(extendedLimit);
-      }
-    };
+    const query = (whereCondition?: SQL<any>) =>
+      db
+        .select()
+        .from(chat)
+        .where(
+          whereCondition
+            ? and(
+                whereCondition,
+                eq(chat.userId, userId),
+                eq(chat.visibility, 'private'),
+              )
+            : and(eq(chat.userId, userId), eq(chat.visibility, 'private')),
+        )
+        .orderBy(desc(chat.createdAt))
+        .limit(extendedLimit);
 
     let filteredChats: Array<Chat> = [];
 

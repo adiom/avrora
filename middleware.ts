@@ -21,6 +21,11 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Пропускаем запросы к Magic Link API
+  if (pathname.startsWith('/api/magic')) {
+    return response;
+  }
+
   // Пропускаем запросы к SSE
   if (pathname.startsWith('/sse')) {
     return response;

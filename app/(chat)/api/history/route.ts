@@ -1,6 +1,6 @@
 import { auth } from '@/app/(auth)/auth';
 import type { NextRequest } from 'next/server';
-import { getAllVisibleChats, getPublicChats } from '@/lib/db/queries';
+import { getAllVisibleChats } from '@/lib/db/queries';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -19,24 +19,17 @@ export async function GET(request: NextRequest) {
   const session = await auth();
 
   try {
-    let chats: Awaited<ReturnType<typeof getPublicChats>>;
-
+    // Неавторизованным ничего не показываем
     if (!session?.user?.id) {
-      // Если пользователь не авторизован, показываем только публичные чаты
-      chats = await getPublicChats({
-        limit,
-        startingAfter,
-        endingBefore,
-      });
-    } else {
-      // Если пользователь авторизован, показываем его чаты + публичные чаты
-      chats = await getAllVisibleChats({
-        userId: session.user.id,
-        limit,
-        startingAfter,
-        endingBefore,
-      });
+      return Response.json({ chats: [], hasMore: false });
     }
+
+    const chats = await getAllVisibleChats({
+      userId: session.user.id,
+      limit,
+      startingAfter,
+      endingBefore,
+    });
 
     return Response.json(chats);
   } catch (_) {

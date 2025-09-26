@@ -1,9 +1,7 @@
-import { compare } from 'bcrypt-ts';
 import NextAuth, { type DefaultSession } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { getUser } from '@/lib/db/queries';
 import { authConfig } from './auth.config';
-import { DUMMY_PASSWORD } from '@/lib/constants';
 import type { DefaultJWT } from 'next-auth/jwt';
 
 // Проверяем наличие AUTH_SECRET
@@ -52,40 +50,19 @@ export const {
   providers: [
     Credentials({
       credentials: {},
-      async authorize({ email, password }: any) {
-        console.log('Авторизация для email:', email);
+      async authorize({ email }: any) {
+        console.log('Авторизация по email (без пароля):', email);
 
         const users = await getUser(email);
         console.log('Найдено пользователей:', users.length);
 
         if (users.length === 0) {
-          console.log('Пользователь не найден, выполняем dummy сравнение');
-          await compare(password, DUMMY_PASSWORD);
+          console.log('Пользователь не найден');
           return null;
         }
 
-        const [user] = users;
-        console.log('Пользователь найден:', {
-          id: user.id,
-          hasPassword: !!user.password,
-        });
-
-        if (!user.password) {
-          console.log('У пользователя нет пароля, выполняем dummy сравнение');
-          await compare(password, DUMMY_PASSWORD);
-          return null;
-        }
-
-        const passwordsMatch = await compare(password, user.password);
-        console.log('Пароли совпадают:', passwordsMatch);
-
-        if (!passwordsMatch) {
-          console.log('Неверный пароль');
-          return null;
-        }
-
-        console.log('Авторизация успешна');
-        return { ...user, type: 'regular' };
+        const [found] = users;
+        return { ...found, type: 'regular' };
       },
     }),
   ],

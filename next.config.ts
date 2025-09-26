@@ -13,4 +13,6 @@ const nextConfig: NextConfig = {
   },
 };
 
+console.log('Loading next.config.ts');
+
 export default nextConfig;
