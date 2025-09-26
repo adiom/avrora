@@ -61,6 +61,17 @@ export const createDocument = ({ session, dataStream }: CreateDocumentProps) =>
       }
       console.log('✅ Found document handler for kind:', kind);
 
+      // 🧠 Логи входных параметров модели (создание документа)
+      console.log('🧠 Входные параметры модели (создание документа):', {
+        id,
+        title,
+        kind,
+        sessionUser: {
+          name: session.user?.name,
+          email: session.user?.email,
+        },
+      });
+
       try {
         await documentHandler.onCreateDocument({
           id,

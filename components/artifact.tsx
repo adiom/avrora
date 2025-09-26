@@ -28,6 +28,7 @@ import { textArtifact } from '@/artifacts/text/client';
 import equal from 'fast-deep-equal';
 import type { UseChatHelpers } from '@ai-sdk/react';
 import type { VisibilityType } from './visibility-selector';
+import Link from 'next/link';
 
 export const artifactDefinitions = [
   textArtifact,
@@ -417,7 +418,14 @@ function PureArtifact({
                 <ArtifactCloseButton />
 
                 <div className="flex flex-col">
-                  <div className="font-medium">{artifact.title}</div>
+                  <Link
+                    href={`/doc/${artifact.documentId}`}
+                    className="font-medium hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {artifact.title}
+                  </Link>
 
                   {isContentDirty ? (
                     <div className="text-sm text-muted-foreground">

@@ -1,7 +1,7 @@
 import { type DataStreamWriter, tool } from 'ai';
 import type { Session } from 'next-auth';
 import { z } from 'zod';
-import { getDocumentById, } from '@/lib/db/queries';
+import { getDocumentById } from '@/lib/db/queries';
 import { documentHandlersByArtifactKind } from '@/lib/artifacts/server';
 
 interface UpdateDocumentProps {
@@ -40,6 +40,21 @@ export const updateDocument = ({ session, dataStream }: UpdateDocumentProps) =>
       if (!documentHandler) {
         throw new Error(`No document handler found for kind: ${document.kind}`);
       }
+
+      // 🧠 Логи входных параметров модели (обновление документа)
+      console.log('🧠 Входные параметры модели (обновление документа):', {
+        id,
+        document: {
+          id: document.id,
+          title: document.title,
+          kind: document.kind,
+        },
+        description,
+        sessionUser: {
+          name: session.user?.name,
+          email: session.user?.email,
+        },
+      });
 
       await documentHandler.onUpdateDocument({
         document,

@@ -28,21 +28,50 @@ export async function generateMetadata(
   // Получаем предыдущие метаданные (если есть)
   const previousImages = (await parent).openGraph?.images || [];
 
+  const description =
+    document.content?.slice(0, 160) || 'Документ без описания';
+  const fullTitle = `${document.title} | Canfly Avrora`;
+
   return {
-    title: document.title,
-    description: document.content?.slice(0, 160) || 'Документ без описания',
+    title: fullTitle,
+    description: `${description} - Создано с помощью Canfly Avrora - умного помощника для работы с документами и кодом.`,
+    keywords: [
+      'Аврора',
+      'Canfly',
+      'AI',
+      'искусственный интеллект',
+      'документы',
+      'код',
+      'помощник',
+    ],
+    authors: [{ name: 'Canfly AI' }],
+    creator: 'Canfly AI',
+    publisher: 'avrora.click',
     openGraph: {
-      title: document.title,
-      description: document.content?.slice(0, 160) || 'Документ без описания',
+      title: fullTitle,
+      description: `${description} - Создано с помощью Canfly Avrora`,
       type: 'article',
       publishedTime: document.createdAt.toISOString(),
+      modifiedTime: document.createdAt.toISOString(),
       authors: ['Canfly AI'],
-      images: previousImages,
+      siteName: 'Canfly Avrora',
+      url: `https://avrora.click/doc/${id}`,
+      images: [
+        {
+          url: 'https://avrora.click/og-image.png',
+          width: 1200,
+          height: 630,
+          alt: 'Canfly Avrora - Умный помощник для работы с документами',
+        },
+        ...previousImages,
+      ],
     },
     twitter: {
       card: 'summary_large_image',
-      title: document.title,
-      description: document.content?.slice(0, 160) || 'Документ без описания',
+      title: fullTitle,
+      description: `${description} - Создано с помощью Canfly Avrora`,
+      creator: '@canfly_ai',
+      images: ['https://avrora.click/og-image.png'],
     },
     robots: {
       index: true,
@@ -55,6 +84,9 @@ export async function generateMetadata(
         'max-snippet': -1,
       },
     },
+    alternates: {
+      canonical: `https://avrora.click/doc/${id}`,
+    },
   };
 }
 
@@ -66,15 +98,7 @@ export default async function DocumentPage({ params }: PageProps) {
     redirect('/404');
   }
 
-  // Проверяем права доступа к документу
-  const session = await auth();
-
-  // Если документ приватный, проверяем авторизацию и права владельца
-  if (document.visibility === 'private') {
-    if (!session?.user?.id || document.userId !== session.user.id) {
-      redirect('/403');
-    }
-  }
+  // Все документы доступны без авторизации
 
   return <DocumentView document={document} />;
 }

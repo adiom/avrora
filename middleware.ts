@@ -31,11 +31,6 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Пропускаем запросы к публичным документам
-  if (pathname.startsWith('/doc/')) {
-    return response;
-  }
-
   const token = await getToken({
     req: request,
     secret: process.env.AUTH_SECRET,
@@ -101,6 +96,6 @@ export const config = {
      * - favicon.ico, sitemap.xml, robots.txt (metadata files)
      * - apple-touch-icon (iOS icons)
      */
-    '/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|apple-touch-icon).*)',
+    '/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|apple-touch-icon|doc).*)',
   ],
 };
