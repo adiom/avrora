@@ -26,8 +26,18 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Пропускаем запросы к Telegram API
+  if (pathname.startsWith('/api/telegram')) {
+    return response;
+  }
+
   // Пропускаем запросы к SSE
   if (pathname.startsWith('/sse')) {
+    return response;
+  }
+
+  // Пропускаем запросы к API чата с ботом (проверяем заголовок x-bot-token)
+  if (pathname.startsWith('/api/chat') && request.headers.get('x-bot-token')) {
     return response;
   }
 
@@ -85,6 +95,7 @@ export const config = {
   matcher: [
     '/',
     '/chat/:id',
+    '/profile',
     '/api/:path*',
     '/login',
     '/register',

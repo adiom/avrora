@@ -1,0 +1,47 @@
+История чата:
+
+User (текст): fvr
+
+Avrora: f:{"messageId":"f77e6351-ff37-466d-9b57-5750a431b5b0"}
+0:"Похоже, "
+0:"ты "
+0:"что-то "
+0:"хотел "
+0:"сказать, "
+0:"но "
+0:"получилось "
+0:"коротко "
+0:"и "
+0:"загадочно. "
+0:"Может, "
+0:"расскажешь "
+0:"подробнее? "
+0:"Или "
+0:"это "
+0:"какая-то "
+0:"аббревиатура, "
+0:"которую "
+0:"я "
+0:"должна "
+0:"разгадать?"
+e:{"finishReason":"stop","usage":{"promptTokens":1860,"completionTokens":44},"isContinued":false}
+d:{"finishReason":"stop","usage":{"promptTokens":1860,"completionTokens":44}}
+
+
+User (текст): пр
+
+Avrora: f:{"messageId":"7e2ae5e5-e5de-4abf-84b2-b30036b0004f"}
+0:"Эй, "
+0:"что "
+0:"за "
+0:"коротыш? "
+0:"Давай "
+0:"рассказывай, "
+0:"что "
+0:"ты "
+0:"хотел "
+0:"сказать!"
+e:{"finishReason":"stop","usage":{"promptTokens":1859,"completionTokens":22},"isContinued":false}
+d:{"finishReason":"stop","usage":{"promptTokens":1859,"completionTokens":22}}
+
+

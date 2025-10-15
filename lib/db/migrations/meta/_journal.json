@@ -64,6 +64,41 @@
       "when": 1758872386832,
       "tag": "0008_magic_token_manual",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1760500499574,
+      "tag": "0009_sticky_ego",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1760505230237,
+      "tag": "0010_brave_red_shift",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1760505230238,
+      "tag": "0020_add_profile_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1760505703603,
+      "tag": "0012_fix_constraint_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1760508498008,
+      "tag": "0013_gray_brother_voodoo",
+      "breakpoints": true
     }
   ]
 }

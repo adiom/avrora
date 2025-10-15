@@ -5,6 +5,7 @@ export interface SendMessageArgs {
   botToken: string;
   chatId: string;
   messageText: string;
+  telegramId: string;
 }
 
 export async function sendMessageViaAurora2({
@@ -12,8 +13,9 @@ export async function sendMessageViaAurora2({
   botToken,
   chatId,
   messageText,
+  telegramId,
 }: SendMessageArgs): Promise<string> {
-  const url = new URL('/app/(chat)/api/chat', baseUrl);
+  const url = new URL('/api/chat', baseUrl);
 
   const now = new Date();
   const body = {
@@ -34,6 +36,7 @@ export async function sendMessageViaAurora2({
     headers: {
       'content-type': 'application/json',
       'x-bot-token': botToken,
+      'x-telegram-id': telegramId,
     },
     body: JSON.stringify(body),
   });
@@ -47,4 +50,3 @@ export async function sendMessageViaAurora2({
   const reply = await res.text();
   return reply;
 }
-

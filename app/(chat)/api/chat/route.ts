@@ -17,6 +17,8 @@ import {
   getMessageCountByUserId,
   getMessagesByChatId,
   getStreamIdsByChatId,
+  getUserById,
+  getUserByTelegramId,
   saveChat,
   saveMessages,
 } from '@/lib/db/queries';
@@ -46,23 +48,59 @@ export const maxDuration = 60;
 let globalStreamContext: ResumableStreamContext | null = null;
 
 const BOT_AUTH_HEADER = 'x-bot-token';
+const TELEGRAM_ID_HEADER = 'x-telegram-id';
 
 async function getSessionFromRequest(
   request: Request,
 ): Promise<Session | null> {
   try {
     const token = request.headers.get(BOT_AUTH_HEADER);
+    const telegramId = request.headers.get(TELEGRAM_ID_HEADER);
+
+    console.log('🔐 Bot auth debug:', {
+      hasToken: !!token,
+      tokenPreview: token ? `${token.slice(0, 10)}...` : null,
+      hasEnvToken: !!process.env.BOT_TOKEN,
+      envTokenPreview: process.env.BOT_TOKEN
+        ? `${process.env.BOT_TOKEN.slice(0, 10)}...`
+        : null,
+      tokensMatch: token === process.env.BOT_TOKEN,
+      telegramId,
+    });
+
     if (token && process.env.BOT_TOKEN && token === process.env.BOT_TOKEN) {
-      const botSession: Session = {
-        user: {
-          id: process.env.BOT_USER_ID || 'bot-user',
-          type: 'regular' as UserType,
-        },
-        expires: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      };
-      return botSession;
+      console.log('✅ Bot authentication successful');
+
+      // Если есть telegramId, ищем пользователя по нему
+      if (telegramId) {
+        try {
+          const user = await getUserByTelegramId(telegramId);
+          if (user) {
+            console.log('👤 Found user by telegramId:', user.id);
+            return {
+              user: {
+                id: user.id,
+                type: 'regular' as UserType,
+              },
+              expires: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+            };
+          } else {
+            console.log('❌ No user found for telegramId:', telegramId);
+            return null;
+          }
+        } catch (error) {
+          console.error('❌ Error finding user by telegramId:', error);
+          return null;
+        }
+      }
+
+      // Если нет telegramId, возвращаем null (не авторизован)
+      console.log('❌ No telegramId provided for bot request');
+      return null;
     }
-  } catch (_) {}
+  } catch (error) {
+    console.error('❌ Bot auth error:', error);
+  }
 
   return await auth();
 }
@@ -98,6 +136,10 @@ function getStreamContext() {
 
 export async function POST(request: Request) {
   const startTime = performance.now();
+  console.log('🔍 Environment check:', {
+    BOT_TOKEN: process.env.BOT_TOKEN ? 'SET' : 'NOT SET',
+    BOT_USER_ID: process.env.BOT_USER_ID || 'NOT SET',
+  });
   let requestBody: PostRequestBody;
 
   try {
@@ -123,17 +165,20 @@ export async function POST(request: Request) {
 
     if (!session?.user) {
       console.error('❌ Unauthorized: No user session');
-      return new Response('Unauthorized', { status: 401 });
+      return new Response('Unauthorized: No user session found', {
+        status: 401,
+      });
     }
 
     const userType: UserType = session.user.type;
     console.log('👤 User type:', userType);
 
     // Parallelize independent DB calls for lower latency
-    const [messageCount, chat, previousMessages] = await Promise.all([
+    const [messageCount, chat, previousMessages, userData] = await Promise.all([
       getMessageCountByUserId({ id: session.user.id, differenceInHours: 24 }),
       getChatById({ id }),
       getMessagesByChatId({ id }),
+      getUserById(session.user.id),
     ]);
     console.log('📊 Message count:', messageCount);
 
@@ -151,6 +196,8 @@ export async function POST(request: Request) {
     }
 
     console.log('💬 Chat:', chat?.id);
+    console.log('💬 Chat userId:', chat?.userId);
+    console.log('💬 Session userId:', session.user.id);
 
     if (!chat) {
       console.log('📝 Creating new chat');
@@ -317,7 +364,11 @@ export async function POST(request: Request) {
 
           const result = streamText({
             model: model,
-            system: systemPrompt({ selectedChatModel, requestHints }),
+            system: systemPrompt({
+              selectedChatModel,
+              requestHints,
+              userName: userData?.name || undefined,
+            }),
             messages,
             maxSteps: 5,
             experimental_activeTools: activeTools,

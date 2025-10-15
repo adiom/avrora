@@ -78,6 +78,15 @@ export function SidebarUserNav({ user }: { user: User }) {
             >
               {`Переключить ${theme === 'light' ? 'темный' : 'светлый'} режим`}
             </DropdownMenuItem>
+            {!isGuest && (
+              <DropdownMenuItem
+                data-testid="user-nav-item-profile"
+                className="cursor-pointer"
+                onSelect={() => router.push('/profile')}
+              >
+                Настройки профиля
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild data-testid="user-nav-item-auth">
               <button

@@ -1,0 +1,24 @@
+История чата:
+
+User (текст): hi!
+
+Avrora: f:{"messageId":"2d03e569-c1e8-474d-80a2-3d0b095a9510"}
+0:"Привет! "
+0:"Ну "
+0:"что, "
+0:"готова "
+0:"к "
+0:"чему-то "
+0:"яркому "
+0:"и "
+0:"неожиданному? "
+0:"Или "
+0:"просто "
+0:"заскочил "
+0:"на "
+0:"чай? "
+0:"Рассказывай!"
+e:{"finishReason":"stop","usage":{"promptTokens":1860,"completionTokens":33},"isContinued":false}
+d:{"finishReason":"stop","usage":{"promptTokens":1860,"completionTokens":33}}
+
+

@@ -8,9 +8,16 @@ config({ path: '.env.local' });
 
 // Примитивный логгер с уровнями и временными метками
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
-const LOG_LEVELS: readonly LogLevel[] = ['debug', 'info', 'warn', 'error'] as const;
-const envLogLevel = (process.env.LOG_LEVEL?.toLowerCase() as LogLevel) || 'info';
-const shouldLog = (level: LogLevel) => LOG_LEVELS.indexOf(level) >= LOG_LEVELS.indexOf(envLogLevel);
+const LOG_LEVELS: readonly LogLevel[] = [
+  'debug',
+  'info',
+  'warn',
+  'error',
+] as const;
+const envLogLevel =
+  (process.env.LOG_LEVEL?.toLowerCase() as LogLevel) || 'info';
+const shouldLog = (level: LogLevel) =>
+  LOG_LEVELS.indexOf(level) >= LOG_LEVELS.indexOf(envLogLevel);
 const ts = () => new Date().toISOString();
 const log = (
   level: LogLevel,
@@ -20,9 +27,11 @@ const log = (
   if (!shouldLog(level)) return;
   const line = meta ? `${message} | ${JSON.stringify(meta)}` : message;
   // eslint-disable-next-line no-console
-  (level === 'error' ? console.error : level === 'warn' ? console.warn : console.log)(
-    `[${ts()}] [${level.toUpperCase()}] ${line}`,
-  );
+  (level === 'error'
+    ? console.error
+    : level === 'warn'
+      ? console.warn
+      : console.log)(`[${ts()}] [${level.toUpperCase()}] ${line}`);
 };
 
 function requireEnv(name: string): string {
@@ -47,7 +56,11 @@ async function main() {
   bot.start(async (ctx) => {
     log('info', 'Команда /start', {
       chatId: ctx.chat?.id,
-      username: (ctx.from && (ctx.from.username || `${ctx.from.first_name || ''} ${ctx.from.last_name || ''}`.trim())) || 'unknown',
+      username:
+        (ctx.from &&
+          (ctx.from.username ||
+            `${ctx.from.first_name || ''} ${ctx.from.last_name || ''}`.trim())) ||
+        'unknown',
     });
     await ctx.reply('Привет! Отправьте мне сообщение, я спрошу Aurora-2.');
   });
@@ -129,6 +142,9 @@ async function main() {
 }
 
 main().catch((err) => {
-  log('error', 'Необработанная ошибка при запуске', { message: err?.message, stack: err?.stack });
+  log('error', 'Необработанная ошибка при запуске', {
+    message: err?.message,
+    stack: err?.stack,
+  });
   process.exit(1);
 });

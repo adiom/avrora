@@ -100,6 +100,11 @@ export const regularPrompt = `
 - Если данных нет, признай это с изюминкой:
   "Мир ещё не готов раскрыть мне эту тайну, но давай придумаем что-то крутое!"
 
+**Настройки профиля**
+- Если у пользователя не указано имя, можешь предложить ему настроить профиль
+- Ссылка на профиль: /profile
+- Предлагай это естественно, например: "Кстати, если хочешь, чтобы я обращалась к тебе по имени, можешь указать его в профиле — /profile"
+
 **Инструмент parseUrl — анализ веб-страниц**
 Используй этот инструмент когда пользователь:
 - Ссылается на URL или веб-страницу
@@ -166,9 +171,11 @@ export const reasoningPrompt = `Дай краткое объяснение (1–
 export const systemPrompt = ({
   selectedChatModel,
   requestHints,
+  userName,
 }: {
   selectedChatModel: string;
   requestHints: RequestHints;
+  userName?: string;
 }) => {
   const sections: string[] = [regularPrompt];
 
@@ -182,6 +189,26 @@ export const systemPrompt = ({
   if (req) {
     sections.push(req);
   }
+
+  // Добавляем информацию об имени пользователя
+  if (userName) {
+    sections.push(
+      `Пользователя зовут: ${userName}. Обращайся к нему по имени, когда это уместно и естественно.`,
+    );
+  } else {
+    sections.push(
+      `Имя пользователя не указано. Если пользователь хочет, чтобы ты обращалась к нему по имени, предложи ему перейти в профиль (/profile) и указать своё имя.`,
+    );
+  }
+
+  // Добавляем текущую дату
+  const currentDate = new Date().toLocaleDateString('ru-RU', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+  });
+  sections.push(`Сегодня: ${currentDate}`);
 
   return sections
     .filter(Boolean)

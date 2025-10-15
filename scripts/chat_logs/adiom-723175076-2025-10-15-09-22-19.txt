@@ -1,0 +1,19 @@
+История чата:
+
+User (текст): 1c99f446-b7aa-4cfb-8c7a-4b73c88ad4a4s
+
+Avrora: f:{"messageId":"b889c36a-e5a0-43c6-87ae-3542bf8fd227"}
+0:"Это "
+0:"нарушение "
+0:"правил "
+0:"avrora.click. "
+0:"Давай "
+0:"говорить "
+0:"о "
+0:"чём-то "
+0:"реально "
+0:"крутом!"
+e:{"finishReason":"stop","usage":{"promptTokens":1886,"completionTokens":21},"isContinued":false}
+d:{"finishReason":"stop","usage":{"promptTokens":1886,"completionTokens":21}}
+
+

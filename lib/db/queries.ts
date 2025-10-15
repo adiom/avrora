@@ -30,6 +30,7 @@ import {
   type Document,
   stream,
 } from './schema';
+import type { McpModule, BillingInfo } from '../types/profile';
 import type { ArtifactKind } from '@/components/artifact';
 import { generateUUID } from '../utils';
 import { generateHashedPassword } from './utils';
@@ -41,7 +42,7 @@ import type { VisibilityType } from '@/components/visibility-selector';
 
 // biome-ignore lint: Forbidden non-null assertion.
 const client = postgres(process.env.POSTGRES_URL!);
-const db = drizzle(client);
+export const db = drizzle(client);
 
 // ID специального пользователя guest для просмотра всех гостевых чатов
 const GUEST_USER_ID = '9dc801eb-ccea-40d3-97c6-199890dc94a9';
@@ -55,11 +56,46 @@ export async function getUser(email: string): Promise<Array<User>> {
   }
 }
 
+export async function getUserById(id: string): Promise<User | null> {
+  try {
+    const [userData] = await db
+      .select()
+      .from(user)
+      .where(eq(user.id, id))
+      .limit(1);
+    return userData || null;
+  } catch (error) {
+    console.error('Failed to get user by id from database');
+    throw error;
+  }
+}
+
+export async function getUserByTelegramId(
+  telegramId: string,
+): Promise<User | null> {
+  try {
+    const [userData] = await db
+      .select()
+      .from(user)
+      .where(eq(user.telegramId, telegramId))
+      .limit(1);
+    return userData || null;
+  } catch (error) {
+    console.error('Failed to get user by telegram id from database');
+    throw error;
+  }
+}
+
 export async function createUser(email: string, password: string) {
   const hashedPassword = generateHashedPassword(password);
 
   try {
-    return await db.insert(user).values({ email, password: hashedPassword });
+    return await db.insert(user).values({
+      email,
+      password: hashedPassword,
+      billingPlan: 'free',
+      billingStatus: 'active',
+    });
   } catch (error) {
     console.error('Failed to create user in database');
     throw error;
@@ -893,6 +929,104 @@ export async function updateDocumentVisibilityById({
       .where(eq(document.id, documentId));
   } catch (error) {
     console.error('Failed to update document visibility in database');
+    throw error;
+  }
+}
+
+// Функции для работы с профилем пользователя
+
+export async function updateUserProfile({
+  userId,
+  name,
+  email,
+}: {
+  userId: string;
+  name?: string;
+  email?: string;
+}) {
+  try {
+    const updateData: { name?: string; email?: string } = {};
+    if (name !== undefined) updateData.name = name;
+    if (email !== undefined) updateData.email = email;
+
+    return await db
+      .update(user)
+      .set(updateData)
+      .where(eq(user.id, userId))
+      .returning();
+  } catch (error) {
+    console.error('Failed to update user profile in database');
+    throw error;
+  }
+}
+
+export async function getUserMcpModules({ userId }: { userId: string }) {
+  try {
+    const [userData] = await db
+      .select({ mcpModules: user.mcpModules })
+      .from(user)
+      .where(eq(user.id, userId))
+      .limit(1);
+
+    return (userData?.mcpModules as McpModule[]) || [];
+  } catch (error) {
+    console.error('Failed to get user MCP modules from database');
+    throw error;
+  }
+}
+
+export async function updateUserMcpModules({
+  userId,
+  modules,
+}: {
+  userId: string;
+  modules: McpModule[];
+}) {
+  try {
+    return await db
+      .update(user)
+      .set({ mcpModules: modules })
+      .where(eq(user.id, userId))
+      .returning();
+  } catch (error) {
+    console.error('Failed to update user MCP modules in database');
+    throw error;
+  }
+}
+
+export async function getUserBillingInfo({
+  userId,
+}: { userId: string }): Promise<BillingInfo> {
+  try {
+    const [userData] = await db
+      .select({
+        billingPlan: user.billingPlan,
+        billingStatus: user.billingStatus,
+      })
+      .from(user)
+      .where(eq(user.id, userId))
+      .limit(1);
+
+    const messageCount = await getMessageCountByUserId({
+      id: userId,
+      differenceInHours: 24,
+    });
+
+    // Получаем лимиты из entitlements
+    const { entitlementsByUserType } = await import('../ai/entitlements');
+    const userType = userData?.billingPlan === 'free' ? 'regular' : 'regular'; // TODO: добавить paid тип
+    const messageLimit = entitlementsByUserType[userType].maxMessagesPerDay;
+
+    return {
+      plan: (userData?.billingPlan as 'free' | 'pro' | 'enterprise') || 'free',
+      status:
+        (userData?.billingStatus as 'active' | 'cancelled' | 'past_due') ||
+        'active',
+      messageLimit,
+      messagesUsed: messageCount,
+    };
+  } catch (error) {
+    console.error('Failed to get user billing info from database');
     throw error;
   }
 }

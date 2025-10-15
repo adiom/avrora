@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS "unique_active_user_id" ON "TelegramLinkToken" USING btree ("userId") WHERE ("TelegramLinkToken"."usedAt" is null and "TelegramLinkToken"."expiresAt" > $1);

@@ -9,15 +9,47 @@ import {
   primaryKey,
   foreignKey,
   boolean,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import { and, gt, isNull } from 'drizzle-orm';
 
 export const user = pgTable('User', {
   id: uuid('id').primaryKey().notNull().defaultRandom(),
   email: varchar('email', { length: 64 }).notNull(),
   password: varchar('password', { length: 64 }),
+  name: varchar('name', { length: 128 }),
+  telegramId: varchar('telegramId', { length: 32 }),
+  mcpModules: json('mcpModules'),
+  billingPlan: varchar('billingPlan', { length: 32 }).notNull().default('free'),
+  billingStatus: varchar('billingStatus', { length: 32 })
+    .notNull()
+    .default('active'),
 });
 
 export type User = InferSelectModel<typeof user>;
+
+export const telegramLinkToken = pgTable(
+  'TelegramLinkToken',
+  {
+    id: uuid('id').primaryKey().notNull().defaultRandom(),
+    token: varchar('token', { length: 64 }).notNull().unique(),
+    userId: uuid('userId')
+      .notNull()
+      .references(() => user.id),
+    telegramId: varchar('telegramId', { length: 32 }),
+    expiresAt: timestamp('expiresAt').notNull(),
+    createdAt: timestamp('createdAt').notNull().defaultNow(),
+    usedAt: timestamp('usedAt'),
+  },
+  (table) => ({
+    // Уникальный индекс: один userId может иметь только один активный токен
+    uniqueActiveUserId: uniqueIndex('unique_active_user_id')
+      .on(table.userId)
+      .where(and(isNull(table.usedAt), gt(table.expiresAt, new Date()))),
+  }),
+);
+
+export type TelegramLinkToken = InferSelectModel<typeof telegramLinkToken>;
 
 export const chat = pgTable('Chat', {
   id: uuid('id').primaryKey().notNull().defaultRandom(),
@@ -75,7 +107,10 @@ export const voteDeprecated = pgTable(
   },
   (table) => {
     return {
-      pk: primaryKey({ columns: [table.chatId, table.messageId] }),
+      pk: primaryKey({
+        columns: [table.chatId, table.messageId],
+        name: 'Vote_pkey',
+      }),
     };
   },
 );
