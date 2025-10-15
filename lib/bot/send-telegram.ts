@@ -1,4 +1,11 @@
 import fetch from 'node-fetch';
+import { Agent } from 'node:https';
+
+// HTTP агент с IPv4 для Telegram API
+const httpsAgent = new Agent({
+  family: 4,
+  timeout: 30000,
+});
 
 export interface SendTelegramMessageArgs {
   telegramId: string;
@@ -27,6 +34,8 @@ export async function sendTelegramMessage({
       text,
       parse_mode: 'HTML', // Поддержка HTML форматирования
     }),
+    // @ts-ignore
+    agent: httpsAgent,
   });
 
   if (!response.ok) {

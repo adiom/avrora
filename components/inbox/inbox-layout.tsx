@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { ContactList } from './contact-list';
 import { MessageThread } from './message-thread';
 import { BotSetup } from './bot-setup';
+import { ImportChatDialog } from './import-chat-dialog';
 import type { InboxContact, InboxMessage } from '@/lib/db/schema';
 
 export function InboxLayout() {
@@ -52,8 +53,8 @@ export function InboxLayout() {
 
     loadContacts();
 
-    // Автообновление каждые 3 секунды
-    const interval = setInterval(loadContacts, 3000);
+    // Автообновление каждые 30 секунд
+    const interval = setInterval(loadContacts, 30000);
 
     return () => clearInterval(interval);
   }, [botConfigured]);
@@ -87,8 +88,8 @@ export function InboxLayout() {
 
     loadMessages();
 
-    // Автообновление сообщений каждые 2 секунды
-    const interval = setInterval(loadMessages, 12000);
+    // Автообновление сообщений каждые 30 секунд
+    const interval = setInterval(loadMessages, 30000);
 
     return () => clearInterval(interval);
   }, [selectedContactId]);
@@ -109,7 +110,14 @@ export function InboxLayout() {
         }),
       });
 
-      if (!response.ok) throw new Error('Failed to send message');
+      if (!response.ok) {
+        console.error(
+          'Ошибка при отправке сообщения:',
+          response.status,
+          response.statusText,
+        );
+        throw new Error('Failed to send message');
+      }
 
       const newMessage: InboxMessage = await response.json();
       setMessages((prev) => [...prev, newMessage]);
@@ -134,16 +142,30 @@ export function InboxLayout() {
     );
   }
 
+  const handleImportComplete = () => {
+    // Перезагружаем контакты после импорта
+    fetch('/api/inbox/contacts')
+      .then((res) => res.json())
+      .then((data) => setContacts(data))
+      .catch((err) => console.error('Error reloading contacts:', err));
+  };
+
   return (
     <div className="flex h-screen bg-background">
       {/* Левая панель: список контактов */}
-      <div className="w-80 border-r border-border flex-shrink-0">
-        <ContactList
-          contacts={contacts}
-          selectedContactId={selectedContactId}
-          onSelectContact={setSelectedContactId}
-          loading={loading}
-        />
+      <div className="w-80 border-r border-border flex-shrink-0 flex flex-col">
+        <div className="p-4 border-b border-border flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Сообщения</h2>
+          <ImportChatDialog onImportComplete={handleImportComplete} />
+        </div>
+        <div className="flex-1 overflow-hidden">
+          <ContactList
+            contacts={contacts}
+            selectedContactId={selectedContactId}
+            onSelectContact={setSelectedContactId}
+            loading={loading}
+          />
+        </div>
       </div>
 
       {/* Правая панель: переписка */}

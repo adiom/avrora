@@ -64,10 +64,6 @@ export function ContactList({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-4 border-b border-border">
-        <h2 className="text-lg font-semibold">Сообщения</h2>
-      </div>
-
       <div className="flex-1 overflow-y-auto">
         {contacts.map((contact) => (
           <button

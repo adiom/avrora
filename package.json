@@ -22,7 +22,11 @@
     "test:parse-url": "tsx lib/ai/tools/test-parse-url.ts",
     "bot": "tsx scripts/telegram-bot.ts",
     "clean:tools": "tsx scripts/clean-incomplete-tools.ts",
-    "tunnel": "tsx scripts/start-tunnel.ts"
+    "tunnel": "tsx scripts/start-tunnel.ts",
+    "webhook:setup": "tsx scripts/setup-telegram-webhook.ts",
+    "webhook:info": "tsx scripts/setup-telegram-webhook.ts info",
+    "webhook:delete": "tsx scripts/setup-telegram-webhook.ts delete",
+    "audio:service": "cd scripts && python3 audio-service.py"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^0.2.14",

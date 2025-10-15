@@ -8,6 +8,13 @@ import {
 import { myProvider } from '@/lib/ai/providers';
 import { streamText } from 'ai';
 import { sendTelegramMessage } from '@/lib/bot/send-telegram';
+import { Agent } from 'node:https';
+
+// HTTP агент с IPv4 для Telegram API
+const httpsAgent = new Agent({
+  family: 4,
+  timeout: 30000,
+});
 
 // Типы Telegram Bot API
 interface TelegramUser {
@@ -127,6 +134,8 @@ export async function POST(
             chat_id: contact.telegramId,
             text: replyText,
           }),
+          // @ts-ignore
+          agent: httpsAgent,
         },
       );
 

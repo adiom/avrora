@@ -3,6 +3,13 @@ import { auth } from '@/app/(auth)/auth';
 import { db } from '@/lib/db/queries';
 import { user } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
+import { Agent } from 'node:https';
+
+// HTTP агент с IPv4 для Telegram API
+const httpsAgent = new Agent({
+  family: 4,
+  timeout: 30000,
+});
 
 interface ConfigureBotBody {
   botToken: string;
@@ -50,6 +57,10 @@ export async function POST(request: NextRequest) {
     console.log('🔍 Verifying bot token via Telegram API...');
     const telegramResponse = await fetch(
       `https://api.telegram.org/bot${botToken}/getMe`,
+      {
+        // @ts-ignore
+        agent: httpsAgent,
+      },
     );
 
     const botInfo: TelegramBotInfo = await telegramResponse.json();
@@ -85,6 +96,8 @@ export async function POST(request: NextRequest) {
           url: webhookUrl,
           allowed_updates: ['message'],
         }),
+        // @ts-ignore
+        agent: httpsAgent,
       },
     );
 

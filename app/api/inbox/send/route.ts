@@ -5,6 +5,13 @@ import {
   saveInboxMessage,
   getUserById,
 } from '@/lib/db/queries';
+import { Agent } from 'node:https';
+
+// HTTP агент с IPv4 для Telegram API
+const httpsAgent = new Agent({
+  family: 4,
+  timeout: 30000,
+});
 
 interface SendMessageBody {
   contactId: string;
@@ -57,6 +64,8 @@ export async function POST(request: NextRequest) {
           chat_id: contact.telegramId,
           text,
         }),
+        // @ts-ignore
+        agent: httpsAgent,
       },
     );
 
