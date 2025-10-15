@@ -16,13 +16,27 @@ export const requestSuggestions = ({
   dataStream,
 }: RequestSuggestionsProps) =>
   tool({
-    description: 'Запросить предложения по улучшению документа',
+    description:
+      'Запросить предложения по улучшению СУЩЕСТВУЮЩЕГО документа. Используй только при явном запросе пользователя и только если известен точный UUID документа.',
     parameters: z.object({
       documentId: z
         .string()
-        .describe('ID документа, для которого запрашиваются предложения'),
+        .uuid()
+        .describe(
+          'UUID существующего документа (формат xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx). Не придумывай ID.',
+        ),
     }),
     execute: async ({ documentId }) => {
+      // Дополнительная защита, даже при zod-uuid
+      const uuidRegex =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(documentId)) {
+        return {
+          error:
+            'Некорректный ID документа. Используйте только UUID существующих документов.',
+        };
+      }
+
       const document = await getDocumentById({ id: documentId });
 
       if (!document || !document.content) {

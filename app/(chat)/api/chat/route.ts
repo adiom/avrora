@@ -2,7 +2,6 @@ import {
   appendClientMessage,
   appendResponseMessages,
   createDataStream,
-  experimental_generateImage,
   smoothStream,
   streamText,
   type Message,
@@ -33,6 +32,7 @@ import { parseUrl } from '@/lib/ai/tools/parse-url';
 import { isProductionEnvironment } from '@/lib/constants';
 import { mcpDeepresearch } from '@/lib/ai/tools/mcp-deepresearch';
 import { getLanguageModelId, myProvider } from '@/lib/ai/providers';
+import { buildArtifactBrief } from '@/lib/ai/brief';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
 import { postRequestBodySchema, type PostRequestBody } from './schema';
 import { geolocation } from '@vercel/functions';
@@ -247,21 +247,79 @@ export async function POST(request: Request) {
 
     console.log('💬 Previous messages count:', previousMessages.length);
 
-    // Check if the message is an image generation request
-    const isImageRequest = message.parts.some((part) => {
-      const text = typeof part === 'string' ? part : '';
-      return (
-        text.toLowerCase().includes('нарисуй') ||
-        text.toLowerCase().includes('сгенерируй изображение') ||
-        text.toLowerCase().includes('создай картинку')
-      );
+    // Очищаем незавершенные tool calls из истории (от предыдущих ошибок)
+    const cleanedPreviousMessages = previousMessages.map((msg) => {
+      if (msg.role === 'assistant' && Array.isArray(msg.parts)) {
+        console.log(
+          '🔍 DEBUG assistant message parts:',
+          JSON.stringify(msg.parts, null, 2),
+        );
+
+        // Собираем toolCallId всех завершенных tool-result/tool-invocation
+        const completedToolCallIds = new Set(
+          msg.parts
+            .filter(
+              (part: any) =>
+                part.type === 'tool-result' ||
+                (part.type === 'tool-invocation' &&
+                  part.toolInvocation?.state === 'result'),
+            )
+            .map(
+              (part: any) => part.toolCallId || part.toolInvocation?.toolCallId,
+            )
+            .filter(Boolean),
+        );
+
+        console.log(
+          '✅ Completed tool call IDs:',
+          Array.from(completedToolCallIds),
+        );
+
+        // Фильтруем части сообщения
+        const cleanedParts = msg.parts.filter((part: any) => {
+          // Оставляем текстовые части
+          if (typeof part === 'string') return true;
+
+          // Проверяем tool-invocation с state: "call" (незавершенный)
+          if (
+            part.type === 'tool-invocation' &&
+            part.toolInvocation?.state === 'call'
+          ) {
+            const toolCallId = part.toolInvocation.toolCallId;
+            const hasResult = completedToolCallIds.has(toolCallId);
+
+            console.log(
+              '🔍 Checking tool-invocation:',
+              part.toolInvocation.toolName,
+              'toolCallId:',
+              toolCallId,
+              'hasResult:',
+              hasResult,
+            );
+
+            if (!hasResult) {
+              console.log(
+                '🧹 Removing incomplete tool-invocation:',
+                part.toolInvocation.toolName,
+                toolCallId,
+              );
+              return false;
+            }
+          }
+
+          return true;
+        });
+
+        return {
+          ...msg,
+          parts: cleanedParts,
+        };
+      }
+      return msg;
     });
 
-    // Create a variable to store the model to use
-    const modelToUse = isImageRequest ? 'small-model' : selectedChatModel;
-
     const messages = appendClientMessage({
-      messages: previousMessages.map((msg) => ({
+      messages: cleanedPreviousMessages.map((msg) => ({
         id: msg.id,
         role: msg.role as Message['role'],
         content: '', // Пустая строка, так как content устарел
@@ -271,6 +329,8 @@ export async function POST(request: Request) {
       })),
       message,
     });
+
+    // Включаем инструменты по умолчанию; поведение регулируется инструкциями (prompts)
 
     const { longitude, latitude, city, country } = geolocation(request);
     console.log('📍 Location:', { longitude, latitude, city, country });
@@ -305,62 +365,12 @@ export async function POST(request: Request) {
         execute: (dataStream) => {
           const streamStartTime = performance.now();
           console.log('🤖 Starting stream execution');
-          const resolvedModelId = getLanguageModelId(modelToUse);
+          const resolvedModelId = getLanguageModelId(selectedChatModel);
           console.log('🤖 Selected chat model (key):', selectedChatModel);
           console.log('🤖 Resolved provider model (id):', resolvedModelId);
 
-          // For image generation, we'll handle it differently in the stream
-          if (isImageRequest) {
-            const promptText = message.parts
-              .map((part) => (typeof part === 'string' ? part : ''))
-              .join(' ');
-
-            // Use the experimental_generateImage function directly
-            experimental_generateImage({
-              model: myProvider.imageModel('small-model'),
-              prompt: promptText,
-              n: 1,
-            })
-              .then((result) => {
-                // The result should have an images array with at least one image
-                if (!result.images || result.images.length === 0) {
-                  throw new Error('No images were generated');
-                }
-
-                // The image data should be in the first item of the images array
-                const imageData = result.images[0];
-
-                // Convert the image data to a string if it's not already
-                const imageStr =
-                  typeof imageData === 'string'
-                    ? imageData
-                    : JSON.stringify(imageData);
-
-                dataStream.writeData({
-                  type: 'image-delta',
-                  content: imageStr,
-                });
-              })
-              .catch((error: Error) => {
-                console.error('❌ Image generation failed:', error);
-                dataStream.writeData({
-                  type: 'error',
-                  content: 'Failed to generate image. Please try again.',
-                });
-              })
-              .finally(() => {
-                // End the stream by sending a special end marker
-                dataStream.writeData({
-                  type: 'end',
-                  content: '',
-                });
-              });
-
-            return;
-          }
-
           // For regular chat, use the language model
-          const model = myProvider.languageModel(modelToUse);
+          const model = myProvider.languageModel(selectedChatModel);
 
           const baseTools: Array<
             | 'getWeather'
@@ -409,12 +419,18 @@ export async function POST(request: Request) {
               getWeather,
               parseUrl: parseUrl(),
               mcpDeepresearch,
-              createDocument: createDocument({ session, dataStream }),
-              updateDocument: updateDocument({ session, dataStream }),
-              requestSuggestions: requestSuggestions({
+              createDocument: createDocument({
                 session,
                 dataStream,
+                defaultBrief: buildArtifactBrief(
+                  messages
+                    .slice(-8)
+                    .map((m) => ({ role: m.role, parts: m.parts ?? [] })),
+                ),
               }),
+              updateDocument: updateDocument({ session, dataStream }),
+              requestSuggestions: requestSuggestions({ session, dataStream }),
+              // requestSuggestions подключим позже при явном сценарии улучшения открытого документа
             },
             onFinish: async ({ response }) => {
               const streamEndTime = performance.now();

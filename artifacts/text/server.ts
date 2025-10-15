@@ -2,16 +2,16 @@ import { smoothStream, streamText } from 'ai';
 import { myProvider } from '@/lib/ai/providers';
 import { createDocumentHandler } from '@/lib/artifacts/server';
 import { updateDocumentPrompt } from '@/lib/ai/prompts';
+import { makeSystemFromBrief } from '@/lib/ai/brief';
 
 export const textDocumentHandler = createDocumentHandler<'text'>({
   kind: 'text',
-  onCreateDocument: async ({ title, dataStream }) => {
+  onCreateDocument: async ({ title, dataStream, brief }) => {
     let draftContent = '';
 
     const { fullStream } = streamText({
       model: myProvider.languageModel('artifact-model'),
-      system:
-        'Write about the given topic. Markdown is supported. Use headings wherever appropriate.',
+      system: `${makeSystemFromBrief(brief, 'text')}\n\nWrite about the given topic. Markdown is supported. Use headings wherever appropriate.`,
       experimental_transform: smoothStream({ chunking: 'word' }),
       prompt: title,
     });

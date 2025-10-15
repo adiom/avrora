@@ -6,21 +6,39 @@ import {
   artifactKinds,
   documentHandlersByArtifactKind,
 } from '@/lib/artifacts/server';
+import type { ArtifactBrief } from '@/lib/ai/brief';
 
 interface CreateDocumentProps {
   session: Session;
   dataStream: DataStreamWriter;
+  defaultBrief?: ArtifactBrief;
 }
 
-export const createDocument = ({ session, dataStream }: CreateDocumentProps) =>
+export const createDocument = ({
+  session,
+  dataStream,
+  defaultBrief,
+}: CreateDocumentProps) =>
   tool({
     description:
       'Create a document for a writing or content creation activities. This tool will call other functions that will generate the contents of the document based on the title and kind.',
     parameters: z.object({
       title: z.string(),
       kind: z.enum(artifactKinds),
+      brief: z
+        .object({
+          goal: z.string().optional(),
+          audience: z.string().optional(),
+          tone: z.string().optional(),
+          constraints: z.array(z.string()).optional(),
+          sources: z.array(z.string()).optional(),
+          successCriteria: z.array(z.string()).optional(),
+        })
+        .optional(),
+      sourceMessageIds: z.array(z.string()).optional(),
+      style: z.string().optional(),
     }),
-    execute: async ({ title, kind }) => {
+    execute: async ({ title, kind, brief }) => {
       console.log('🔄 createDocument called with:', { title, kind });
 
       const id = generateUUID();
@@ -66,11 +84,14 @@ export const createDocument = ({ session, dataStream }: CreateDocumentProps) =>
         id,
         title,
         kind,
+        brief: brief ?? defaultBrief,
         sessionUser: {
           name: session.user?.name,
           email: session.user?.email,
         },
       });
+
+      let errorMessage: string | null = null;
 
       try {
         await documentHandler.onCreateDocument({
@@ -78,11 +99,19 @@ export const createDocument = ({ session, dataStream }: CreateDocumentProps) =>
           title,
           dataStream,
           session,
+          brief: brief ?? defaultBrief,
         });
         console.log('✅ Document handler onCreateDocument completed');
       } catch (error) {
         console.error('❌ Error in documentHandler.onCreateDocument:', error);
-        throw error;
+        errorMessage =
+          error instanceof Error ? error.message : 'Неизвестная ошибка';
+
+        // Отправляем ошибку в dataStream вместо throw
+        dataStream.writeData({
+          type: 'error',
+          content: errorMessage,
+        });
       }
 
       dataStream.writeData({ type: 'finish', content: '' });
@@ -92,9 +121,11 @@ export const createDocument = ({ session, dataStream }: CreateDocumentProps) =>
         id,
         title,
         kind,
-        content: 'A document was created and is now visible to the user.',
+        content: errorMessage
+          ? `Не удалось создать документ: ${errorMessage}. Сообщи пользователю об этой проблеме.`
+          : 'Документ успешно создан и отображается пользователю.',
       };
-      console.log('✅ createDocument completed successfully:', result);
+      console.log('✅ createDocument completed:', result);
 
       return result;
     },

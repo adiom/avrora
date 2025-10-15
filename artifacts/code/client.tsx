@@ -1,5 +1,6 @@
 import { Artifact } from '@/components/create-artifact';
 import { CodeEditor } from '@/components/code-editor';
+import { useEffect, useRef } from 'react';
 import {
   CopyIcon,
   LogsIcon,
@@ -65,8 +66,107 @@ function detectRequiredHandlers(code: string): string[] {
   return handlers;
 }
 
+async function runPython(
+  content: string,
+  setMetadata: (updater: (m: Metadata) => Metadata) => void,
+) {
+  const runId = generateUUID();
+  const outputContent: Array<ConsoleOutputContent> = [];
+
+  setMetadata((m) => ({
+    ...m,
+    outputs: [
+      ...m.outputs,
+      {
+        id: runId,
+        contents: [],
+        status: 'in_progress',
+      },
+    ],
+  }));
+
+  try {
+    if (typeof window.loadPyodide === 'undefined') {
+      throw new Error(
+        'Pyodide is not loaded yet. Please try again in a few seconds.',
+      );
+    }
+
+    const currentPyodideInstance = await window.loadPyodide({
+      indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.23.4/full/',
+    });
+
+    currentPyodideInstance.setStdout({
+      batched: (output: string) => {
+        outputContent.push({
+          type: output.startsWith('data:image/png;base64') ? 'image' : 'text',
+          value: output,
+        });
+      },
+    });
+
+    await currentPyodideInstance.loadPackagesFromImports(content, {
+      messageCallback: (message: string) => {
+        setMetadata((m) => ({
+          ...m,
+          outputs: [
+            ...m.outputs.filter((output) => output.id !== runId),
+            {
+              id: runId,
+              contents: [{ type: 'text', value: message }],
+              status: 'loading_packages',
+            },
+          ],
+        }));
+      },
+    });
+
+    const requiredHandlers = detectRequiredHandlers(content);
+    for (const handler of requiredHandlers) {
+      if (OUTPUT_HANDLERS[handler as keyof typeof OUTPUT_HANDLERS]) {
+        await currentPyodideInstance.runPythonAsync(
+          OUTPUT_HANDLERS[handler as keyof typeof OUTPUT_HANDLERS],
+        );
+
+        if (handler === 'matplotlib') {
+          await currentPyodideInstance.runPythonAsync(
+            'setup_matplotlib_output()',
+          );
+        }
+      }
+    }
+
+    await currentPyodideInstance.runPythonAsync(content);
+
+    setMetadata((m) => ({
+      ...m,
+      outputs: [
+        ...m.outputs.filter((output) => output.id !== runId),
+        {
+          id: runId,
+          contents: outputContent,
+          status: 'completed',
+        },
+      ],
+    }));
+  } catch (error: any) {
+    setMetadata((m) => ({
+      ...m,
+      outputs: [
+        ...m.outputs.filter((output) => output.id !== runId),
+        {
+          id: runId,
+          contents: [{ type: 'text', value: error.message }],
+          status: 'failed',
+        },
+      ],
+    }));
+  }
+}
+
 interface Metadata {
   outputs: Array<ConsoleOutput>;
+  autoPreview: boolean;
 }
 
 export const codeArtifact = new Artifact<'code', Metadata>({
@@ -76,6 +176,7 @@ export const codeArtifact = new Artifact<'code', Metadata>({
   initialize: async ({ setMetadata }) => {
     setMetadata({
       outputs: [],
+      autoPreview: false,
     });
   },
   onStreamPart: ({ streamPart, setArtifact }) => {
@@ -94,11 +195,28 @@ export const codeArtifact = new Artifact<'code', Metadata>({
     }
   },
   content: ({ metadata, setMetadata, ...props }) => {
+    function AutoRunner({ content }: { content: string }) {
+      const timerRef = useRef<number | null>(null);
+      useEffect(() => {
+        if (!metadata?.autoPreview) return;
+        if (timerRef.current) window.clearTimeout(timerRef.current);
+        timerRef.current = window.setTimeout(() => {
+          runPython(content, setMetadata);
+        }, 800);
+        return () => {
+          if (timerRef.current) window.clearTimeout(timerRef.current);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [content, metadata?.autoPreview]);
+      return null;
+    }
     return (
       <>
         <div className="px-1">
           <CodeEditor {...props} />
         </div>
+
+        <AutoRunner content={props.content} />
 
         {metadata?.outputs && (
           <Console
@@ -120,100 +238,16 @@ export const codeArtifact = new Artifact<'code', Metadata>({
       label: 'Run',
       description: 'Execute code',
       onClick: async ({ content, setMetadata }) => {
-        const runId = generateUUID();
-        const outputContent: Array<ConsoleOutputContent> = [];
-
-        setMetadata((metadata) => ({
-          ...metadata,
-          outputs: [
-            ...metadata.outputs,
-            {
-              id: runId,
-              contents: [],
-              status: 'in_progress',
-            },
-          ],
-        }));
-
-        try {
-          if (typeof window.loadPyodide === 'undefined') {
-            throw new Error(
-              'Pyodide is not loaded yet. Please try again in a few seconds.',
-            );
-          }
-
-          const currentPyodideInstance = await window.loadPyodide({
-            indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.23.4/full/',
-          });
-
-          currentPyodideInstance.setStdout({
-            batched: (output: string) => {
-              outputContent.push({
-                type: output.startsWith('data:image/png;base64')
-                  ? 'image'
-                  : 'text',
-                value: output,
-              });
-            },
-          });
-
-          await currentPyodideInstance.loadPackagesFromImports(content, {
-            messageCallback: (message: string) => {
-              setMetadata((metadata) => ({
-                ...metadata,
-                outputs: [
-                  ...metadata.outputs.filter((output) => output.id !== runId),
-                  {
-                    id: runId,
-                    contents: [{ type: 'text', value: message }],
-                    status: 'loading_packages',
-                  },
-                ],
-              }));
-            },
-          });
-
-          const requiredHandlers = detectRequiredHandlers(content);
-          for (const handler of requiredHandlers) {
-            if (OUTPUT_HANDLERS[handler as keyof typeof OUTPUT_HANDLERS]) {
-              await currentPyodideInstance.runPythonAsync(
-                OUTPUT_HANDLERS[handler as keyof typeof OUTPUT_HANDLERS],
-              );
-
-              if (handler === 'matplotlib') {
-                await currentPyodideInstance.runPythonAsync(
-                  'setup_matplotlib_output()',
-                );
-              }
-            }
-          }
-
-          await currentPyodideInstance.runPythonAsync(content);
-
-          setMetadata((metadata) => ({
-            ...metadata,
-            outputs: [
-              ...metadata.outputs.filter((output) => output.id !== runId),
-              {
-                id: runId,
-                contents: outputContent,
-                status: 'completed',
-              },
-            ],
-          }));
-        } catch (error: any) {
-          setMetadata((metadata) => ({
-            ...metadata,
-            outputs: [
-              ...metadata.outputs.filter((output) => output.id !== runId),
-              {
-                id: runId,
-                contents: [{ type: 'text', value: error.message }],
-                status: 'failed',
-              },
-            ],
-          }));
-        }
+        await runPython(content, setMetadata);
+      },
+    },
+    {
+      icon: <PlayIcon size={18} />,
+      label: 'Auto',
+      description: 'Toggle auto preview',
+      onClick: ({ setMetadata }) => {
+        setMetadata((m) => ({ ...m, autoPreview: !m.autoPreview }));
+        toast.success('Toggled auto preview');
       },
     },
     {

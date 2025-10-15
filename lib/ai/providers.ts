@@ -22,12 +22,17 @@ export type LanguageModelKey =
 
 // Конфигурация продакшн моделей - единственный источник истины
 const PROD_MODELS = {
-  'chat-model': 'openai/gpt-4.1-nano',
+  'chat-model': 'openai/gpt-5-mini',
   'chat-model-reasoning': 'openai/o4-mini-high',
-  'title-model': 'openai/gpt-5-nano',
-  'artifact-model': 'openai/gpt-5',
+  'title-model': 'openai/gpt-oss-20b:free',
+  'artifact-model': 'openai/gpt-5-mini',
   'small-model': 'google/gemini-2.5-flash-image-preview',
 } as const satisfies Record<LanguageModelKey, string>;
+
+// Чтобы ускорить ответ, можно уменьшить параметр stream chunk size или использовать более быстрые модели.
+// В openrouter можно явно указать низкую температуру (temperature: 0), уменьшить max_tokens и использовать streaming (stream: true).
+// Также можно попытаться проставить "X-Accel" и "Cache-Control", но не все опции поддерживаются openrouter напрямую.
+// Пример настройки с явным stream:
 
 const openrouter = createOpenAICompatible({
   name: 'openrouter',

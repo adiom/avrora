@@ -243,19 +243,23 @@ export const parseUrl = () =>
  * Улучшенная функция для извлечения содержимого веб-страницы по URL
  * Использует множественные методы парсинга с fallback-логикой
  */
+const ENABLE_PLAYWRIGHT = process.env.PARSE_USE_PLAYWRIGHT === 'true';
+
 async function fetchUrlContent(url: string): Promise<ParsedContent | null> {
   console.log('fetchUrlContent: начало парсинга URL:', url);
 
   const methods: ParsingMethod[] = [];
 
   try {
-    // Метод 1: Headless браузер (Playwright) - для JavaScript-контента
-    const playwrightResult = await parseWithPlaywright(url);
-    methods.push(playwrightResult);
+    // Метод 1: Headless браузер (Playwright) - опционально через флаг
+    if (ENABLE_PLAYWRIGHT) {
+      const playwrightResult = await parseWithPlaywright(url);
+      methods.push(playwrightResult);
 
-    if (playwrightResult.success && playwrightResult.content) {
-      console.log('fetchUrlContent: успешно использован Playwright');
-      return playwrightResult.content;
+      if (playwrightResult.success && playwrightResult.content) {
+        console.log('fetchUrlContent: успешно использован Playwright');
+        return playwrightResult.content;
+      }
     }
 
     // Метод 2: Cheerio парсинг - для статического HTML

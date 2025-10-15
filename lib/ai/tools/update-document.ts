@@ -13,7 +13,7 @@ export const updateDocument = ({ session, dataStream }: UpdateDocumentProps) =>
   tool({
     description: 'Update a document with the given description.',
     parameters: z.object({
-      id: z.string().describe('The ID of the document to update'),
+      id: z.string().uuid().describe('UUID документа, который нужно обновить'),
       description: z
         .string()
         .describe('The description of changes that need to be made'),
@@ -56,12 +56,27 @@ export const updateDocument = ({ session, dataStream }: UpdateDocumentProps) =>
         },
       });
 
-      await documentHandler.onUpdateDocument({
-        document,
-        description,
-        dataStream,
-        session,
-      });
+      let errorMessage: string | null = null;
+
+      try {
+        await documentHandler.onUpdateDocument({
+          document,
+          description,
+          dataStream,
+          session,
+        });
+        console.log('✅ Document handler onUpdateDocument completed');
+      } catch (error) {
+        console.error('❌ Error in documentHandler.onUpdateDocument:', error);
+        errorMessage =
+          error instanceof Error ? error.message : 'Неизвестная ошибка';
+
+        // Отправляем ошибку в dataStream вместо throw
+        dataStream.writeData({
+          type: 'error',
+          content: errorMessage,
+        });
+      }
 
       dataStream.writeData({ type: 'finish', content: '' });
 
@@ -69,7 +84,9 @@ export const updateDocument = ({ session, dataStream }: UpdateDocumentProps) =>
         id,
         title: document.title,
         kind: document.kind,
-        content: 'The document has been updated successfully.',
+        content: errorMessage
+          ? `Не удалось обновить документ: ${errorMessage}. Сообщи пользователю об этой проблеме.`
+          : 'Документ успешно обновлён.',
       };
     },
   });
