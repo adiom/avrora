@@ -12,7 +12,7 @@ import {
   uniqueIndex,
   integer,
 } from 'drizzle-orm/pg-core';
-import { and, gt, isNull, sql } from 'drizzle-orm';
+import { isNull } from 'drizzle-orm';
 
 export const user = pgTable('User', {
   id: uuid('id').primaryKey().notNull().defaultRandom(),
@@ -25,6 +25,15 @@ export const user = pgTable('User', {
   billingStatus: varchar('billingStatus', { length: 32 })
     .notNull()
     .default('active'),
+  // Настройки автоответчика для inbox
+  autoReplyEnabled: boolean('autoReplyEnabled').notNull().default(false),
+  autoReplyPrompt: text('autoReplyPrompt'),
+  // Telegram бот пользователя для inbox
+  telegramBotToken: varchar('telegramBotToken', { length: 128 }),
+  telegramBotUsername: varchar('telegramBotUsername', { length: 64 }),
+  telegramBotConfigured: boolean('telegramBotConfigured')
+    .notNull()
+    .default(false),
 });
 
 export type User = InferSelectModel<typeof user>;
@@ -46,7 +55,7 @@ export const telegramLinkToken = pgTable(
     // Уникальный индекс: один userId может иметь только один активный токен
     uniqueActiveUserId: uniqueIndex('unique_active_user_id')
       .on(table.userId)
-      .where(and(isNull(table.usedAt), gt(table.expiresAt, sql`now()`)) as any),
+      .where(isNull(table.usedAt) as any),
   }),
 );
 
@@ -243,10 +252,12 @@ export const roomItem = pgTable(
       .notNull()
       .references(() => room.id, { onDelete: 'cascade' }),
     resourceType: varchar('resourceType', {
-      enum: ['chat', 'document', 'artifact'],
+      enum: ['chat', 'document', 'artifact', 'inbox_message'],
     }).notNull(),
     resourceId: varchar('resourceId', { length: 64 }).notNull(),
     addedAt: timestamp('addedAt').notNull().defaultNow(),
+    // Метаданные для inbox_message
+    summary: text('summary'),
   },
   (table) => ({
     uniqueResource: uniqueIndex('room_item_resource_unique').on(
@@ -271,3 +282,45 @@ export const auroraSuggestion = pgTable('AuroraSuggestion', {
 });
 
 export type AuroraSuggestion = InferSelectModel<typeof auroraSuggestion>;
+
+// Inbox система для входящих сообщений из Telegram
+export const inboxContact = pgTable(
+  'InboxContact',
+  {
+    id: uuid('id').primaryKey().notNull().defaultRandom(),
+    userId: uuid('userId')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    telegramId: varchar('telegramId', { length: 32 }).notNull(),
+    username: varchar('username', { length: 128 }),
+    firstName: varchar('firstName', { length: 128 }),
+    lastName: varchar('lastName', { length: 128 }),
+    createdAt: timestamp('createdAt').notNull().defaultNow(),
+    lastMessageAt: timestamp('lastMessageAt'),
+    unreadCount: integer('unreadCount').notNull().default(0),
+  },
+  (table) => ({
+    // Уникальный контакт для каждого пользователя
+    uniqueUserContact: uniqueIndex('inbox_contact_user_telegram_unique').on(
+      table.userId,
+      table.telegramId,
+    ),
+  }),
+);
+
+export type InboxContact = InferSelectModel<typeof inboxContact>;
+
+export const inboxMessage = pgTable('InboxMessage', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  contactId: uuid('contactId')
+    .notNull()
+    .references(() => inboxContact.id, { onDelete: 'cascade' }),
+  direction: varchar('direction', { enum: ['incoming', 'outgoing'] }).notNull(),
+  text: text('text').notNull(),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  isRead: boolean('isRead').notNull().default(false),
+  // Если outgoing: сгенерировано Авророй или написано вручную
+  generatedByAurora: boolean('generatedByAurora').default(false),
+});
+
+export type InboxMessage = InferSelectModel<typeof inboxMessage>;

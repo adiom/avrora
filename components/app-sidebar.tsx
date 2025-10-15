@@ -4,6 +4,7 @@ import type { User } from 'next-auth';
 import { useRouter } from 'next/navigation';
 
 import { PlusIcon, HistoryIcon } from '@/components/icons';
+import { MessageSquare } from 'lucide-react';
 import { SidebarHistory } from '@/components/sidebar-history';
 import { SidebarRooms } from '@/components/sidebar-rooms';
 import { SidebarUserNav } from '@/components/sidebar-user-nav';
@@ -64,6 +65,21 @@ export function AppSidebar({ user }: { user: User | undefined }) {
       <SidebarContent>
         <SidebarRooms />
         <SidebarHistory user={user} />
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            asChild
+            tooltip="Inbox"
+            onClick={() => {
+              setOpenMobile(false);
+              router.push('/messages');
+            }}
+          >
+            <Link href="/messages">
+              <MessageSquare />
+              <span>Сообщения</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
         <SidebarMenuItem>
           <SidebarMenuButton
             asChild

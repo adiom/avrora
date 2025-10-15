@@ -113,6 +113,34 @@
       "when": 1760535886779,
       "tag": "0015_noisy_taskmaster",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1760560178595,
+      "tag": "0016_stale_madame_web",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1760560337586,
+      "tag": "0017_lucky_gargoyle",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1760560622511,
+      "tag": "0018_outstanding_tyger_tiger",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1760560943907,
+      "tag": "0019_breezy_ultimo",
+      "breakpoints": true
     }
   ]
 }

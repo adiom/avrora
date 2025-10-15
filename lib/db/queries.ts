@@ -33,6 +33,10 @@ import {
   roomItem,
   type Room,
   type RoomItem,
+  inboxContact,
+  inboxMessage,
+  type InboxContact,
+  type InboxMessage,
 } from './schema';
 import type { McpModule, BillingInfo } from '../types/profile';
 import type {
@@ -1667,5 +1671,210 @@ export async function getUserBillingInfo({
   } catch (error) {
     console.error('Failed to get user billing info from database');
     throw error;
+  }
+}
+
+// =====================================================
+// Inbox queries для работы с входящими сообщениями
+// =====================================================
+
+export async function getOrCreateInboxContact({
+  userId,
+  telegramId,
+  username,
+  firstName,
+  lastName,
+}: {
+  userId: string;
+  telegramId: string;
+  username?: string;
+  firstName?: string;
+  lastName?: string;
+}): Promise<InboxContact> {
+  try {
+    // Проверяем, существует ли контакт для ЭТОГО пользователя
+    const [existingContact] = await db
+      .select()
+      .from(inboxContact)
+      .where(
+        and(
+          eq(inboxContact.userId, userId),
+          eq(inboxContact.telegramId, telegramId),
+        ),
+      )
+      .limit(1);
+
+    if (existingContact) {
+      // Обновляем данные контакта, если они изменились
+      const [updated] = await db
+        .update(inboxContact)
+        .set({
+          username: username || existingContact.username,
+          firstName: firstName || existingContact.firstName,
+          lastName: lastName || existingContact.lastName,
+        })
+        .where(eq(inboxContact.id, existingContact.id))
+        .returning();
+      return updated;
+    }
+
+    // Создаём новый контакт
+    const [newContact] = await db
+      .insert(inboxContact)
+      .values({
+        userId,
+        telegramId,
+        username,
+        firstName,
+        lastName,
+      })
+      .returning();
+
+    return newContact;
+  } catch (error) {
+    console.error('Failed to get or create inbox contact', error);
+    throw error;
+  }
+}
+
+export async function saveInboxMessage({
+  contactId,
+  direction,
+  text,
+  generatedByAurora = false,
+}: {
+  contactId: string;
+  direction: 'incoming' | 'outgoing';
+  text: string;
+  generatedByAurora?: boolean;
+}): Promise<InboxMessage> {
+  try {
+    const [newMessage] = await db
+      .insert(inboxMessage)
+      .values({
+        contactId,
+        direction,
+        text,
+        generatedByAurora,
+      })
+      .returning();
+
+    // Обновляем lastMessageAt и unreadCount у контакта
+    if (direction === 'incoming') {
+      // Получаем текущий unreadCount
+      const [contact] = await db
+        .select()
+        .from(inboxContact)
+        .where(eq(inboxContact.id, contactId))
+        .limit(1);
+
+      await db
+        .update(inboxContact)
+        .set({
+          lastMessageAt: new Date(),
+          unreadCount: (contact?.unreadCount || 0) + 1,
+        })
+        .where(eq(inboxContact.id, contactId));
+    } else {
+      // Для исходящих только обновляем lastMessageAt
+      await db
+        .update(inboxContact)
+        .set({
+          lastMessageAt: new Date(),
+        })
+        .where(eq(inboxContact.id, contactId));
+    }
+
+    return newMessage;
+  } catch (error) {
+    console.error('Failed to save inbox message', error);
+    throw error;
+  }
+}
+
+export async function getInboxContacts(
+  userId: string,
+): Promise<InboxContact[]> {
+  try {
+    return await db
+      .select()
+      .from(inboxContact)
+      .where(eq(inboxContact.userId, userId))
+      .orderBy(desc(inboxContact.lastMessageAt));
+  } catch (error) {
+    console.error('Failed to get inbox contacts', error);
+    throw error;
+  }
+}
+
+export async function getInboxMessagesByContact(
+  contactId: string,
+): Promise<InboxMessage[]> {
+  try {
+    return await db
+      .select()
+      .from(inboxMessage)
+      .where(eq(inboxMessage.contactId, contactId))
+      .orderBy(asc(inboxMessage.createdAt));
+  } catch (error) {
+    console.error('Failed to get inbox messages by contact', error);
+    throw error;
+  }
+}
+
+export async function markInboxMessagesAsRead(contactId: string) {
+  try {
+    await db
+      .update(inboxMessage)
+      .set({ isRead: true })
+      .where(
+        and(
+          eq(inboxMessage.contactId, contactId),
+          eq(inboxMessage.direction, 'incoming'),
+        ),
+      );
+
+    // Обнуляем unreadCount
+    await db
+      .update(inboxContact)
+      .set({ unreadCount: 0 })
+      .where(eq(inboxContact.id, contactId));
+  } catch (error) {
+    console.error('Failed to mark inbox messages as read', error);
+    throw error;
+  }
+}
+
+export async function getInboxContactById(
+  contactId: string,
+): Promise<InboxContact | null> {
+  try {
+    const [contact] = await db
+      .select()
+      .from(inboxContact)
+      .where(eq(inboxContact.id, contactId))
+      .limit(1);
+    return contact || null;
+  } catch (error) {
+    console.error('Failed to get inbox contact by id', error);
+    throw error;
+  }
+}
+
+export async function getTotalUnreadCount(): Promise<number> {
+  try {
+    const [result] = await db
+      .select({ total: count() })
+      .from(inboxMessage)
+      .where(
+        and(
+          eq(inboxMessage.isRead, false),
+          eq(inboxMessage.direction, 'incoming'),
+        ),
+      );
+    return result?.total || 0;
+  } catch (error) {
+    console.error('Failed to get total unread count', error);
+    return 0;
   }
 }
