@@ -23,6 +23,7 @@ import {
   ShareIcon,
   TrashIcon,
 } from './icons';
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { memo } from 'react';
 import { useChatVisibility } from '@/hooks/use-chat-visibility';
 import { RoomMenu } from '@/components/room-menu';
@@ -54,18 +55,26 @@ const PureChatItem = ({
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={isActive}>
-        <Link href={`/chat/${chat.id}`} onClick={() => setOpenMobile(false)}>
-          <div className="flex flex-col">
-            <span>{chat.title}</span>
-            {isGuestChat && (
-              <span className="text-xs text-muted-foreground">
-                👤 {chat.userId}
-              </span>
-            )}
-          </div>
-        </Link>
-      </SidebarMenuButton>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <SidebarMenuButton asChild isActive={isActive}>
+            <Link
+              href={`/chat/${chat.id}`}
+              onClick={() => setOpenMobile(false)}
+            >
+              <div className="flex flex-col">
+                <span className="truncate">{chat.title}</span>
+                {isGuestChat && (
+                  <span className="text-xs text-muted-foreground">
+                    👤 {chat.userId}
+                  </span>
+                )}
+              </div>
+            </Link>
+          </SidebarMenuButton>
+        </TooltipTrigger>
+        <TooltipContent side="right">{chat.title}</TooltipContent>
+      </Tooltip>
 
       <DropdownMenu modal={true}>
         <DropdownMenuTrigger asChild>

@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import type { User } from "next-auth";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import type { User } from 'next-auth';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useMemo, useState } from 'react';
 
 import {
   Sidebar,
@@ -16,12 +16,16 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   useSidebar,
-} from "@/components/ui/sidebar";
-import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { SidebarHistory } from "@/components/sidebar-history";
-import { SidebarUserNav } from "@/components/sidebar-user-nav";
-import { HistoryIcon, PlusIcon } from "@/components/icons";
+} from '@/components/ui/sidebar';
+import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { SidebarHistory } from '@/components/sidebar-history';
+import { SidebarUserNav } from '@/components/sidebar-user-nav';
+import { HistoryIcon, PlusIcon } from '@/components/icons';
 
 // Простой компонент поля поиска без зависимости от стороннего UI
 function SearchInput({
@@ -81,18 +85,20 @@ export function AppSidebarV2({ user }: { user: User | undefined }) {
   const { setOpenMobile } = useSidebar();
 
   // Локальное состояние поиска (пока только UI)
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState('');
 
   // Демо-закреплённые чаты (можно заменить на реальные данные)
   const [pins] = useState<readonly Pin[]>([
     // Используем безопасный маршрут '/', чтобы не переходить на невалидные chatId
-    { id: "pin-1", title: "Быстрый доступ: Идеи", href: "/" },
-    { id: "pin-2", title: "Заметки по проекту", href: "/" },
+    { id: 'pin-1', title: 'Быстрый доступ: Идеи', href: '/' },
+    { id: 'pin-2', title: 'Заметки по проекту', href: '/' },
   ]);
 
   const filteredPins = useMemo(() => {
     if (!query) return pins;
-    return pins.filter((p) => p.title.toLowerCase().includes(query.toLowerCase()));
+    return pins.filter((p) =>
+      p.title.toLowerCase().includes(query.toLowerCase()),
+    );
   }, [pins, query]);
 
   return (
@@ -121,7 +127,7 @@ export function AppSidebarV2({ user }: { user: User | undefined }) {
                   className="p-2 h-fit"
                   onClick={() => {
                     setOpenMobile(false);
-                    router.push("/");
+                    router.push('/');
                     router.refresh();
                   }}
                 >
@@ -135,7 +141,11 @@ export function AppSidebarV2({ user }: { user: User | undefined }) {
 
         {/* Поиск */}
         <div className="mt-2">
-          <SearchInput value={query} onChange={setQuery} onClear={() => setQuery("")} />
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            onClear={() => setQuery('')}
+          />
         </div>
       </SidebarHeader>
 
@@ -143,7 +153,9 @@ export function AppSidebarV2({ user }: { user: User | undefined }) {
       <SidebarContent>
         {/* Закреплённые */}
         <SidebarGroup>
-          <div className="px-2 py-1 text-xs text-sidebar-foreground/50">Закреплённые</div>
+          <div className="px-2 py-1 text-xs text-sidebar-foreground/50">
+            Закреплённые
+          </div>
           <SidebarGroupContent>
             <SidebarMenu>
               {filteredPins.length === 0 ? (
@@ -153,11 +165,19 @@ export function AppSidebarV2({ user }: { user: User | undefined }) {
               ) : (
                 filteredPins.map((pin) => (
                   <SidebarMenuItem key={pin.id}>
-                    <SidebarMenuButton asChild>
-                      <Link href={pin.href} onClick={() => setOpenMobile(false)}>
-                        <span className="truncate">{pin.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <SidebarMenuButton asChild>
+                          <Link
+                            href={pin.href}
+                            onClick={() => setOpenMobile(false)}
+                          >
+                            <span className="truncate">{pin.title}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </TooltipTrigger>
+                      <TooltipContent side="right">{pin.title}</TooltipContent>
+                    </Tooltip>
                   </SidebarMenuItem>
                 ))
               )}
@@ -170,7 +190,9 @@ export function AppSidebarV2({ user }: { user: User | undefined }) {
 
         {/* Быстрые действия */}
         <SidebarGroup>
-          <div className="px-2 py-1 text-xs text-sidebar-foreground/50">Действия</div>
+          <div className="px-2 py-1 text-xs text-sidebar-foreground/50">
+            Действия
+          </div>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
@@ -179,7 +201,7 @@ export function AppSidebarV2({ user }: { user: User | undefined }) {
                   tooltip="Журнал изменений"
                   onClick={() => {
                     setOpenMobile(false);
-                    router.push("/changelog");
+                    router.push('/changelog');
                   }}
                 >
                   <Link href="/changelog">

@@ -51,6 +51,12 @@ let globalStreamContext: ResumableStreamContext | null = null;
 const BOT_AUTH_HEADER = 'x-bot-token';
 const TELEGRAM_ID_HEADER = 'x-telegram-id';
 
+// Функция для форматирования текста для Telegram бота
+function formatTextForTelegram(text: string): string {
+  // Заменяем множественные переносы строк на одинарные
+  return text.replace(/\n{2,}/g, '\n');
+}
+
 async function getSessionFromRequest(
   request: Request,
 ): Promise<Session | null> {
@@ -163,6 +169,20 @@ export async function POST(request: Request) {
 
     const session = await getSessionFromRequest(request);
     console.log('👤 Session:', session?.user?.id);
+
+    // Проверяем, является ли запрос от телеграм-бота
+    const botToken = request.headers.get(BOT_AUTH_HEADER);
+    const envBotToken = process.env.BOT_TOKEN;
+    const isBotRequest = botToken === envBotToken;
+
+    console.log('🤖 Bot auth debug:', {
+      hasBotToken: !!botToken,
+      botTokenPreview: botToken ? `${botToken.slice(0, 10)}...` : null,
+      hasEnvToken: !!envBotToken,
+      envTokenPreview: envBotToken ? `${envBotToken.slice(0, 10)}...` : null,
+      tokensMatch: botToken === envBotToken,
+      isBotRequest,
+    });
 
     if (!session?.user) {
       console.error('❌ Unauthorized: No user session');
@@ -362,9 +382,15 @@ export async function POST(request: Request) {
             baseTools.push('mcpDeepresearch');
           }
 
-          const activeTools =
-            selectedChatModel === 'chat-model-reasoning' ? [] : baseTools;
+          // Отключаем инструменты для запросов от телеграм-бота
+          const activeTools = isBotRequest
+            ? []
+            : selectedChatModel === 'chat-model-reasoning'
+              ? []
+              : baseTools;
+
           console.log('🛠️ Active tools:', activeTools);
+          console.log('🤖 Bot request detected, tools disabled:', isBotRequest);
 
           const result = streamText({
             model: model,

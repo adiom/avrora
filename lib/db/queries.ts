@@ -191,17 +191,15 @@ export async function saveChat({
 
 export async function deleteChatById({ id }: { id: string }) {
   try {
-    await db.delete(vote).where(eq(vote.chatId, id));
-    await db.delete(message).where(eq(message.chatId, id));
-    await db.delete(stream).where(eq(stream.chatId, id));
-
-    const [chatsDeleted] = await db
-      .delete(chat)
+    const [hiddenChat] = await db
+      .update(chat)
+      .set({ hidden: true })
       .where(eq(chat.id, id))
       .returning();
-    return chatsDeleted;
+
+    return hiddenChat;
   } catch (error) {
-    console.error('Failed to delete chat by id from database');
+    console.error('Failed to hide chat by id from database');
     throw error;
   }
 }
@@ -229,7 +227,11 @@ export async function getChatsByUserId({
         return db
           .select()
           .from(chat)
-          .where(whereCondition || undefined)
+          .where(
+            whereCondition
+              ? and(whereCondition, eq(chat.hidden, false))
+              : eq(chat.hidden, false),
+          )
           .orderBy(desc(chat.createdAt))
           .limit(extendedLimit);
       } else {
@@ -239,8 +241,8 @@ export async function getChatsByUserId({
           .from(chat)
           .where(
             whereCondition
-              ? and(whereCondition, eq(chat.userId, id))
-              : eq(chat.userId, id),
+              ? and(whereCondition, eq(chat.userId, id), eq(chat.hidden, false))
+              : and(eq(chat.userId, id), eq(chat.hidden, false)),
           )
           .orderBy(desc(chat.createdAt))
           .limit(extendedLimit);

@@ -6,6 +6,8 @@ import requests
 import asyncio
 import uuid
 import subprocess
+import tempfile
+import time
 
 import aiohttp
 import speech_recognition as sr
@@ -76,41 +78,114 @@ logging.getLogger('telegram').setLevel(logging.WARNING)
 CHAT_LOGS_DIR = "chat_logs"
 os.makedirs(CHAT_LOGS_DIR, exist_ok=True)
 
+async def upload_photo_to_vercel_blob(image_file_path: str, filename: str) -> str:
+    """Загружает фото в Vercel Blob Storage и возвращает URL."""
+    try:
+        async with aiohttp.ClientSession() as session:
+            # Читаем файл
+            with open(image_file_path, 'rb') as f:
+                file_data = f.read()
+            
+            # Создаем FormData
+            form_data = aiohttp.FormData()
+            form_data.add_field('file', file_data, filename=filename, content_type='image/jpeg')
+            
+            # Загружаем в Vercel Blob
+            url = f"{AURORA_BASE_URL}/api/files/upload"
+            headers = {
+                "x-bot-token": BOT_TOKEN,
+            }
+            
+            async with session.post(url, headers=headers, data=form_data) as response:
+                if response.status == 200:
+                    result = await response.json()
+                    logger.info(f"Photo uploaded successfully: {result.get('url')}")
+                    return result.get('url')
+                else:
+                    error_text = await response.text()
+                    logger.error(f"Failed to upload photo: {response.status} - {error_text}")
+                    return None
+    except Exception as e:
+        logger.error(f"Error uploading photo: {e}")
+        return None
+
+async def check_user_link_status(telegram_id: str) -> bool:
+    """Проверяет, привязан ли пользователь к аккаунту на сайте."""
+    try:
+        async with aiohttp.ClientSession() as session:
+            # Используем GET запрос к /api/chat для проверки авторизации
+            # Это не создаст чат, так как нет POST данных
+            url = f"{AURORA_BASE_URL}/api/chat"
+            headers = {
+                "x-bot-token": BOT_TOKEN,
+                "x-telegram-id": telegram_id
+            }
+            async with session.get(url, headers=headers) as response:
+                # 401 = не авторизован, 400 = нет chatId (но авторизован)
+                return response.status in [400, 200]
+    except Exception as e:
+        logger.error(f"Error checking user link status: {e}")
+        return False
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Стартовое сообщение со списком команд."""
     logger.info(f"User {update.effective_user.id} started the bot")
     username = update.effective_user.first_name or "USERNAME"
-    await update.message.reply_text(
-        f"Hi  👋\n\n" # {username}
-        "Добро пожаловать в мой мир, где реальность плавится, как сыр на горячей сковородке! \n"
-        "/new - Создать новый чат\n"
-        "/link - Привязать аккаунт к профилю на сайте\n"
-        "\nПоддерживаются текст, голосовые сообщения (audio) и фото! Просто отправьте их боту.\n",
-        parse_mode="Markdown"
-    )
-    # Создаем новый чат сразу при старте
-    chat_id = update.effective_chat.id
-    account_name = update.effective_user.username or str(update.effective_user.id)
-    timestamp = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
-    chat_log_file = os.path.join(CHAT_LOGS_DIR, f"{account_name}-{chat_id}-{timestamp}.txt")
+    telegram_id = str(update.effective_user.id)
     
-    # Создаем новый chat_id для Aurora API
-    new_aurora_chat_id = str(uuid.uuid4())
-    context.user_data['current_chat_id'] = new_aurora_chat_id
+    # Проверяем кешированный статус привязки
+    is_linked = context.user_data.get('is_linked')
     
-    # Создаем пустой файл истории чата
-    with open(chat_log_file, "w", encoding="utf-8") as f:
-        f.write("История чата:\n\n")
+    if is_linked is None:
+        # Проверяем только при первом запуске
+        logger.info(f"Checking link status for user {update.effective_user.id}")
+        is_linked = await check_user_link_status(telegram_id)
+        context.user_data['is_linked'] = is_linked
+        logger.info(f"Link status cached: {is_linked}")
+    else:
+        logger.info(f"Using cached link status: {is_linked}")
     
-    # Сохраняем путь к файлу в контексте пользователя
-    context.user_data['chat_log_file'] = chat_log_file
+    if is_linked:
+        # Пользователь привязан
+        await update.message.reply_text(
+            f"Привет, {username}! Я Аврора 👋 Просто напиши мне что угодно\n\n"
+            "/new - Создать новый чат\n"
+            "\nПоддерживаются текст, голосовые сообщения (audio) и фото!",
+            parse_mode="Markdown"
+        )
+    else:
+        # Пользователь не привязан
+        await update.message.reply_text(
+            f"Привет, {username}! Я Аврора 👋\n\n"
+            "⚠️ **Сначала нужно привязать аккаунт:**\n"
+            "1. Зайдите в профиль на сайте\n"
+            "2. Нажмите 'Привязать Telegram'\n"
+            "3. Скопируйте токен\n"
+            "4. Используйте команду: /link <токен>\n\n"
+            "После привязки сможешь общаться со мной!",
+            parse_mode="Markdown"
+        )
+    # Создаем чат только для привязанных пользователей
+    if is_linked:
+        chat_id = update.effective_chat.id
+        account_name = update.effective_user.username or str(update.effective_user.id)
+        timestamp = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
+        chat_log_file = os.path.join(CHAT_LOGS_DIR, f"{account_name}-{chat_id}-{timestamp}.txt")
+        
+        # Создаем новый chat_id для Aurora API
+        new_aurora_chat_id = str(uuid.uuid4())
+        context.user_data['current_chat_id'] = new_aurora_chat_id
+        
+        # Создаем пустой файл истории чата
+        with open(chat_log_file, "w", encoding="utf-8") as f:
+            f.write("История чата:\n\n")
+        
+        # Сохраняем путь к файлу в контексте пользователя
+        context.user_data['chat_log_file'] = chat_log_file
+    
     return CHATTING
 
 
-async def command_see(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Обработчик команды /see."""
-    logger.info(f"User {update.effective_user.id} used /see command")
-    return await view_context(update, context)
 
 async def command_link(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Обработчик команды /link - привязка Telegram аккаунта к профилю на сайте."""
@@ -143,6 +218,10 @@ async def command_link(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 logger.info(f"Link confirm response: status={response.status}, data={response_data}")
                 
                 if response.status == 200 and response_data.get('success'):
+                    # Обновляем кеш при успешной привязке
+                    context.user_data['is_linked'] = True
+                    logger.info(f"Link status updated to True for user {update.effective_user.id}")
+                    
                     await update.message.reply_text(
                         "🎉 **Telegram аккаунт успешно привязан!**\n\n"
                         f"📱 **Ваш Telegram ID:** `{telegram_id}`\n"
@@ -202,77 +281,11 @@ async def command_new(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     # Уведомляем пользователя о создании нового чата
     await update.message.reply_text(
-        "🆕 **Новый чат создан!**\n\n"
-        f"💬 **Chat ID:** `{new_aurora_chat_id}`\n"
-        "✅ Теперь все сообщения будут в этом чате\n"
-        "🔄 Используйте `/new` для создания нового чата",
+        "✨ Новый чат создан. Жду твоего сообщения\n\n"
+        f"💬 **Chat ID:** `{new_aurora_chat_id}`",
         parse_mode="Markdown"
     )
     
-    username = update.effective_user.first_name or "USERNAME"
-    
-    # Создаем событие для остановки печатания
-    stop_typing = asyncio.Event()
-    # Запускаем задачу, которая будет поддерживать статус "печатает"
-    typing_task = asyncio.create_task(
-        keep_typing(context, chat_id, stop_typing)
-    )
-    
-    # Отправляем сообщение боту вместо прямого ответа пользователю
-    try:
-        async with aiohttp.ClientSession() as session:
-            response_data, response_status = await make_api_request_with_retry(
-                session,
-                AURORA_BASE_URL,
-                BOT_TOKEN,
-                f"Поздаровайся с {username} и расскажи о себе",
-                None,
-                update,
-                context,
-                "приветственного сообщения"
-            )
-            
-            # Останавливаем статус "печатает"
-            stop_typing.set()
-            try:
-                await typing_task
-            except asyncio.CancelledError:
-                logger.info("Typing task was cancelled")
-            
-            if response_status == 200 and 'choices' in response_data and len(response_data['choices']) > 0:
-                bot_reply = response_data['choices'][0]['message']['content']
-                # Заменяем слова google на canfly и gemma на avrora
-                bot_reply = replace_words(bot_reply)
-                # Отправляем ответ пользователю
-                await split_and_send_message(update, bot_reply)
-            else:
-                # В случае ошибки отправляем стандартное приветствие
-                await update.message.reply_text(
-                    f"Hi {username} 👋\n\n"
-                    "Добро пожаловать в мой мир, где реальность плавится, как сыр на горячей сковородке! "
-                    "Приготовься к потоку сознания, где слова танцуют танго с абсурдом, а логика уходит в отпуск на Марс. "
-                    "Рада видеть тебя в этом хаосе! 💬\n\n"
-                    "Новый чат создан! Отправьте мне сообщение, чтобы начать диалог.",
-                    parse_mode="Markdown"
-                )
-    except Exception as e:
-        logger.error(f"Error getting greeting from bot: {e}")
-        # Останавливаем статус "печатает" в случае ошибки
-        stop_typing.set()
-        try:
-            await typing_task
-        except asyncio.CancelledError:
-            logger.info("Typing task was cancelled during error handling")
-            
-        # В случае ошибки отправляем стандартное приветствие
-        await update.message.reply_text(
-            f"Hi {username} 👋\n\n"
-            "Добро пожаловать в мой мир, где реальность плавится, как сыр на горячей сковородке! "
-            "Приготовься к потоку сознания, где слова танцуют танго с абсурдом, а логика уходит в отпуск на Марс. "
-            "Рада видеть тебя в этом хаосе! 💬\n\n"
-            "Новый чат создан! Отправьте мне сообщение, чтобы начать диалог.",
-            parse_mode="Markdown"
-        )
     
     return CHATTING
 
@@ -351,6 +364,10 @@ async def keep_typing(context: ContextTypes.DEFAULT_TYPE, chat_id: int, stop_eve
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Обработка текстовых, аудио и фото сообщений с учетом контекста."""
     chat_id = update.effective_chat.id
+    
+    # Показываем typing сразу для лучшего UX
+    await context.bot.send_chat_action(chat_id=chat_id, action="typing")
+    
     chat_log_file = context.user_data.get('chat_log_file')
 
     if not chat_log_file or not os.path.exists(chat_log_file):
@@ -417,10 +434,27 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         message_type = "фото"
         photo_file = await update.message.photo[-1].get_file()
         image_url = photo_file.file_path
+        
+        # Показываем статус обработки
+        processing_msg = await update.message.reply_text("📸 Обрабатываю фото...")
+        
         # Скачиваем фото во временный файл
         with tempfile.NamedTemporaryFile(delete=False, suffix=".jpg") as tmp_img:
             await photo_file.download_to_drive(custom_path=tmp_img.name)
             image_file_path = tmp_img.name
+        
+        # Загружаем фото в Vercel Blob
+        filename = f"telegram_photo_{update.effective_user.id}_{int(time.time())}.jpg"
+        uploaded_url = await upload_photo_to_vercel_blob(image_file_path, filename)
+        
+        if uploaded_url:
+            # Сохраняем URL загруженного фото
+            image_url = uploaded_url
+            await processing_msg.edit_text("✅ Фото загружено")
+        else:
+            await processing_msg.edit_text("❌ Ошибка загрузки фото")
+            return CHATTING
+        
         if update.message.caption:
             user_input = update.message.caption
         else:
@@ -445,95 +479,14 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     logger.info(f"User message: {user_input}")
 
-    # Загружаем историю чата
-    with open(chat_log_file, "r", encoding="utf-8") as f:
-        chat_history = f.read()
-
-    # Парсинг истории чата для создания структуры сообщений для OpenRouter API
-    lines = chat_history.split('\n')
-    messages = []
-    
-    # Парсинг истории
-    user_message = ""
-    bot_message = ""
-    
-    # Флаги для отслеживания начала сообщений
-    in_user_message = False
-    in_bot_message = False
-    
-    # Отслеживаем количество строк, чтобы не дублировать последнее сообщение
-    last_user_message_index = -1
-    for i, line in enumerate(lines):
-        if line.startswith(f"User ({message_type}): {user_input}"):
-            # Это последнее сообщение пользователя, которое только что было добавлено в лог
-            # Отмечаем его, чтобы пропустить при обработке
-            last_user_message_index = i
-    
-    for i, line in enumerate(lines):
-        # Пропускаем последнее добавленное сообщение пользователя, так как мы добавим его отдельно
-        if i == last_user_message_index or i == last_user_message_index + 1:  # Пропускаем само сообщение и пустую строку после него
-            continue
-            
-        if line.startswith("User"):
-            # Если было предыдущее сообщение бота, добавляем его
-            if in_bot_message and bot_message:
-                messages.append({"role": "assistant", "content": bot_message})
-                bot_message = ""
-            # Если было предыдущее сообщение пользователя, добавляем его
-            elif in_user_message and user_message:
-                messages.append({"role": "user", "content": user_message})
-                user_message = ""
-                
-            # Начинаем собирать новое сообщение пользователя
-            in_user_message = True
-            in_bot_message = False
-            user_message = line.split(":", 1)[1].strip() if ":" in line else ""
-            
-        elif line.startswith("Avrora:"):
-            # Если было предыдущее сообщение пользователя, добавляем его
-            if in_user_message and user_message:
-                messages.append({"role": "user", "content": user_message})
-                user_message = ""
-            # Если было предыдущее сообщение бота, добавляем его
-            elif in_bot_message and bot_message:
-                messages.append({"role": "assistant", "content": bot_message})
-                bot_message = ""
-                
-            # Начинаем собирать новое сообщение бота
-            in_bot_message = True
-            in_user_message = False
-            bot_message = line.replace("Avrora:", "").strip()
-            
-        elif line.strip() == "":
-            # Пропускаем пустые строки
-            continue
-        elif in_bot_message:
-            # Продолжаем собирать сообщение бота
-            bot_message += "\n" + line
-        elif in_user_message:
-            # Продолжаем собирать сообщение пользователя
-            user_message += "\n" + line
-    
-    # Добавляем последние сообщения, если они есть
-    if in_user_message and user_message:
-        messages.append({"role": "user", "content": user_message})
-    if in_bot_message and bot_message:
-        messages.append({"role": "assistant", "content": bot_message})
-    
-    # Добавляем текущее сообщение пользователя
-    user_message_dict = {"role": "user", "content": user_input}
-    if image_url:
-        user_message_dict["image_url"] = image_url
-    if audio_url:
-        user_message_dict["audio_url"] = audio_url
-    messages.append(user_message_dict)
+    # API сам хранит историю чата, не нужно парсить локальные файлы
+    # Отправляем только текущее сообщение
 
     
     # Отправляем запрос в OpenRouter API
     try:
         logger.info(f"Sending request to OpenRouter API for user {update.effective_user.id}")
         stop_typing = asyncio.Event()
-        loading_message = await update.message.reply_text("Генерирую ответ...", parse_mode="Markdown")
         typing_task = asyncio.create_task(
             keep_typing(context, chat_id, stop_typing)
         )
@@ -546,6 +499,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 BOT_TOKEN,
                 user_input,
                 image_file_path,
+                image_url,
                 update,
                 context,
                 "запроса к API"
@@ -572,12 +526,12 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             
             # Заменяем слова google на canfly и gemma на avrora
             bot_reply = replace_words(bot_reply)
+            # Убираем двойные переносы строк
+            bot_reply = bot_reply.replace('\n\n', '\n')
             logger.info(f"Avrora reply: {bot_reply}")
         else:
             bot_reply = f"Ошибка Aurora API (status={response_status}): {response_data}"
             logger.error(f"Aurora API error: status={response_status}, response={response_data}")
-        # Логируем перед отправкой в Telegram
-        logger.info(f"Ответ, который будет отправлен в Telegram: {bot_reply}")
         # Логируем ответ бота
         with open(chat_log_file, "a", encoding="utf-8") as f:
             f.write(f"Avrora: {bot_reply}\n\n")
@@ -587,12 +541,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as e:
         log_error_with_user_info(e, update, "Ошибка при обработке запроса к Aurora API")
         
-        # Удаляем сообщение "Генерирую ответ..."
-        try:
-            await loading_message.delete()
-        except Exception as delete_error:
-            logger.error(f"Не удалось удалить сообщение 'Генерирую ответ...': {delete_error}")
-            
         # Разные сообщения об ошибке для админов и обычных пользователей
         if is_admin(update.effective_user.id):
             error_message = f"Извините, произошла ошибка при обращении к Aurora API: {e}"
@@ -611,146 +559,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     return CHATTING
 
-async def view_context(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Показывает контекст текущего чата."""
-    chat_id = update.effective_chat.id
-    chat_log_file = context.user_data.get('chat_log_file')
-
-    if not chat_log_file or not os.path.exists(chat_log_file):
-        await update.message.reply_text("Контекст пуст или чат не создан. Используйте команду /new для создания нового чата.", parse_mode="Markdown")
-        return CHATTING
-
-    with open(chat_log_file, "r", encoding="utf-8") as f:
-        context_text = f.read()
-
-    # Запрос к OpenRouter для краткого описания контекста
-    try:
-        # Создаем событие для остановки печатания
-        stop_typing = asyncio.Event()
-        
-        # Информируем пользователя, что запрос обрабатывается
-        loading_message = await update.message.reply_text("Анализирую контекст чата...", parse_mode="Markdown")
-        
-        # Запускаем задачу, которая будет поддерживать статус "печатает"
-        typing_task = asyncio.create_task(
-            keep_typing(context, chat_id, stop_typing)
-        )
-        
-        context_summary_request = f"Кратко опиши тему текущего диалога, основываясь на следующем контексте:\n\n{context_text}"
-        logger.info(f"Using Aurora API for context summary: {AURORA_BASE_URL}")
-        logger.info(f"Context summary request: {context_summary_request[:200]}...")
-        
-        # Используем функцию с автоматическими повторными попытками
-        try:
-            async with aiohttp.ClientSession() as session:
-                response_data, response_status = await make_api_request_with_retry(
-                    session, 
-                    AURORA_BASE_URL, 
-                    BOT_TOKEN, 
-                    context_summary_request,
-                    None,
-                    update,
-                    context,
-                    "запроса описания контекста"
-                )
-        except aiohttp.ClientError as e:
-            log_error_with_user_info(e, update, "Ошибка при запросе summary контекста")
-            stop_typing.set()
-            try:
-                await typing_task
-            except asyncio.CancelledError:
-                logger.info("Typing task was cancelled")
-                
-            # Удаляем сообщение "Анализирую контекст чата..."
-            try:
-                await loading_message.delete()
-            except Exception as delete_error:
-                logger.error(f"Не удалось удалить сообщение 'Анализирую контекст чата...': {delete_error}")
-                
-            # Для контекста также используем разные сообщения для админов и обычных пользователей
-            if is_admin(update.effective_user.id):
-                context_summary = f"Не удалось получить описание контекста: ошибка API ({e})"
-                # Проверяем, есть ли в ошибке упоминание text/plain или 504
-                if 'text/plain' in str(e) or '504' in str(e) or 'timeout' in str(e).lower():
-                    context_summary += "\n\nСервер не отвечает или перегружен. Пожалуйста, попробуйте позже."
-            else:
-                context_summary = "Не удалось получить описание контекста. Попробуйте позже."
-                
-            full_message = f"Краткое описание контекста чата:\n\n{context_summary}\n\nПолный контекст:\n\n{context_text}"
-            await split_and_send_message(update, full_message)
-            return CHATTING
-        
-        # Останавливаем статус "печатает"
-        stop_typing.set()
-        try:
-            await typing_task  # Дожидаемся завершения задачи
-        except asyncio.CancelledError:
-            logger.info("Typing task was cancelled")
-        
-        logger.info(f"Response status code for context summary: {response_status}")
-        
-        if response_status != 200:
-            log_error_with_user_info(f"Error response from OpenRouter API for context summary: {response_data}", update)
-            
-            # Разные сообщения об ошибке для админов и обычных пользователей
-            if is_admin(update.effective_user.id):
-                context_summary = f"Не удалось получить описание контекста из-за ошибки API: {response_data.get('error', {}).get('message', 'Неизвестная ошибка')}"
-            else:
-                context_summary = "Не удалось получить описание контекста из-за ошибки API."
-                
-            return CHATTING
-        
-        if response_status == 200:
-            # Aurora API возвращает текстовый ответ (уже распарсенный)
-            if isinstance(response_data, str):
-                context_summary = response_data
-            elif isinstance(response_data, dict) and 'choices' in response_data and len(response_data['choices']) > 0:
-                context_summary = response_data['choices'][0]['message']['content']
-            else:
-                context_summary = "Не удалось получить описание контекста."
-                logger.error(f"Unexpected response format from Aurora API: {response_data}")
-            
-            # Заменяем слова google на canfly и gemma на avrora
-            context_summary = replace_words(context_summary)
-        else:
-            context_summary = f"Ошибка Aurora API (status={response_status}): {response_data}"
-            logger.error(f"Aurora API error for context summary: status={response_status}, response={response_data}")
-    except Exception as e:
-        log_error_with_user_info(e, update, "Ошибка при обработке запроса summary контекста")
-        
-        # Удаляем сообщение "Анализирую контекст чата..."
-        try:
-            await loading_message.delete()
-        except Exception as delete_error:
-            logger.error(f"Не удалось удалить сообщение 'Анализирую контекст чата...': {delete_error}")
-            
-        # Разные сообщения об ошибке для админов и обычных пользователей
-        if is_admin(update.effective_user.id):
-            context_summary = f"Не удалось получить описание контекста: ошибка API ({e})"
-        else:
-            context_summary = "Не удалось получить описание контекста. Попробуйте позже."
-        
-        # Убедимся, что индикатор "печатает..." остановлен
-        if 'stop_typing' in locals() and not stop_typing.is_set():
-            stop_typing.set()
-            try:
-                await typing_task
-            except asyncio.CancelledError:
-                logger.info("Typing task was cancelled during exception handling")
-
-    # Формируем полное сообщение
-    full_message = f"Краткое описание контекста чата:\n\n{context_summary}\n\nПолный контекст:\n\n{context_text}"
-    
-    # Отправляем сообщение по частям
-    await split_and_send_message(update, full_message)
-    
-    # Удаляем сообщение "Анализирую контекст чата..."
-    try:
-        await loading_message.delete()
-    except Exception as delete_error:
-        logger.error(f"Не удалось удалить сообщение 'Анализирую контекст чата...': {delete_error}")
-
-    return CHATTING
 
 async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Отмена текущего действия."""
@@ -782,6 +590,7 @@ def replace_words(text: str) -> str:
     # Заменяем Gemma -> Avrora (учитываем любой регистр)
     ##text = re.sub(r'[Gg][Ee][Mm][Mm][Aa]', lambda m: 'Avrora' if m.group()[0].isupper() else 'avrora', text)
     return text
+
 
 # Функция для проверки, является ли пользователь администратором
 def is_admin(user_id):
@@ -822,7 +631,7 @@ async def notify_admins_about_error(error_message):
             logger.error(f"Не удалось отправить уведомление админу {admin_id}: {e}")
 
 # Функция для выполнения запроса к Aurora API с автоматическими повторными попытками
-async def make_api_request_with_retry(session, base_url, bot_token, content, image_file_path=None, update=None, context=None, context_name="запроса"):
+async def make_api_request_with_retry(session, base_url, bot_token, content, image_file_path=None, image_url=None, update=None, context=None, context_name="запроса"):
     """Выполняет запрос к Aurora API с автоматическими повторными попытками при ошибках."""
     retries = 0
     last_error = None
@@ -859,9 +668,15 @@ async def make_api_request_with_retry(session, base_url, bot_token, content, ima
             }
             
             # Добавляем вложения, если есть изображение
-            if image_file_path and os.path.exists(image_file_path):
-                # Для изображений нужно будет реализовать загрузку через multipart/form-data
-                # Пока что просто добавляем информацию о наличии изображения в текст
+            if image_url:
+                request_data["message"]["experimental_attachments"] = [{
+                    "url": image_url,
+                    "name": f"telegram_photo_{int(time.time())}.jpg",
+                    "contentType": "image/jpeg"
+                }]
+                logger.info(f"Added photo attachment: {image_url}")
+            elif image_file_path and os.path.exists(image_file_path):
+                # Fallback для локальных файлов (если не загружены в Blob)
                 request_data["message"]["content"] += f"\n[Изображение: {os.path.basename(image_file_path)}]"
             
             # Получаем telegram_id из контекста
@@ -937,14 +752,12 @@ def main():
         entry_points=[
             CommandHandler("start", start),
             CommandHandler("new", command_new),
-            CommandHandler("see", command_see),
             CommandHandler("link", command_link),
             MessageHandler((filters.TEXT | filters.AUDIO | filters.VOICE | filters.PHOTO) & ~filters.COMMAND, handle_message)
         ],
         states={
             CHATTING: [
                 CommandHandler("new", command_new),
-                CommandHandler("see", command_see),
                 CommandHandler("link", command_link),
                 MessageHandler((filters.TEXT | filters.AUDIO | filters.VOICE | filters.PHOTO) & ~filters.COMMAND, handle_message)
             ],

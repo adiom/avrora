@@ -51,6 +51,14 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Пропускаем запросы к API загрузки файлов с ботом (проверяем заголовок x-bot-token)
+  if (
+    pathname.startsWith('/api/files/upload') &&
+    request.headers.get('x-bot-token')
+  ) {
+    return response;
+  }
+
   const token = await getToken({
     req: request,
     secret: process.env.AUTH_SECRET,
