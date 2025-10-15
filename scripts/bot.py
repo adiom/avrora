@@ -561,7 +561,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         # ... остальной код ...
         
         if response_status == 200:
-            # Aurora API возвращает текстовый ответ
+            # Aurora API возвращает текстовый ответ (уже распарсенный)
             if isinstance(response_data, str):
                 bot_reply = response_data
             elif isinstance(response_data, dict) and 'choices' in response_data and len(response_data['choices']) > 0:
@@ -701,7 +701,7 @@ async def view_context(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return CHATTING
         
         if response_status == 200:
-            # Aurora API возвращает текстовый ответ
+            # Aurora API возвращает текстовый ответ (уже распарсенный)
             if isinstance(response_data, str):
                 context_summary = response_data
             elif isinstance(response_data, dict) and 'choices' in response_data and len(response_data['choices']) > 0:
@@ -757,6 +757,22 @@ async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     logger.info(f"User {update.effective_user.id} cancelled action")
     await update.message.reply_text("Действие отменено.", parse_mode="Markdown")
     return CHATTING
+
+async def parse_aurora_stream_response(response_text: str) -> str:
+    """Парсит потоковый ответ от Aurora API и извлекает текст."""
+    lines = response_text.strip().split('\n')
+    message_parts = []
+    
+    for line in lines:
+        if line.startswith('0:"') and line.endswith('"'):
+            # Извлекаем текст между кавычками
+            text_part = line[3:-1]  # убираем '0:"' в начале и '"' в конце
+            message_parts.append(text_part)
+        elif line.startswith('e:') or line.startswith('d:'):
+            # Конец сообщения
+            break
+    
+    return ''.join(message_parts)
 
 def replace_words(text: str) -> str:
     """Заменяет слова google на canfly и gemma на avrora (в любом регистре)."""
@@ -871,10 +887,15 @@ async def make_api_request_with_retry(session, base_url, bot_token, content, ima
                         response_data = await response.json()
                         return response_data, response_status
                     else:
-                        # Aurora API возвращает поток текста
+                        # Aurora API возвращает поток текста в формате SSE
                         response_text = await response.text()
                         logger.info(f"Получен текстовый ответ от Aurora: {response_text[:200]}...")
-                        return response_text, response_status
+                        
+                        # Парсим потоковый ответ
+                        parsed_text = await parse_aurora_stream_response(response_text)
+                        logger.info(f"Распарсенный ответ: {parsed_text}")
+                        
+                        return parsed_text, response_status
                 elif response_status == 401:
                     error_key = "unauthorized"
                     raise Exception(AURORA_ERRORS[error_key])

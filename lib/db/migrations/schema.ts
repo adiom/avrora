@@ -1,8 +1,26 @@
-import { pgTable, foreignKey, uuid, timestamp, text, boolean, varchar, json, unique, integer, uniqueIndex, primaryKey } from "drizzle-orm/pg-core"
+import { pgTable, foreignKey, uuid, timestamp, text, varchar, boolean, json, unique, integer, uniqueIndex, primaryKey } from "drizzle-orm/pg-core"
   import { sql } from "drizzle-orm"
 
 
 
+
+export const chat = pgTable("Chat", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	createdAt: timestamp({ mode: 'string' }).notNull(),
+	userId: uuid().notNull(),
+	title: text().notNull(),
+	visibility: varchar().default('private').notNull(),
+	hidden: boolean().default(false).notNull(),
+},
+(table) => {
+	return {
+		chatUserIdUserIdFk: foreignKey({
+			columns: [table.userId],
+			foreignColumns: [user.id],
+			name: "Chat_userId_User_id_fk"
+		}),
+	}
+});
 
 export const suggestion = pgTable("Suggestion", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -30,17 +48,6 @@ export const suggestion = pgTable("Suggestion", {
 	}
 });
 
-export const user = pgTable("User", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	email: varchar({ length: 64 }).notNull(),
-	password: varchar({ length: 64 }),
-	name: varchar({ length: 128 }),
-	mcpModules: json(),
-	billingPlan: varchar({ length: 32 }).default('free').notNull(),
-	billingStatus: varchar({ length: 32 }).default('active').notNull(),
-	telegramId: varchar({ length: 32 }),
-});
-
 export const message = pgTable("Message", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	chatId: uuid().notNull(),
@@ -58,21 +65,15 @@ export const message = pgTable("Message", {
 	}
 });
 
-export const chat = pgTable("Chat", {
+export const user = pgTable("User", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
-	createdAt: timestamp({ mode: 'string' }).notNull(),
-	userId: uuid().notNull(),
-	title: text().notNull(),
-	visibility: varchar().default('private').notNull(),
-},
-(table) => {
-	return {
-		chatUserIdUserIdFk: foreignKey({
-			columns: [table.userId],
-			foreignColumns: [user.id],
-			name: "Chat_userId_User_id_fk"
-		}),
-	}
+	email: varchar({ length: 64 }).notNull(),
+	password: varchar({ length: 64 }),
+	name: varchar({ length: 128 }),
+	mcpModules: json(),
+	billingPlan: varchar({ length: 32 }).default('free').notNull(),
+	billingStatus: varchar({ length: 32 }).default('active').notNull(),
+	telegramId: varchar({ length: 32 }),
 });
 
 export const messageV2 = pgTable("Message_v2", {
@@ -122,17 +123,6 @@ export const magicToken = pgTable("MagicToken", {
 	}
 });
 
-export const auroraSuggestion = pgTable("AuroraSuggestion", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	title: varchar({ length: 128 }).notNull(),
-	label: varchar({ length: 128 }).notNull(),
-	action: text().notNull(),
-	isActive: boolean().default(true).notNull(),
-	order: integer().default(0).notNull(),
-	createdAt: timestamp({ mode: 'string' }).defaultNow().notNull(),
-	updatedAt: timestamp({ mode: 'string' }).defaultNow().notNull(),
-});
-
 export const telegramLinkToken = pgTable("TelegramLinkToken", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	token: varchar({ length: 64 }).notNull(),
@@ -144,7 +134,6 @@ export const telegramLinkToken = pgTable("TelegramLinkToken", {
 },
 (table) => {
 	return {
-		uniqueActiveUserId: uniqueIndex("unique_active_user_id").using("btree", table.userId.asc().nullsLast()).where(sql`("usedAt" IS NULL)`),
 		telegramLinkTokenUserIdUserIdFk: foreignKey({
 			columns: [table.userId],
 			foreignColumns: [user.id],
@@ -152,6 +141,17 @@ export const telegramLinkToken = pgTable("TelegramLinkToken", {
 		}),
 		telegramLinkTokenTokenUnique: unique("TelegramLinkToken_token_unique").on(table.token),
 	}
+});
+
+export const auroraSuggestion = pgTable("AuroraSuggestion", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	title: varchar({ length: 128 }).notNull(),
+	label: varchar({ length: 128 }).notNull(),
+	action: text().notNull(),
+	isActive: boolean().default(true).notNull(),
+	order: integer().default(0).notNull(),
+	createdAt: timestamp({ mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp({ mode: 'string' }).defaultNow().notNull(),
 });
 
 export const room = pgTable("Room", {
@@ -176,10 +176,10 @@ export const room = pgTable("Room", {
 
 export const roomItem = pgTable("RoomItem", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
+	roomId: uuid().notNull(),
 	resourceType: varchar().notNull(),
 	resourceId: varchar({ length: 64 }).notNull(),
 	addedAt: timestamp({ mode: 'string' }).defaultNow().notNull(),
-	roomId: uuid().notNull(),
 },
 (table) => {
 	return {
@@ -209,7 +209,7 @@ export const vote = pgTable("Vote", {
 			foreignColumns: [message.id],
 			name: "Vote_messageId_Message_id_fk"
 		}),
-		votePkey: primaryKey({ columns: [table.messageId, table.chatId], name: "Vote_pkey"}),
+		votePkey: primaryKey({ columns: [table.chatId, table.messageId], name: "Vote_pkey"}),
 	}
 });
 
@@ -230,7 +230,7 @@ export const voteV2 = pgTable("Vote_v2", {
 			foreignColumns: [messageV2.id],
 			name: "Vote_v2_messageId_Message_v2_id_fk"
 		}),
-		voteV2ChatIdMessageIdPk: primaryKey({ columns: [table.messageId, table.chatId], name: "Vote_v2_chatId_messageId_pk"}),
+		voteV2ChatIdMessageIdPk: primaryKey({ columns: [table.chatId, table.messageId], name: "Vote_v2_chatId_messageId_pk"}),
 	}
 });
 
