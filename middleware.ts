@@ -31,6 +31,11 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Пропускаем запросы к коротким Magic Link
+  if (pathname.startsWith('/api/aurora')) {
+    return response;
+  }
+
   // Пропускаем запросы к Telegram API
   if (pathname.startsWith('/api/telegram')) {
     return response;

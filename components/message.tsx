@@ -80,8 +80,7 @@ function UrlAnalysisView({ data }: { data: string }) {
   const events = parseNdjson(data);
 
   const model = events.reduce(
-    (acc,
-    ev: UrlEvent) => {
+    (acc, ev: UrlEvent) => {
       if (ev.type === 'url_analysis_status') {
         acc.status = ev.content.status;
         acc.statusMessage = ev.content.message;
@@ -138,22 +137,29 @@ function UrlAnalysisView({ data }: { data: string }) {
             <div className="font-semibold">Краткая информация</div>
             {model.title && (
               <div>
-                <span className="text-xs text-muted-foreground">Заголовок:</span>{' '}
+                <span className="text-xs text-muted-foreground">
+                  Заголовок:
+                </span>{' '}
                 {model.title}
               </div>
             )}
             {model.description && (
-              <div className="text-sm text-muted-foreground">{model.description}</div>
+              <div className="text-sm text-muted-foreground">
+                {model.description}
+              </div>
             )}
             {model.wordCount != null && (
-              <div className="text-xs text-muted-foreground">Слов: {model.wordCount}</div>
+              <div className="text-xs text-muted-foreground">
+                Слов: {model.wordCount}
+              </div>
             )}
           </div>
         )}
 
         {model.status && (
           <div className="rounded-lg border p-3 flex items-center gap-2">
-            {(model.status === 'processing' || model.status === 'analyzing') && (
+            {(model.status === 'processing' ||
+              model.status === 'analyzing') && (
               <div className="animate-spin">
                 <LoaderIcon />
               </div>
@@ -167,7 +173,9 @@ function UrlAnalysisView({ data }: { data: string }) {
                     : 'Завершено'}
               </div>
               {model.statusMessage && (
-                <div className="text-xs text-muted-foreground">{model.statusMessage}</div>
+                <div className="text-xs text-muted-foreground">
+                  {model.statusMessage}
+                </div>
               )}
             </div>
           </div>
@@ -189,7 +197,9 @@ function UrlAnalysisView({ data }: { data: string }) {
             {typeof model.analysis === 'string' ? (
               <Markdown>{model.analysis}</Markdown>
             ) : (
-              <pre className="text-xs overflow-auto">{JSON.stringify(model.analysis, null, 2)}</pre>
+              <pre className="text-xs overflow-auto">
+                {JSON.stringify(model.analysis, null, 2)}
+              </pre>
             )}
             {model.timestamp && (
               <div className="text-xs text-muted-foreground">
@@ -374,10 +384,14 @@ const PurePreviewMessage = ({
                             <LoaderIcon />
                           </div>
                           <div>
-                            <div className="font-medium">Анализирую страницу…</div>
+                            <div className="font-medium">
+                              Анализирую страницу…
+                            </div>
                             <div className="text-xs text-muted-foreground break-all">
                               {args?.url}
-                              {args?.analysisType ? ` • ${args.analysisType}` : ''}
+                              {args?.analysisType
+                                ? ` • ${args.analysisType}`
+                                : ''}
                             </div>
                           </div>
                         </div>
@@ -416,7 +430,9 @@ const PurePreviewMessage = ({
                         typeof result === 'string' ? (
                           <UrlAnalysisView data={result} />
                         ) : (
-                          <pre className="text-xs overflow-auto">{JSON.stringify(result, null, 2)}</pre>
+                          <pre className="text-xs overflow-auto">
+                            {JSON.stringify(result, null, 2)}
+                          </pre>
                         )
                       ) : (
                         <pre>{JSON.stringify(result, null, 2)}</pre>

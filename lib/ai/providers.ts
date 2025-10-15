@@ -12,6 +12,23 @@ import {
   titleModel,
 } from './models.test';
 
+// Публичные типы
+export type LanguageModelKey =
+  | 'chat-model'
+  | 'chat-model-reasoning'
+  | 'title-model'
+  | 'artifact-model'
+  | 'small-model';
+
+// Конфигурация продакшн моделей - единственный источник истины
+const PROD_MODELS = {
+  'chat-model': 'openai/gpt-4.1-nano',
+  'chat-model-reasoning': 'openai/o4-mini-high',
+  'title-model': 'openai/gpt-5-nano',
+  'artifact-model': 'openai/gpt-5',
+  'small-model': 'google/gemini-2.5-flash-image-preview',
+} as const satisfies Record<LanguageModelKey, string>;
+
 const openrouter = createOpenAICompatible({
   name: 'openrouter',
   baseURL: 'https://openrouter.ai/api/v1',
@@ -33,24 +50,16 @@ export const myProvider = isTestEnvironment
     })
   : customProvider({
       languageModels: {
-        'chat-model': openrouter('openai/gpt-4.1-nano'),
+        'chat-model': openrouter(PROD_MODELS['chat-model']),
         'chat-model-reasoning': wrapLanguageModel({
-          model: openrouter('openai/o4-mini-high'),
+          model: openrouter(PROD_MODELS['chat-model-reasoning']),
           middleware: extractReasoningMiddleware({ tagName: 'think' }),
         }),
-        'title-model': openrouter('google/gemini-2.0-flash-lite-001'),
-        'artifact-model': openrouter('openai/gpt-5'),
-        'small-model': openrouter('google/gemini-2.5-flash-image-preview'),
+        'title-model': openrouter(PROD_MODELS['title-model']),
+        'artifact-model': openrouter(PROD_MODELS['artifact-model']),
+        'small-model': openrouter(PROD_MODELS['small-model']),
       },
     });
-
-// Публичная утилита для получения фактического идентификатора модели по ключу
-export type LanguageModelKey =
-  | 'chat-model'
-  | 'chat-model-reasoning'
-  | 'title-model'
-  | 'artifact-model'
-  | 'small-model';
 
 const testModelLabels: Readonly<
   Record<Exclude<LanguageModelKey, 'small-model'>, string>
@@ -61,18 +70,10 @@ const testModelLabels: Readonly<
   'artifact-model': 'test:artifact-model',
 };
 
-const prodModelLabels: Readonly<Record<LanguageModelKey, string>> = {
-  'chat-model': 'openai/gpt-4.1-nano',
-  'chat-model-reasoning': 'openai/o4-mini-high',
-  'title-model': 'google/gemini-2.0-flash-lite-001',
-  'artifact-model': 'openai/gpt-5',
-  'small-model': 'google/gemini-2.5-flash-image-preview',
-};
-
 export function getLanguageModelId(modelKey: string): string {
   if (isTestEnvironment) {
     // В тестовой среде возвращаем читаемые ярлыки для отладки
     return (testModelLabels as Record<string, string>)[modelKey] ?? modelKey;
   }
-  return (prodModelLabels as Record<string, string>)[modelKey] ?? modelKey;
+  return (PROD_MODELS as Record<string, string>)[modelKey] ?? modelKey;
 }

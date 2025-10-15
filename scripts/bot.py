@@ -5,8 +5,10 @@ import json
 import requests
 import asyncio
 import uuid
+import subprocess
 
 import aiohttp
+import speech_recognition as sr
 from telegram import Update, File
 from telegram.ext import (
     ApplicationBuilder,
@@ -274,24 +276,64 @@ async def command_new(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     return CHATTING
 
-async def transcribe_audio_openrouter(audio_file: File) -> str or None:
-    """Транскрибирует аудиофайл (заглушка - требует доработки!)."""
-    logger.info("Starting audio transcription (placeholder function)")
+async def transcribe_audio_google(audio_file: File) -> str or None:
+    """Транскрибирует аудио через Google Speech Recognition."""
+    logger.info("Starting audio transcription with Google Speech Recognition")
+    
     try:
-        # Здесь нужно будет реализовать реальную транскрипцию аудио через другой API
-        # На данный момент это ЗАГЛУШКА, которая возвращает сообщение об ошибке.
-        # OpenRouter напрямую не поддерживает транскрипцию аудио, нужно использовать другой сервис
-
-        transcribed_text = None # Заглушка - транскрипция не выполнена
-        if transcribed_text:
-            logger.info("Audio transcription successful (placeholder)")
-            return transcribed_text
-        else:
-            logger.warning("Audio transcription failed (placeholder - no actual transcription implemented)")
-            return None
-
+        recognizer = sr.Recognizer()
+        
+        # Скачиваем аудиофайл во временную папку
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".ogg") as ogg_file:
+            await audio_file.download_to_drive(custom_path=ogg_file.name)
+            
+            # Конвертируем OGG в WAV (Google Speech лучше работает с WAV)
+            wav_file = ogg_file.name.replace('.ogg', '.wav')
+            try:
+                subprocess.run([
+                    'ffmpeg', '-i', ogg_file.name, 
+                    '-ar', '16000',  # 16kHz sample rate
+                    '-ac', '1',      # mono
+                    wav_file
+                ], check=True, capture_output=True)
+            except subprocess.CalledProcessError as e:
+                logger.error(f"FFmpeg conversion error: {e}")
+                os.remove(ogg_file.name)
+                return None
+            
+            # Распознаем речь
+            try:
+                with sr.AudioFile(wav_file) as source:
+                    # Убираем шум
+                    recognizer.adjust_for_ambient_noise(source, duration=0.5)
+                    audio = recognizer.record(source)
+                    
+                    # Используем Google Speech Recognition
+                    text = recognizer.recognize_google(
+                        audio, 
+                        language='ru-RU',  # русский язык
+                        show_all=False
+                    )
+                    
+                logger.info(f"Audio transcription successful: {text[:50]}...")
+                return text
+                
+            except sr.UnknownValueError:
+                logger.warning("Google Speech Recognition could not understand audio")
+                return None
+            except sr.RequestError as e:
+                logger.error(f"Google Speech Recognition error: {e}")
+                return None
+            finally:
+                # Удаляем временные файлы
+                try:
+                    os.remove(ogg_file.name)
+                    os.remove(wav_file)
+                except OSError:
+                    pass
+                    
     except Exception as e:
-        logger.error(f"Error during audio transcription (placeholder): {e}")
+        logger.error(f"Error during audio transcription: {e}")
         return None
 
 async def split_and_send_message(update: Update, text: str, max_length: int = 4096):
@@ -342,17 +384,35 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         message_type = "аудио"
         audio_file = await update.message.audio.get_file()
         audio_url = audio_file.file_path
-        transcribed_text = await transcribe_audio_openrouter(audio_file) # Пытаемся транскрибировать аудио
+        
+        # Показываем статус обработки
+        processing_msg = await update.message.reply_text("🎵 Обрабатываю аудиофайл...")
+        
+        # Пытаемся транскрибировать аудио
+        transcribed_text = await transcribe_audio_google(audio_file)
         if transcribed_text:
             user_input = transcribed_text # Используем расшифрованный текст как ввод пользователя
             message_type = "аудио (текст)" # Указываем, что аудио было расшифровано в текст
+            await processing_msg.edit_text(f"📝 Распознано: {transcribed_text}")
         else:
             user_input = "[Вложение: аудио] " + audio_url
+            await processing_msg.edit_text("❌ Не удалось распознать аудио")
     elif update.message.voice:
         message_type = "голосовое"
         voice_file = await update.message.voice.get_file()
-        audio_url = voice_file.file_path
-        user_input = "[Вложение: голосовое сообщение] " + audio_url
+        
+        # Показываем статус обработки
+        processing_msg = await update.message.reply_text("🎤 Обрабатываю голосовое сообщение...")
+        
+        # Пытаемся транскрибировать голосовое сообщение
+        transcribed_text = await transcribe_audio_google(voice_file)
+        if transcribed_text:
+            user_input = transcribed_text
+            message_type = "голосовое (текст)"
+            await processing_msg.edit_text(f"📝 Распознано: {transcribed_text}")
+        else:
+            user_input = "[Голосовое сообщение - не удалось распознать]"
+            await processing_msg.edit_text("❌ Не удалось распознать речь")
     elif update.message.photo:
         message_type = "фото"
         photo_file = await update.message.photo[-1].get_file()

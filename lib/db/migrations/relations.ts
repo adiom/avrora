@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { user, suggestion, document, chat, message, messageV2, stream, telegramLinkToken, vote, voteV2 } from "./schema";
+import { user, suggestion, document, chat, message, messageV2, stream, telegramLinkToken, room, roomItem, vote, voteV2 } from "./schema";
 
 export const suggestionRelations = relations(suggestion, ({one}) => ({
 	user: one(user, {
@@ -16,6 +16,7 @@ export const userRelations = relations(user, ({many}) => ({
 	suggestions: many(suggestion),
 	chats: many(chat),
 	telegramLinkTokens: many(telegramLinkToken),
+	rooms: many(room),
 	documents: many(document),
 }));
 
@@ -66,6 +67,21 @@ export const telegramLinkTokenRelations = relations(telegramLinkToken, ({one}) =
 	user: one(user, {
 		fields: [telegramLinkToken.userId],
 		references: [user.id]
+	}),
+}));
+
+export const roomRelations = relations(room, ({one, many}) => ({
+	user: one(user, {
+		fields: [room.userId],
+		references: [user.id]
+	}),
+	roomItems: many(roomItem),
+}));
+
+export const roomItemRelations = relations(roomItem, ({one}) => ({
+	room: one(room, {
+		fields: [roomItem.roomId],
+		references: [room.id]
 	}),
 }));
 

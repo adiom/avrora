@@ -172,10 +172,32 @@ export const systemPrompt = ({
   selectedChatModel,
   requestHints,
   userName,
+  roomContext,
 }: {
   selectedChatModel: string;
   requestHints: RequestHints;
   userName?: string;
+  roomContext?: {
+    room: {
+      id: string;
+      name: string;
+      description?: string | null;
+      icon?: string | null;
+      color?: string | null;
+    };
+    chats: Array<{
+      id: string;
+      title: string;
+      createdAt: Date;
+      visibility: string;
+    }>;
+    documents: Array<{
+      id: string;
+      title: string;
+      createdAt: Date;
+      kind: string;
+    }>;
+  } | null;
 }) => {
   const sections: string[] = [regularPrompt];
 
@@ -199,6 +221,45 @@ export const systemPrompt = ({
     sections.push(
       `Имя пользователя не указано. Если пользователь хочет, чтобы ты обращалась к нему по имени, предложи ему перейти в профиль (/profile) и указать своё имя.`,
     );
+  }
+
+  // Добавляем контекст комнаты
+  if (roomContext) {
+    const roomInfo = `🏠 **СИСТЕМНАЯ РОЛЬ КОМНАТЫ:**
+${
+  roomContext.room.description
+    ? `Ты находишься в проектной комнате "${roomContext.room.name}"${roomContext.room.icon ? ` ${roomContext.room.icon}` : ''}. 
+
+${roomContext.room.description}
+
+Это твоя системная роль - действуй в соответствии с назначением этой комнаты и помогай пользователю в рамках данного проекта.`
+    : `Ты находишься в проектной комнате "${roomContext.room.name}"${roomContext.room.icon ? ` ${roomContext.room.icon}` : ''}. Помогай пользователю в рамках данного проекта.`
+}
+
+📝 **Другие чаты в этой комнате:**
+${
+  roomContext.chats.length > 0
+    ? roomContext.chats
+        .map(
+          (chat) =>
+            `- "${chat.title}" (${chat.visibility === 'private' ? 'приватный' : 'публичный'})`,
+        )
+        .join('\n')
+    : 'Пока нет других чатов'
+}
+
+📄 **Документы в этой комнате:**
+${
+  roomContext.documents.length > 0
+    ? roomContext.documents
+        .map((doc) => `- "${doc.title}" (${doc.kind})`)
+        .join('\n')
+    : 'Пока нет документов'
+}
+
+Используй эту информацию для более контекстных ответов и ссылайся на связанные материалы когда это уместно.`;
+
+    sections.push(roomInfo);
   }
 
   // Добавляем текущую дату

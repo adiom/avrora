@@ -18,6 +18,7 @@ import { toast } from './toast';
 import type { Session } from 'next-auth';
 import { useSearchParams } from 'next/navigation';
 import { useChatVisibility } from '@/hooks/use-chat-visibility';
+import type { RoomMeta } from '@/lib/types/project';
 
 export function Chat({
   id,
@@ -27,6 +28,8 @@ export function Chat({
   isReadonly,
   session,
   autoResume,
+  roomId,
+  roomMeta,
 }: {
   id: string;
   initialMessages: Array<UIMessage>;
@@ -35,8 +38,13 @@ export function Chat({
   isReadonly: boolean;
   session: Session;
   autoResume: boolean;
+  roomId?: string | null;
+  roomMeta?: RoomMeta | null;
 }) {
   const { mutate } = useSWRConfig();
+
+  const roomContext = roomMeta ?? undefined;
+  const resolvedRoomId = roomContext?.id ?? roomId ?? null;
 
   const { visibilityType } = useChatVisibility({
     chatId: id,
@@ -60,12 +68,20 @@ export function Chat({
     experimental_throttle: 100,
     sendExtraMessageFields: true,
     generateId: generateUUID,
-    experimental_prepareRequestBody: (body) => ({
-      id,
-      message: body.messages.at(-1),
-      selectedChatModel: initialChatModel,
-      selectedVisibilityType: visibilityType,
-    }),
+    experimental_prepareRequestBody: (body) => {
+      const payload: Record<string, unknown> = {
+        id,
+        message: body.messages.at(-1),
+        selectedChatModel: initialChatModel,
+        selectedVisibilityType: visibilityType,
+      };
+
+      if (resolvedRoomId) {
+        payload.roomId = resolvedRoomId;
+      }
+
+      return payload;
+    },
     onFinish: () => {
       mutate(unstable_serialize(getChatHistoryPaginationKey));
     },
@@ -120,6 +136,7 @@ export function Chat({
           selectedVisibilityType={initialVisibilityType}
           isReadonly={isReadonly}
           session={session}
+          room={roomContext}
         />
 
         <Messages

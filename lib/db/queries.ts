@@ -29,8 +29,18 @@ import {
   type Chat,
   type Document,
   stream,
+  room,
+  roomItem,
+  type Room,
+  type RoomItem,
 } from './schema';
 import type { McpModule, BillingInfo } from '../types/profile';
+import type {
+  RoomSummary,
+  RoomItemDetails,
+  RoomMeta,
+  RoomResourceType,
+} from '../types/project';
 import type { ArtifactKind } from '@/components/artifact';
 import { generateUUID } from '../utils';
 import { generateHashedPassword } from './utils';
@@ -122,19 +132,56 @@ export async function saveChat({
   userId,
   title,
   visibility,
+  roomId,
 }: {
   id: string;
   userId: string;
   title: string;
   visibility: VisibilityType;
+  roomId?: string | null;
 }) {
   try {
-    return await db.insert(chat).values({
-      id,
-      createdAt: new Date(),
-      userId,
-      title,
-      visibility,
+    await db.transaction(async (tx) => {
+      await tx.insert(chat).values({
+        id,
+        createdAt: new Date(),
+        userId,
+        title,
+        visibility,
+      });
+
+      if (!roomId) {
+        return;
+      }
+
+      const [folder] = await tx
+        .select({
+          id: room.id,
+        })
+        .from(room)
+        .where(and(eq(room.id, roomId), eq(room.userId, userId)))
+        .limit(1);
+
+      if (!folder) {
+        return;
+      }
+
+      const insertedItems = await tx
+        .insert(roomItem)
+        .values({
+          roomId: roomId,
+          resourceId: id,
+          resourceType: 'chat',
+        })
+        .onConflictDoNothing()
+        .returning({ id: roomItem.id });
+
+      if (insertedItems.length > 0) {
+        await tx
+          .update(room)
+          .set({ updatedAt: new Date() })
+          .where(eq(room.id, roomId));
+      }
     });
   } catch (error) {
     console.error('Failed to save chat in database');
@@ -711,6 +758,596 @@ export async function getAllVisibleChats({
     };
   } catch (error) {
     console.error('Failed to get all visible chats from database', error);
+    throw error;
+  }
+}
+
+export async function createRoom({
+  userId,
+  name,
+  description,
+  icon,
+  color,
+}: {
+  userId: string;
+  name: string;
+  description?: string;
+  icon?: string;
+  color?: string;
+}): Promise<Room> {
+  try {
+    const [createdRoom] = await db
+      .insert(room)
+      .values({
+        userId,
+        name,
+        description: description ?? null,
+        icon: icon ?? null,
+        color: color ?? null,
+      })
+      .returning();
+
+    return createdRoom;
+  } catch (error) {
+    console.error('Не удалось создать комнату в базе данных', error);
+    throw error;
+  }
+}
+
+export async function updateRoom({
+  roomId,
+  userId,
+  name,
+  description,
+  icon,
+  color,
+}: {
+  roomId: string;
+  userId: string;
+  name?: string;
+  description?: string | null;
+  icon?: string | null;
+  color?: string | null;
+}): Promise<Room | null> {
+  try {
+    const patch: Partial<Room> = {
+      updatedAt: new Date(),
+    };
+
+    if (typeof name === 'string') {
+      patch.name = name;
+    }
+
+    if (description !== undefined) {
+      patch.description = description;
+    }
+
+    if (icon !== undefined) {
+      patch.icon = icon;
+    }
+
+    if (color !== undefined) {
+      patch.color = color;
+    }
+
+    const [folder] = await db
+      .update(room)
+      .set(patch)
+      .where(and(eq(room.id, roomId), eq(room.userId, userId)))
+      .returning();
+
+    return folder ?? null;
+  } catch (error) {
+    console.error('Не удалось обновить проектную папку в базе данных', error);
+    throw error;
+  }
+}
+
+export async function deleteRoom({
+  roomId,
+  userId,
+}: {
+  roomId: string;
+  userId: string;
+}): Promise<boolean> {
+  try {
+    const [deletedFolder] = await db
+      .delete(room)
+      .where(and(eq(room.id, roomId), eq(room.userId, userId)))
+      .returning({ id: room.id });
+
+    return Boolean(deletedFolder);
+  } catch (error) {
+    console.error('Не удалось удалить проектную папку в базе данных', error);
+    throw error;
+  }
+}
+
+export async function listRooms({
+  userId,
+}: {
+  userId: string;
+}): Promise<Array<RoomSummary>> {
+  try {
+    const rows = await db
+      .select({
+        folder: room,
+        itemsCount: count(roomItem.id),
+      })
+      .from(room)
+      .leftJoin(roomItem, eq(roomItem.roomId, room.id))
+      .where(eq(room.userId, userId))
+      .groupBy(room.id);
+
+    return rows.map(({ folder, itemsCount }) => {
+      const numericCount = itemsCount === null ? 0 : Number(itemsCount);
+
+      return {
+        room: folder,
+        itemsCount: numericCount,
+      };
+    });
+  } catch (error) {
+    console.error(
+      'Не удалось получить список проектных папок из базы данных',
+      error,
+    );
+    throw error;
+  }
+}
+
+async function ensureResourceOwnership(
+  tx: typeof db,
+  params: {
+    resourceType: RoomResourceType;
+    resourceId: string;
+    userId: string;
+  },
+): Promise<boolean> {
+  const { resourceType, resourceId, userId } = params;
+
+  if (resourceType === 'chat') {
+    const [chatRow] = await tx
+      .select({ id: chat.id, ownerId: chat.userId })
+      .from(chat)
+      .where(eq(chat.id, resourceId))
+      .limit(1);
+
+    return Boolean(chatRow && chatRow.ownerId === userId);
+  }
+
+  if (resourceType === 'document') {
+    const [documentRow] = await tx
+      .select({ id: document.id, ownerId: document.userId })
+      .from(document)
+      .where(eq(document.id, resourceId))
+      .limit(1);
+
+    return Boolean(documentRow && documentRow.ownerId === userId);
+  }
+
+  // Для артефактов пока нет отдельного владельца.
+  return true;
+}
+
+export async function addItemToRoom({
+  roomId,
+  userId,
+  resourceId,
+  resourceType,
+}: {
+  roomId: string;
+  userId: string;
+  resourceId: string;
+  resourceType: RoomResourceType;
+}): Promise<RoomItem | null> {
+  try {
+    return await db.transaction(async (tx) => {
+      const [folder] = await tx
+        .select({ id: room.id })
+        .from(room)
+        .where(and(eq(room.id, roomId), eq(room.userId, userId)))
+        .limit(1);
+
+      if (!folder) {
+        return null;
+      }
+
+      const hasAccess = await ensureResourceOwnership(tx, {
+        resourceType,
+        resourceId,
+        userId,
+      });
+
+      if (!hasAccess) {
+        return null;
+      }
+
+      const [item] = await tx
+        .insert(roomItem)
+        .values({
+          roomId,
+          resourceId,
+          resourceType,
+        })
+        .onConflictDoNothing()
+        .returning();
+
+      let finalItem = item ?? null;
+
+      if (!finalItem) {
+        const [existingItem] = await tx
+          .select()
+          .from(roomItem)
+          .where(
+            and(
+              eq(roomItem.roomId, roomId),
+              eq(roomItem.resourceId, resourceId),
+              eq(roomItem.resourceType, resourceType),
+            ),
+          )
+          .limit(1);
+
+        finalItem = existingItem ?? null;
+      }
+
+      await tx
+        .update(room)
+        .set({ updatedAt: new Date() })
+        .where(eq(room.id, roomId));
+
+      return finalItem;
+    });
+  } catch (error) {
+    console.error('Не удалось добавить материал в проектную папку', error);
+    throw error;
+  }
+}
+
+export async function removeItemFromRoom({
+  itemId,
+  userId,
+}: {
+  itemId: string;
+  userId: string;
+}): Promise<boolean> {
+  try {
+    return await db.transaction(async (tx) => {
+      const [item] = await tx
+        .select()
+        .from(roomItem)
+        .where(eq(roomItem.id, itemId))
+        .limit(1);
+
+      if (!item) {
+        return false;
+      }
+
+      const [folder] = await tx
+        .select({ id: room.id })
+        .from(room)
+        .where(and(eq(room.id, item.roomId), eq(room.userId, userId)))
+        .limit(1);
+
+      if (!folder) {
+        return false;
+      }
+
+      await tx.delete(roomItem).where(eq(roomItem.id, itemId));
+
+      await tx
+        .update(room)
+        .set({ updatedAt: new Date() })
+        .where(eq(room.id, folder.id));
+
+      return true;
+    });
+  } catch (error) {
+    console.error('Не удалось удалить материал из проектной папки', error);
+    throw error;
+  }
+}
+
+export async function getRoomMeta({
+  roomId,
+  userId,
+}: {
+  roomId: string;
+  userId: string;
+}): Promise<RoomMeta | null> {
+  try {
+    const [folder] = await db
+      .select({
+        id: room.id,
+        name: room.name,
+        icon: room.icon,
+        color: room.color,
+      })
+      .from(room)
+      .where(and(eq(room.id, roomId), eq(room.userId, userId)))
+      .limit(1);
+
+    if (!folder) {
+      return null;
+    }
+
+    return {
+      id: folder.id,
+      name: folder.name,
+      icon: folder.icon ?? null,
+      color: folder.color ?? null,
+    } satisfies RoomMeta;
+  } catch (error) {
+    console.error('Не удалось получить метаданные проектной папки', error);
+    throw error;
+  }
+}
+
+export async function getRoomIdForChat({
+  chatId,
+  userId,
+}: {
+  chatId: string;
+  userId: string;
+}): Promise<string | null> {
+  try {
+    const [item] = await db
+      .select({ roomId: roomItem.roomId })
+      .from(roomItem)
+      .innerJoin(room, eq(roomItem.roomId, room.id))
+      .where(
+        and(
+          eq(roomItem.resourceType, 'chat'),
+          eq(roomItem.resourceId, chatId),
+          eq(room.userId, userId),
+        ),
+      )
+      .orderBy(desc(roomItem.addedAt))
+      .limit(1);
+
+    return item?.roomId ?? null;
+  } catch (error) {
+    console.error('Не удалось получить проектную папку для чата', error);
+    throw error;
+  }
+}
+
+export async function getRoomContext({
+  roomId,
+  userId,
+}: {
+  roomId: string;
+  userId: string;
+}): Promise<{
+  room: Room;
+  chats: Array<Pick<Chat, 'id' | 'title' | 'createdAt' | 'visibility'>>;
+  documents: Array<Pick<Document, 'id' | 'title' | 'createdAt' | 'kind'>>;
+} | null> {
+  try {
+    const [roomData] = await db
+      .select()
+      .from(room)
+      .where(and(eq(room.id, roomId), eq(room.userId, userId)))
+      .limit(1);
+
+    if (!roomData) {
+      return null;
+    }
+
+    const items = await db
+      .select()
+      .from(roomItem)
+      .where(eq(roomItem.roomId, roomId))
+      .orderBy(asc(roomItem.addedAt));
+
+    const chatIds = items
+      .filter((item) => item.resourceType === 'chat')
+      .map((item) => item.resourceId);
+
+    const documentIds = items
+      .filter((item) => item.resourceType === 'document')
+      .map((item) => item.resourceId);
+
+    const [chats, documents] = await Promise.all([
+      chatIds.length > 0
+        ? db
+            .select({
+              id: chat.id,
+              title: chat.title,
+              createdAt: chat.createdAt,
+              visibility: chat.visibility,
+            })
+            .from(chat)
+            .where(inArray(chat.id, chatIds))
+        : [],
+      documentIds.length > 0
+        ? db
+            .select({
+              id: document.id,
+              title: document.title,
+              createdAt: document.createdAt,
+              kind: document.kind,
+            })
+            .from(document)
+            .where(inArray(document.id, documentIds))
+        : [],
+    ]);
+
+    return {
+      room: roomData,
+      chats,
+      documents,
+    };
+  } catch (error) {
+    console.error('Не удалось получить контекст комнаты', error);
+    throw error;
+  }
+}
+
+export async function getRoomWithItems({
+  roomId,
+  userId,
+}: {
+  roomId: string;
+  userId: string;
+}): Promise<{
+  folder: Room;
+  items: Array<RoomItemDetails>;
+} | null> {
+  try {
+    const [folder] = await db
+      .select()
+      .from(room)
+      .where(and(eq(room.id, roomId), eq(room.userId, userId)))
+      .limit(1);
+
+    if (!folder) {
+      return null;
+    }
+
+    const items = await db
+      .select()
+      .from(roomItem)
+      .where(eq(roomItem.roomId, roomId))
+      .orderBy(asc(roomItem.addedAt));
+
+    if (items.length === 0) {
+      return { folder, items: [] };
+    }
+
+    const chatIds = items
+      .filter((item) => item.resourceType === 'chat')
+      .map((item) => item.resourceId);
+
+    const documentIds = items
+      .filter((item) => item.resourceType === 'document')
+      .map((item) => item.resourceId);
+
+    const chatsById = new Map<
+      string,
+      Pick<Chat, 'id' | 'title' | 'createdAt' | 'visibility'>
+    >();
+    const documentsById = new Map<
+      string,
+      Pick<Document, 'id' | 'title' | 'createdAt' | 'kind'>
+    >();
+
+    if (chatIds.length > 0) {
+      const chatRows = await db
+        .select({
+          id: chat.id,
+          title: chat.title,
+          createdAt: chat.createdAt,
+          visibility: chat.visibility,
+          ownerId: chat.userId,
+        })
+        .from(chat)
+        .where(inArray(chat.id, chatIds));
+
+      chatRows
+        .filter((row) => row.ownerId === userId)
+        .forEach((row) => {
+          chatsById.set(row.id, {
+            id: row.id,
+            title: row.title,
+            createdAt: row.createdAt,
+            visibility: row.visibility,
+          });
+        });
+    }
+
+    if (documentIds.length > 0) {
+      const documentRows = await db
+        .select({
+          id: document.id,
+          title: document.title,
+          createdAt: document.createdAt,
+          kind: document.kind,
+          ownerId: document.userId,
+        })
+        .from(document)
+        .where(inArray(document.id, documentIds));
+
+      documentRows
+        .filter((row) => row.ownerId === userId)
+        .forEach((row) => {
+          documentsById.set(row.id, {
+            id: row.id,
+            title: row.title,
+            createdAt: row.createdAt,
+            kind: row.kind,
+          });
+        });
+    }
+
+    const detailedItems: Array<RoomItemDetails> = items.map((item) => ({
+      ...item,
+      chat:
+        item.resourceType === 'chat'
+          ? chatsById.get(item.resourceId)
+          : undefined,
+      document:
+        item.resourceType === 'document'
+          ? documentsById.get(item.resourceId)
+          : undefined,
+    }));
+
+    return { folder, items: detailedItems };
+  } catch (error) {
+    console.error(
+      'Не удалось получить данные проектной папки из базы данных',
+      error,
+    );
+    throw error;
+  }
+}
+
+export async function getRecentChatsForUser({
+  userId,
+  limit = 20,
+}: {
+  userId: string;
+  limit?: number;
+}) {
+  try {
+    return await db
+      .select({
+        id: chat.id,
+        title: chat.title,
+        createdAt: chat.createdAt,
+        visibility: chat.visibility,
+      })
+      .from(chat)
+      .where(eq(chat.userId, userId))
+      .orderBy(desc(chat.createdAt))
+      .limit(limit);
+  } catch (error) {
+    console.error('Не удалось получить список чатов пользователя', error);
+    throw error;
+  }
+}
+
+export async function getRecentDocumentsForUser({
+  userId,
+  limit = 20,
+}: {
+  userId: string;
+  limit?: number;
+}) {
+  try {
+    return await db
+      .select({
+        id: document.id,
+        title: document.title,
+        createdAt: document.createdAt,
+        kind: document.kind,
+      })
+      .from(document)
+      .where(eq(document.userId, userId))
+      .orderBy(desc(document.createdAt))
+      .limit(limit);
+  } catch (error) {
+    console.error('Не удалось получить список документов пользователя', error);
     throw error;
   }
 }

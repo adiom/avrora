@@ -21,6 +21,7 @@ import {
   getUserByTelegramId,
   saveChat,
   saveMessages,
+  getRoomContext,
 } from '@/lib/db/queries';
 import { generateUUID, getTrailingMessageId } from '@/lib/utils';
 import { generateTitleFromUserMessage } from '../../actions';
@@ -152,7 +153,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { id, message, selectedChatModel, selectedVisibilityType } =
+    const { id, message, selectedChatModel, selectedVisibilityType, roomId } =
       requestBody;
     console.log('🤖 Processing request:', {
       id,
@@ -174,12 +175,14 @@ export async function POST(request: Request) {
     console.log('👤 User type:', userType);
 
     // Parallelize independent DB calls for lower latency
-    const [messageCount, chat, previousMessages, userData] = await Promise.all([
-      getMessageCountByUserId({ id: session.user.id, differenceInHours: 24 }),
-      getChatById({ id }),
-      getMessagesByChatId({ id }),
-      getUserById(session.user.id),
-    ]);
+    const [messageCount, chat, previousMessages, userData, roomContext] =
+      await Promise.all([
+        getMessageCountByUserId({ id: session.user.id, differenceInHours: 24 }),
+        getChatById({ id }),
+        getMessagesByChatId({ id }),
+        getUserById(session.user.id),
+        roomId ? getRoomContext({ roomId, userId: session.user.id }) : null,
+      ]);
     console.log('📊 Message count:', messageCount);
 
     if (messageCount > entitlementsByUserType[userType].maxMessagesPerDay) {
@@ -210,6 +213,7 @@ export async function POST(request: Request) {
         userId: session.user.id,
         title,
         visibility: selectedVisibilityType,
+        roomId,
       });
     } else {
       if (chat.userId !== session.user.id) {
@@ -368,6 +372,7 @@ export async function POST(request: Request) {
               selectedChatModel,
               requestHints,
               userName: userData?.name || undefined,
+              roomContext,
             }),
             messages,
             maxSteps: 5,

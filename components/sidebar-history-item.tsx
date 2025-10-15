@@ -25,6 +25,8 @@ import {
 } from './icons';
 import { memo } from 'react';
 import { useChatVisibility } from '@/hooks/use-chat-visibility';
+import { RoomMenu } from '@/components/room-menu';
+import { FolderIcon } from 'lucide-react';
 
 // ID специального пользователя guest для просмотра всех гостевых чатов
 const GUEST_USER_ID = '9dc801eb-ccea-40d3-97c6-199890dc94a9';
@@ -77,6 +79,22 @@ const PureChatItem = ({
         </DropdownMenuTrigger>
 
         <DropdownMenuContent side="bottom" align="end">
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger className="cursor-pointer">
+              <FolderIcon className="h-4 w-4" />
+              <span>Комнаты</span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuPortal>
+              <DropdownMenuSubContent className="w-64">
+                <RoomMenu
+                  resourceId={chat.id}
+                  resourceType="chat"
+                  onAssigned={() => setOpenMobile(false)}
+                />
+              </DropdownMenuSubContent>
+            </DropdownMenuPortal>
+          </DropdownMenuSub>
+
           <DropdownMenuSub>
             <DropdownMenuSubTrigger className="cursor-pointer">
               <ShareIcon />

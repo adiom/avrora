@@ -3,14 +3,26 @@ import { notFound, redirect } from 'next/navigation';
 
 import { auth } from '@/app/(auth)/auth';
 import { Chat } from '@/components/chat';
-import { getChatById, getMessagesByChatId } from '@/lib/db/queries';
+import {
+  getChatById,
+  getMessagesByChatId,
+  getRoomIdForChat,
+  getRoomMeta,
+} from '@/lib/db/queries';
 import { DataStreamHandler } from '@/components/data-stream-handler';
 import { DEFAULT_CHAT_MODEL } from '@/lib/ai/models';
 import type { DBMessage } from '@/lib/db/schema';
 import type { Attachment, UIMessage } from 'ai';
+import type { RoomMeta } from '@/lib/types/project';
 
-export default async function Page(props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export default async function Page(props: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [params, searchParams] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ]);
   const { id } = params;
   const chat = await getChatById({ id });
 
@@ -31,6 +43,40 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 
     if (session.user.id !== chat.userId) {
       return notFound();
+    }
+  }
+
+  const ownerId = session.user?.id;
+  const isOwner = ownerId === chat.userId;
+
+  const rawRoomId =
+    typeof searchParams?.roomId === 'string' ? searchParams.roomId : undefined;
+
+  let resolvedRoomId: string | undefined;
+
+  if (isOwner && rawRoomId) {
+    resolvedRoomId = rawRoomId;
+  } else if (isOwner && ownerId) {
+    const roomIdFromDb = await getRoomIdForChat({
+      chatId: id,
+      userId: ownerId,
+    });
+
+    if (roomIdFromDb) {
+      resolvedRoomId = roomIdFromDb;
+    }
+  }
+
+  let roomMeta: RoomMeta | undefined;
+
+  if (isOwner && resolvedRoomId && ownerId) {
+    const roomMetaData = await getRoomMeta({
+      roomId: resolvedRoomId,
+      userId: ownerId,
+    });
+
+    if (roomMetaData) {
+      roomMeta = roomMetaData;
     }
   }
 
@@ -62,9 +108,11 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
           initialMessages={convertToUIMessages(messagesFromDb)}
           initialChatModel={DEFAULT_CHAT_MODEL}
           initialVisibilityType={chat.visibility}
-          isReadonly={session?.user?.id !== chat.userId}
+          isReadonly={!isOwner}
           session={session}
           autoResume={true}
+          roomMeta={roomMeta}
+          roomId={resolvedRoomId}
         />
         <DataStreamHandler id={id} />
       </>
@@ -78,9 +126,11 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
         initialMessages={convertToUIMessages(messagesFromDb)}
         initialChatModel={chatModelFromCookie.value}
         initialVisibilityType={chat.visibility}
-        isReadonly={session?.user?.id !== chat.userId}
+        isReadonly={!isOwner}
         session={session}
         autoResume={true}
+        roomMeta={roomMeta}
+        roomId={resolvedRoomId}
       />
       <DataStreamHandler id={id} />
     </>

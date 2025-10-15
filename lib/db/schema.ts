@@ -10,8 +10,9 @@ import {
   foreignKey,
   boolean,
   uniqueIndex,
+  integer,
 } from 'drizzle-orm/pg-core';
-import { and, gt, isNull } from 'drizzle-orm';
+import { and, gt, isNull, sql } from 'drizzle-orm';
 
 export const user = pgTable('User', {
   id: uuid('id').primaryKey().notNull().defaultRandom(),
@@ -45,7 +46,7 @@ export const telegramLinkToken = pgTable(
     // Уникальный индекс: один userId может иметь только один активный токен
     uniqueActiveUserId: uniqueIndex('unique_active_user_id')
       .on(table.userId)
-      .where(and(isNull(table.usedAt), gt(table.expiresAt, new Date()))),
+      .where(and(isNull(table.usedAt), gt(table.expiresAt, sql`now()`)) as any),
   }),
 );
 
@@ -217,3 +218,55 @@ export const magicToken = pgTable('MagicToken', {
 });
 
 export type MagicToken = InferSelectModel<typeof magicToken>;
+
+export const room = pgTable('Room', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  userId: uuid('userId')
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 128 }).notNull(),
+  description: text('description'),
+  icon: varchar('icon', { length: 32 }),
+  color: varchar('color', { length: 16 }),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow(),
+});
+
+export type Room = InferSelectModel<typeof room>;
+
+export const roomItem = pgTable(
+  'RoomItem',
+  {
+    id: uuid('id').primaryKey().notNull().defaultRandom(),
+    roomId: uuid('roomId')
+      .notNull()
+      .references(() => room.id, { onDelete: 'cascade' }),
+    resourceType: varchar('resourceType', {
+      enum: ['chat', 'document', 'artifact'],
+    }).notNull(),
+    resourceId: varchar('resourceId', { length: 64 }).notNull(),
+    addedAt: timestamp('addedAt').notNull().defaultNow(),
+  },
+  (table) => ({
+    uniqueResource: uniqueIndex('room_item_resource_unique').on(
+      table.roomId,
+      table.resourceType,
+      table.resourceId,
+    ),
+  }),
+);
+
+export type RoomItem = InferSelectModel<typeof roomItem>;
+
+export const auroraSuggestion = pgTable('AuroraSuggestion', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  title: varchar('title', { length: 128 }).notNull(),
+  label: varchar('label', { length: 128 }).notNull(),
+  action: text('action').notNull(),
+  isActive: boolean('isActive').notNull().default(true),
+  order: integer('order').notNull().default(0),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow(),
+});
+
+export type AuroraSuggestion = InferSelectModel<typeof auroraSuggestion>;

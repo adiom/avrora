@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS "TelegramLinkToken" (
 	CONSTRAINT "TelegramLinkToken_token_unique" UNIQUE("token")
 );
 --> statement-breakpoint
-ALTER TABLE "User" ADD COLUMN "telegramId" varchar(32);--> statement-breakpoint
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "telegramId" varchar(32);--> statement-breakpoint
 DO $$ BEGIN
  ALTER TABLE "TelegramLinkToken" ADD CONSTRAINT "TelegramLinkToken_userId_User_id_fk" FOREIGN KEY ("userId") REFERENCES "public"."User"("id") ON DELETE no action ON UPDATE no action;
 EXCEPTION
