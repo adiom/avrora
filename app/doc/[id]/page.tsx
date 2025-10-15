@@ -46,7 +46,7 @@ export async function generateMetadata(
     ],
     authors: [{ name: 'Canfly AI' }],
     creator: 'Canfly AI',
-    publisher: 'avrora.click',
+    publisher: 'canfly.org',
     openGraph: {
       title: fullTitle,
       description: `${description} - Создано с помощью Canfly Avrora`,
@@ -55,10 +55,10 @@ export async function generateMetadata(
       modifiedTime: document.createdAt.toISOString(),
       authors: ['Canfly AI'],
       siteName: 'Canfly Avrora',
-      url: `https://avrora.click/doc/${id}`,
+      url: `https://canfly.org/doc/${id}`,
       images: [
         {
-          url: 'https://avrora.click/og-image.png',
+          url: 'https://canfly.org/og-image.png',
           width: 1200,
           height: 630,
           alt: 'Canfly Avrora - Умный помощник для работы с документами',
@@ -71,7 +71,7 @@ export async function generateMetadata(
       title: fullTitle,
       description: `${description} - Создано с помощью Canfly Avrora`,
       creator: '@canfly_ai',
-      images: ['https://avrora.click/og-image.png'],
+      images: ['https://canfly.org/og-image.png'],
     },
     robots: {
       index: true,
@@ -85,7 +85,7 @@ export async function generateMetadata(
       },
     },
     alternates: {
-      canonical: `https://avrora.click/doc/${id}`,
+      canonical: `https://canfly.org/doc/${id}`,
     },
   };
 }

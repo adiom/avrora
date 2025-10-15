@@ -56,7 +56,7 @@ export async function middleware(request: NextRequest) {
     const redirectUrl = encodeURIComponent(pathname);
     const baseUrl = isDevelopmentEnvironment
       ? `http://${request.nextUrl.host}` // Используем http для локального окружения
-      : 'https://avrora.click';
+      : 'https://canfly.org';
 
     return NextResponse.redirect(
       new URL(`/login?callbackUrl=${redirectUrl}`, baseUrl),
