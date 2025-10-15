@@ -34,8 +34,8 @@ export async function POST(request: NextRequest) {
       deletedCount: deleteResult.length,
     });
 
-    // Генерация нового токена
-    const token = randomBytes(32).toString('hex');
+    // Генерация нового токена (8 цифр)
+    const token = Math.floor(10000000 + Math.random() * 90000000).toString();
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 минут
 
     // Сохранение токена в БД
@@ -48,7 +48,11 @@ export async function POST(request: NextRequest) {
       tokenPreview: token.slice(0, 6) + '...',
     });
 
-    const magicLink = `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/magic/verify-magic?token=${token}`;
+    const baseUrl =
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      process.env.NEXTAUTH_URL ||
+      'http://localhost:3000';
+    const magicLink = `${baseUrl}/api/hi?token=${token}`;
 
     // В dev-режиме возвращаем ссылку в ответе
     if (process.env.NODE_ENV === 'development') {

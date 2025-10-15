@@ -26,6 +26,11 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Пропускаем запросы к коротким Magic Link
+  if (pathname.startsWith('/api/hi')) {
+    return response;
+  }
+
   // Пропускаем запросы к Telegram API
   if (pathname.startsWith('/api/telegram')) {
     return response;
@@ -54,9 +59,12 @@ export async function middleware(request: NextRequest) {
   // только если они еще не на странице входа
   if (!token && !isAuthPage) {
     const redirectUrl = encodeURIComponent(pathname);
-    const baseUrl = isDevelopmentEnvironment
-      ? `http://${request.nextUrl.host}` // Используем http для локального окружения
-      : 'https://canfly.org';
+    const baseUrl =
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (isDevelopmentEnvironment
+        ? `http://${request.nextUrl.host}`
+        : `https://${request.nextUrl.host}`);
 
     return NextResponse.redirect(
       new URL(`/login?callbackUrl=${redirectUrl}`, baseUrl),
