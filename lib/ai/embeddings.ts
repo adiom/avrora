@@ -1,0 +1,73 @@
+/**
+ * Сервис для генерации embeddings через LM Studio
+ * Используется для векторного поиска в памяти Avrora
+ */
+
+export interface EmbeddingResult {
+  embedding: number[];
+  model: string;
+  dimensions: number;
+}
+
+/**
+ * Генерация embedding вектора для текста
+ * @param text - текст для векторизации
+ * @returns объект с embedding вектором, моделью и размерностью
+ */
+export async function generateEmbedding(
+  text: string,
+): Promise<EmbeddingResult> {
+  const apiUrl =
+    process.env.EMBEDDING_API_URL || 'http://192.168.199.11:1234/v1';
+  const model = process.env.EMBEDDING_MODEL || 'nomic-ai/nomic-embed-text-v1.5';
+  const dimensions = Number.parseInt(
+    process.env.EMBEDDING_DIMENSIONS || '768',
+    10,
+  );
+
+  try {
+    const response = await fetch(`${apiUrl}/embeddings`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        input: text,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(
+        `Embedding API error: ${response.statusText} - ${errorText}`,
+      );
+    }
+
+    const data = await response.json();
+
+    if (!data.data || !data.data[0] || !data.data[0].embedding) {
+      throw new Error('Invalid response from embedding API');
+    }
+
+    return {
+      embedding: data.data[0].embedding,
+      model,
+      dimensions,
+    };
+  } catch (error) {
+    console.error('❌ Error generating embedding:', error);
+    throw error;
+  }
+}
+
+/**
+ * Генерация embeddings для нескольких текстов одновременно
+ * @param texts - массив текстов
+ * @returns массив embedding результатов
+ */
+export async function generateEmbeddings(
+  texts: string[],
+): Promise<EmbeddingResult[]> {
+  return Promise.all(texts.map((text) => generateEmbedding(text)));
+}

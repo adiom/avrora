@@ -31,6 +31,7 @@ import { getWeather } from '@/lib/ai/tools/get-weather';
 import { parseUrl } from '@/lib/ai/tools/parse-url';
 import { isProductionEnvironment } from '@/lib/constants';
 import { mcpDeepresearch } from '@/lib/ai/tools/mcp-deepresearch';
+import { addToMemory, searchMemory } from '@/lib/ai/tools/avrora-memory';
 import { getLanguageModelId, myProvider } from '@/lib/ai/providers';
 import { buildArtifactBrief } from '@/lib/ai/brief';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
@@ -419,6 +420,8 @@ export async function POST(request: Request) {
               getWeather,
               parseUrl: parseUrl(),
               mcpDeepresearch,
+              addToMemory: addToMemory({ userId: session.user.id }),
+              searchMemory: searchMemory(),
               createDocument: createDocument({
                 session,
                 dataStream,

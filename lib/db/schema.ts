@@ -11,6 +11,7 @@ import {
   boolean,
   uniqueIndex,
   integer,
+  vector,
 } from 'drizzle-orm/pg-core';
 import { isNull } from 'drizzle-orm';
 
@@ -72,6 +73,7 @@ export const chat = pgTable('Chat', {
     .notNull()
     .default('private'),
   hidden: boolean('hidden').notNull().default(false),
+  isAuroraReflection: boolean('isAuroraReflection').notNull().default(false),
 });
 
 export type Chat = InferSelectModel<typeof chat>;
@@ -349,3 +351,21 @@ export const redisConfig = pgTable('RedisConfig', {
 });
 
 export type RedisConfig = InferSelectModel<typeof redisConfig>;
+
+// Память Avrora - цифровая память AGI
+export const avroraMemory = pgTable('AuroraMemory', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  category: varchar('category', {
+    enum: ['insight', 'pattern', 'knowledge', 'decision', 'reflection'],
+  }).notNull(),
+  content: text('content').notNull(),
+  importance: integer('importance').notNull(), // 1-10
+  tags: json('tags').$type<string[]>().notNull().default([]),
+  context: json('context').$type<Record<string, any>>(),
+  embedding: vector('embedding', { dimensions: 768 }), // nomic-embed-text-v1.5
+  embeddingModel: varchar('embeddingModel', { length: 64 }),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  userId: uuid('userId').references(() => user.id), // null для собственной памяти Avrora
+});
+
+export type AvroraMemory = InferSelectModel<typeof avroraMemory>;

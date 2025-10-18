@@ -37,6 +37,8 @@ import {
   inboxMessage,
   type InboxContact,
   type InboxMessage,
+  avroraMemory,
+  type AvroraMemory,
 } from './schema';
 import type { McpModule, BillingInfo } from '../types/profile';
 import type {
@@ -75,7 +77,9 @@ const GUEST_USER_ID = '9dc801eb-ccea-40d3-97c6-199890dc94a9';
 // Вспомогательная функция для проверки подключения к БД
 function ensureDbConnected() {
   if (!db) {
-    throw new Error('Database not connected. Please configure the system first.');
+    throw new Error(
+      'Database not connected. Please configure the system first.',
+    );
   }
 }
 
@@ -1900,4 +1904,276 @@ export async function getTotalUnreadCount(): Promise<number> {
     console.error('Failed to get total unread count', error);
     return 0;
   }
+}
+
+// ============================================
+// Avrora Memory - Цифровая память AGI
+// ============================================
+
+export type MemoryCategory =
+  | 'insight'
+  | 'pattern'
+  | 'knowledge'
+  | 'decision'
+  | 'reflection';
+
+export interface SaveMemoryInput {
+  category: MemoryCategory;
+  content: string;
+  importance: number;
+  tags?: string[];
+  context?: Record<string, any>;
+  embedding: number[];
+  embeddingModel: string;
+  userId?: string; // null для собственной памяти Avrora
+}
+
+/**
+ * Сохранить воспоминание в память Avrora
+ */
+export async function saveMemory(
+  input: SaveMemoryInput,
+): Promise<AvroraMemory> {
+  const db = drizzle(client);
+
+  const [memory] = await db
+    .insert(avroraMemory)
+    .values({
+      category: input.category,
+      content: input.content,
+      importance: input.importance,
+      tags: input.tags || [],
+      context: input.context,
+      embedding: JSON.stringify(input.embedding), // pgvector принимает строку
+      embeddingModel: input.embeddingModel,
+      userId: input.userId || null,
+    })
+    .returning();
+
+  return memory;
+}
+
+export interface SearchMemoryResult extends AvroraMemory {
+  similarity: number;
+}
+
+/**
+ * Векторный поиск по памяти Avrora
+ */
+export async function searchMemoryByVector(
+  queryEmbedding: number[],
+  options: {
+    limit?: number;
+    category?: MemoryCategory;
+    userId?: string | null;
+    minSimilarity?: number;
+  } = {},
+): Promise<SearchMemoryResult[]> {
+  const { limit = 5, category, userId, minSimilarity = 0.7 } = options;
+
+  const db = drizzle(client);
+
+  // Формируем условия фильтрации
+  const conditions: SQL[] = [];
+
+  if (category) {
+    conditions.push(eq(avroraMemory.category, category));
+  }
+
+  if (userId !== undefined) {
+    if (userId === null) {
+      conditions.push(eq(avroraMemory.userId, null));
+    } else {
+      conditions.push(eq(avroraMemory.userId, userId));
+    }
+  }
+
+  // Векторный поиск через SQL
+  const embeddingStr = JSON.stringify(queryEmbedding);
+
+  const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+  const results = await db.execute<SearchMemoryResult>`
+    SELECT 
+      *,
+      1 - (embedding <=> ${embeddingStr}::vector) as similarity
+    FROM "AuroraMemory"
+    ${whereClause ? `WHERE ${whereClause}` : ''}
+    AND 1 - (embedding <=> ${embeddingStr}::vector) >= ${minSimilarity}
+    ORDER BY embedding <=> ${embeddingStr}::vector
+    LIMIT ${limit}
+  `;
+
+  return results.rows;
+}
+
+/**
+ * Получить воспоминания по категории
+ */
+export async function getMemoriesByCategory(
+  category: MemoryCategory,
+  options: {
+    limit?: number;
+    offset?: number;
+    userId?: string | null;
+  } = {},
+): Promise<AvroraMemory[]> {
+  const { limit = 20, offset = 0, userId } = options;
+  const db = drizzle(client);
+
+  const conditions: SQL[] = [eq(avroraMemory.category, category)];
+
+  if (userId !== undefined) {
+    if (userId === null) {
+      conditions.push(eq(avroraMemory.userId, null));
+    } else {
+      conditions.push(eq(avroraMemory.userId, userId));
+    }
+  }
+
+  return db
+    .select()
+    .from(avroraMemory)
+    .where(and(...conditions))
+    .orderBy(desc(avroraMemory.createdAt))
+    .limit(limit)
+    .offset(offset);
+}
+
+/**
+ * Получить все воспоминания с пагинацией
+ */
+export async function getAllMemories(
+  options: {
+    limit?: number;
+    offset?: number;
+    userId?: string | null;
+    orderBy?: 'date' | 'importance';
+  } = {},
+): Promise<AvroraMemory[]> {
+  const { limit = 20, offset = 0, userId, orderBy = 'date' } = options;
+  const db = drizzle(client);
+
+  let query = db.select().from(avroraMemory);
+
+  if (userId !== undefined) {
+    if (userId === null) {
+      query = query.where(eq(avroraMemory.userId, null)) as any;
+    } else {
+      query = query.where(eq(avroraMemory.userId, userId)) as any;
+    }
+  }
+
+  if (orderBy === 'importance') {
+    query = query.orderBy(desc(avroraMemory.importance)) as any;
+  } else {
+    query = query.orderBy(desc(avroraMemory.createdAt)) as any;
+  }
+
+  return query.limit(limit).offset(offset);
+}
+
+export interface MemoryStats {
+  total: number;
+  byCategory: Record<MemoryCategory, number>;
+  avgImportance: number;
+  totalTags: number;
+  uniqueTags: string[];
+}
+
+/**
+ * Получить статистику по памяти
+ */
+export async function getMemoryStats(
+  userId?: string | null,
+): Promise<MemoryStats> {
+  const db = drizzle(client);
+
+  const whereClause =
+    userId !== undefined
+      ? userId === null
+        ? eq(avroraMemory.userId, null)
+        : eq(avroraMemory.userId, userId)
+      : undefined;
+
+  // Общее количество
+  const [totalResult] = await db
+    .select({ count: count() })
+    .from(avroraMemory)
+    .where(whereClause);
+
+  // По категориям
+  const categoryResults = await db
+    .select({
+      category: avroraMemory.category,
+      count: count(),
+    })
+    .from(avroraMemory)
+    .where(whereClause)
+    .groupBy(avroraMemory.category);
+
+  // Средняя важность
+  const [avgResult] = await db.execute<{ avg: number }>`
+    SELECT AVG(importance) as avg
+    FROM "AuroraMemory"
+    ${whereClause ? `WHERE ${whereClause}` : ''}
+  `;
+
+  // Все воспоминания для подсчёта тегов
+  const memories = await db
+    .select({ tags: avroraMemory.tags })
+    .from(avroraMemory)
+    .where(whereClause);
+
+  const allTags = memories.flatMap((m) => m.tags || []);
+  const uniqueTags = [...new Set(allTags)];
+
+  const byCategory: Record<MemoryCategory, number> = {
+    insight: 0,
+    pattern: 0,
+    knowledge: 0,
+    decision: 0,
+    reflection: 0,
+  };
+
+  for (const cat of categoryResults) {
+    byCategory[cat.category as MemoryCategory] = cat.count;
+  }
+
+  return {
+    total: totalResult.count,
+    byCategory,
+    avgImportance: avgResult?.avg || 0,
+    totalTags: allTags.length,
+    uniqueTags,
+  };
+}
+
+/**
+ * Получить чаты саморефлексии Avrora
+ */
+export async function getReflectionChats(
+  options: {
+    limit?: number;
+    offset?: number;
+  } = {},
+): Promise<Chat[]> {
+  const { limit = 20, offset = 0 } = options;
+  const db = drizzle(client);
+
+  return db
+    .select()
+    .from(chat)
+    .where(eq(chat.isAuroraReflection, true))
+    .orderBy(desc(chat.createdAt))
+    .limit(limit)
+    .offset(offset);
+}
+
+/**
+ * Удалить воспоминание
+ */
+export async function deleteMemory(memoryId: string): Promise<void> {
+  const db = drizzle(client);
+  await db.delete(avroraMemory).where(eq(avroraMemory.id, memoryId));
 }

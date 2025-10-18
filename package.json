@@ -32,7 +32,8 @@
     "webhook:setup": "tsx scripts/setup-telegram-webhook.ts",
     "webhook:info": "tsx scripts/setup-telegram-webhook.ts info",
     "webhook:delete": "tsx scripts/setup-telegram-webhook.ts delete",
-    "audio:service": "cd scripts && python3 audio-service.py"
+    "audio:service": "cd scripts && python3 audio-service.py",
+    "avrora:reflect": "tsx scripts/avrora-reflection.ts"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^0.2.14",
