@@ -12,7 +12,9 @@ import {
 import { DataStreamHandler } from '@/components/data-stream-handler';
 import { DEFAULT_CHAT_MODEL } from '@/lib/ai/models';
 import type { DBMessage } from '@/lib/db/schema';
-import type { Attachment, UIMessage } from 'ai';
+import type { Attachment } from 'ai';
+import type { UIMessage } from '@/lib/types/messages';
+import { convertV4MessageToV5 } from '@/lib/convert-messages';
 import type { RoomMeta } from '@/lib/types/project';
 
 export default async function Page(props: {
@@ -85,17 +87,19 @@ export default async function Page(props: {
   });
 
   function convertToUIMessages(messages: Array<DBMessage>): Array<UIMessage> {
-    /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
-    return messages.map((message) => ({
-      id: message.id,
-      parts: message.parts as UIMessage['parts'],
-      role: message.role as UIMessage['role'],
-      // Note: content will soon be deprecated in @ai-sdk/react
-      content: '',
-      createdAt: message.createdAt,
-      experimental_attachments:
-        (message.attachments as Array<Attachment>) ?? [],
-    }));
+    return messages.map((message) => {
+      // Создаем v4 сообщение для конвертации
+      const v4Message = {
+        id: message.id,
+        role: message.role,
+        parts: message.parts,
+        createdAt: message.createdAt,
+        experimental_attachments: message.attachments,
+      };
+      
+      // Конвертируем в v5
+      return convertV4MessageToV5(v4Message);
+    });
   }
 
   const cookieStore = await cookies();

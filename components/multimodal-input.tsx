@@ -1,6 +1,7 @@
 'use client';
 
-import type { Attachment, UIMessage } from 'ai';
+// Attachment type removed in v5
+import type { UIMessage } from '@/lib/types/messages';
 import cx from 'classnames';
 import type React from 'react';
 import {
@@ -44,16 +45,15 @@ function PureMultimodalInput({
   selectedVisibilityType,
 }: {
   chatId: string;
-  input: UseChatHelpers['input'];
-  setInput: UseChatHelpers['setInput'];
-  status: UseChatHelpers['status'];
+  input: string;
+  setInput: (input: string) => void;
+  status: UseChatHelpers<UIMessage>['status'];
   stop: () => void;
-  attachments: Array<Attachment>;
-  setAttachments: Dispatch<SetStateAction<Array<Attachment>>>;
+  attachments: Array<{ url: string; name: string; contentType: string }>;
+  setAttachments: Dispatch<SetStateAction<Array<{ url: string; name: string; contentType: string }>>>;
   messages: Array<UIMessage>;
-  setMessages: UseChatHelpers['setMessages'];
-  append: UseChatHelpers['append'];
-  handleSubmit: UseChatHelpers['handleSubmit'];
+  setMessages: UseChatHelpers<UIMessage>['setMessages'];
+  sendMessage: UseChatHelpers<UIMessage>['sendMessage'];
   className?: string;
   selectedVisibilityType: VisibilityType;
 }) {
@@ -112,10 +112,20 @@ function PureMultimodalInput({
   const submitForm = useCallback(() => {
     window.history.replaceState({}, '', `/chat/${chatId}`);
 
-    /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
-    handleSubmit(undefined, {
-      experimental_attachments: attachments,
-    });
+    // В v5 attachments передаются через parts array в message
+    const messageWithAttachments = {
+      role: 'user' as const,
+      parts: [
+        { type: 'text' as const, text: input },
+        ...attachments.map((attachment) => ({
+          type: 'file' as const,
+          url: attachment.url,
+          mediaType: attachment.contentType,
+        })),
+      ],
+    };
+
+    sendMessage(messageWithAttachments);
 
     setAttachments([]);
     setLocalStorageInput('');
@@ -126,7 +136,8 @@ function PureMultimodalInput({
     }
   }, [
     attachments,
-    handleSubmit,
+    sendMessage,
+    input,
     setAttachments,
     setLocalStorageInput,
     width,

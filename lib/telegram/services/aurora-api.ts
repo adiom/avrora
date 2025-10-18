@@ -3,6 +3,7 @@
 
 import { generateUUID } from '@/lib/utils';
 import { parseAuroraStreamResponse } from '../utils/format';
+import { convertV5MessageToV4 } from '@/lib/convert-messages';
 
 const MAX_RETRIES = 3;
 const RETRY_DELAY = 2000; // 2 секунды
@@ -13,14 +14,10 @@ interface AuroraRequestData {
     id: string;
     createdAt: string;
     role: 'user';
-    content: string;
-    parts: Array<{ type: 'text'; text: string }>;
-    /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
-    experimental_attachments?: Array<{
-      url: string;
-      name: string;
-      contentType: string;
-    }>;
+    parts: Array<
+      | { type: 'text'; text: string }
+      | { type: 'file'; url: string; mediaType: string }
+    >;
   };
   selectedChatModel: string;
   selectedVisibilityType: 'private';
@@ -50,31 +47,38 @@ export async function sendToAuroraAPI(
       const url = `${baseUrl}/api/chat`;
       const now = new Date();
 
+      // Создаем v5 сообщение
+      const v5Message = {
+        id: generateUUID(),
+        role: 'user' as const,
+        parts: [{ type: 'text' as const, text: content }],
+        createdAt: now,
+      };
+
+      // Добавляем вложение с изображением в parts array
+      if (imageUrl) {
+        v5Message.parts.push({
+          type: 'file' as const,
+          url: imageUrl,
+          mediaType: 'image/jpeg',
+        });
+        console.log('Added photo attachment:', imageUrl);
+      }
+
+      // Конвертируем в v4 для отправки в API
+      const v4Message = convertV5MessageToV4(v5Message);
+
       const requestData: AuroraRequestData = {
         id: chatId,
         message: {
-          id: generateUUID(),
-          createdAt: now.toISOString(),
-          role: 'user',
-          content,
-          parts: [{ type: 'text', text: content }],
+          id: v4Message.id,
+          createdAt: v4Message.createdAt.toISOString(),
+          role: v4Message.role,
+          parts: v4Message.parts,
         },
         selectedChatModel: 'chat-model',
         selectedVisibilityType: 'private',
       };
-
-      // Добавляем вложение с изображением, если есть
-      if (imageUrl) {
-        /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
-        requestData.message.experimental_attachments = [
-          {
-            url: imageUrl,
-            name: `telegram_photo_${Date.now()}.jpg`,
-            contentType: 'image/jpeg',
-          },
-        ];
-        console.log('Added photo attachment:', imageUrl);
-      }
 
       const headers = {
         'Content-Type': 'application/json',

@@ -1,8 +1,14 @@
 'use client';
 
-import type { UIMessage } from 'ai';
+import type { UIMessage } from '@/lib/types/messages';
 import { Button } from './ui/button';
-import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react';
+import {
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Textarea } from './ui/textarea';
 import { deleteTrailingMessages } from '@/app/(chat)/actions';
 import type { UseChatHelpers } from '@ai-sdk/react';
@@ -22,7 +28,10 @@ export function MessageEditor({
 }: MessageEditorProps) {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  const initialContent = message.content || (message.parts && message.parts[0]?.type === 'text' ? message.parts[0].text : '');
+  const initialContent =
+    message.parts && message.parts[0]?.type === 'text'
+      ? message.parts[0].text
+      : '';
   const [draftContent, setDraftContent] = useState<string>(initialContent);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 

@@ -1,13 +1,11 @@
 import {
-  appendClientMessage,
-  appendResponseMessages,
   createUIMessageStream,
   smoothStream,
   streamText,
-  type UIMessage,
-  type Attachment,
   stepCountIs,
 } from 'ai';
+import type { UIMessage } from '@/lib/types/messages';
+import { convertV5MessageToV4 } from '@/lib/convert-messages';
 import { auth, type UserType } from '@/app/(auth)/auth';
 import { buildSystemPrompt, type PromptContext } from '@/lib/ai/prompts';
 import {
@@ -41,7 +39,7 @@ import {
 import { getLanguageModelId, myProvider } from '@/lib/ai/providers';
 import { buildArtifactBrief } from '@/lib/ai/brief';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
-import { postRequestBodySchema, type PostRequestBody } from './schema';
+import { type PostRequestBody } from './schema';
 import type { MessageAnalyticsData, ToolCallInfo } from '@/lib/types/analytics';
 import { geolocation } from '@vercel/functions';
 import {
@@ -269,12 +267,10 @@ export async function POST(request: Request) {
             .filter(
               (part: any) =>
                 part.type === 'tool-result' ||
-                (part.type === 'tool-invocation' &&
-                  part.toolInvocation?.state === 'result'),
+                (part.type.startsWith('tool-') &&
+                  part.state === 'output-available'),
             )
-            .map(
-              (part: any) => part.toolCallId || part.toolInvocation?.toolCallId,
-            )
+            .map((part: any) => part.toolCallId)
             .filter(Boolean),
         );
 
@@ -290,16 +286,16 @@ export async function POST(request: Request) {
 
           // Проверяем tool-invocation с state: "call" (незавершенный)
           if (
-            part.type === 'tool-invocation' &&
-            part.toolInvocation?.state === 'call'
+            part.type.startsWith('tool-') &&
+            part.state === 'input-available'
           ) {
-            const toolCallId = part.toolInvocation.toolCallId;
+            const toolCallId = part.toolCallId;
             const hasResult = completedToolCallIds.has(toolCallId);
+            const toolName = part.type.replace('tool-', '');
 
-            /* FIXME(@ai-sdk-upgrade-v5): The `part.toolInvocation.toolName` property has been removed. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#tool-part-type-changes-uimessage */
             console.log(
               '🔍 Checking tool-invocation:',
-              part.toolInvocation.toolName,
+              toolName,
               'toolCallId:',
               toolCallId,
               'hasResult:',
@@ -307,10 +303,9 @@ export async function POST(request: Request) {
             );
 
             if (!hasResult) {
-              /* FIXME(@ai-sdk-upgrade-v5): The `part.toolInvocation.toolName` property has been removed. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#tool-part-type-changes-uimessage */
               console.log(
                 '🧹 Removing incomplete tool-invocation:',
-                part.toolInvocation.toolName,
+                toolName,
                 toolCallId,
               );
               return false;
@@ -328,19 +323,20 @@ export async function POST(request: Request) {
       return msg;
     });
 
-    /* FIXME(@ai-sdk-upgrade-v5): The `appendClientMessage` option has been removed. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#message-persistence-changes */
-    /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
-    const messages = appendClientMessage({
-      messages: cleanedPreviousMessages.map((msg) => ({
+    // Создаем сообщения с parts array
+    const messages = [
+      ...cleanedPreviousMessages.map((msg) => ({
         id: msg.id,
         role: msg.role as UIMessage['role'],
-        content: '', // Пустая строка, так как content устарел
         parts: msg.parts as UIMessage['parts'],
         createdAt: msg.createdAt,
-        experimental_attachments: (msg.attachments ?? []) as Attachment[],
       })),
-      message,
-    });
+      {
+        id: message.id,
+        role: 'user' as const,
+        parts: message.parts,
+      },
+    ];
 
     // Включаем инструменты по умолчанию; поведение регулируется инструкциями (prompts)
 
@@ -354,15 +350,25 @@ export async function POST(request: Request) {
       country,
     };
 
-    /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
+    // Создаем v5 сообщение
+    const v5Message: UIMessage = {
+      id: message.id,
+      role: 'user',
+      parts: message.parts,
+      createdAt: new Date(),
+    };
+
+    // Конвертируем в v4 для сохранения в БД
+    const v4Message = convertV5MessageToV4(v5Message);
+
     await saveMessages({
       messages: [
         {
           chatId: id,
-          id: message.id,
-          role: 'user',
-          parts: message.parts,
-          attachments: message.experimental_attachments ?? [],
+          id: v4Message.id,
+          role: v4Message.role,
+          parts: v4Message.parts,
+          attachments: v4Message.experimental_attachments ?? [],
           createdAt: new Date(),
         },
       ],
@@ -503,22 +509,21 @@ export async function POST(request: Request) {
                     throw new Error('No assistant message found!');
                   }
 
-                  /* FIXME(@ai-sdk-upgrade-v5): The `appendResponseMessages` option has been removed. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#message-persistence-changes */
-                  const [, assistantMessage] = appendResponseMessages({
-                    messages: [message],
-                    responseMessages: response.messages,
-                  });
+                  // Получаем последнее сообщение ассистента из response
+                  const assistantMessage =
+                    response.messages[response.messages.length - 1];
 
-                  /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
+                  // Конвертируем v5 сообщение в v4 для сохранения
+                  const v4AssistantMessage = convertV5MessageToV4(assistantMessage);
+
                   await saveMessages({
                     messages: [
                       {
                         id: assistantId,
                         chatId: id,
-                        role: assistantMessage.role,
-                        parts: assistantMessage.parts,
-                        attachments:
-                          assistantMessage.experimental_attachments ?? [],
+                        role: v4AssistantMessage.role,
+                        parts: v4AssistantMessage.parts,
+                        attachments: v4AssistantMessage.experimental_attachments ?? [],
                         createdAt: new Date(),
                       },
                     ],
@@ -585,7 +590,7 @@ export async function POST(request: Request) {
             experimental_telemetry: {
               isEnabled: isProductionEnvironment,
               functionId: 'stream-text',
-            }
+            },
           });
 
           result.consumeStream();

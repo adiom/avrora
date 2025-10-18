@@ -1,6 +1,7 @@
 'use client';
 
-import type { Attachment, UIMessage } from 'ai';
+// Attachment type removed in v5
+import type { UIMessage } from '@/lib/types/messages';
 import { useChat } from '@ai-sdk/react';
 import { useEffect, useState } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
@@ -56,16 +57,14 @@ export function Chat({
   const {
     messages,
     setMessages,
-    handleSubmit,
-    setInput,
-    append,
+    sendMessage,
     status,
     stop,
-    reload,
-    experimental_resume
-  } = useChat({
+    regenerate,
+    experimental_resume,
+  } = useChat<UIMessage>({
     id,
-    initialMessages,
+    messages: initialMessages,
     experimental_throttle: 100,
     generateId: generateUUID,
 
@@ -93,7 +92,7 @@ export function Chat({
         type: 'error',
         description: error.message,
       });
-    }
+    },
   });
 
   useEffect(() => {
@@ -159,14 +158,13 @@ export function Chat({
               chatId={id}
               input={input}
               setInput={setInput}
-              handleSubmit={handleSubmit}
+              sendMessage={sendMessage}
               status={status}
               stop={stop}
               attachments={attachments}
               setAttachments={setAttachments}
               messages={messages}
               setMessages={setMessages}
-              append={append}
               selectedVisibilityType={visibilityType}
             />
           )}
@@ -177,15 +175,14 @@ export function Chat({
         chatId={id}
         input={input}
         setInput={setInput}
-        handleSubmit={handleSubmit}
+        sendMessage={sendMessage}
         status={status}
         stop={stop}
         attachments={attachments}
         setAttachments={setAttachments}
-        append={append}
         messages={messages}
         setMessages={setMessages}
-        reload={reload}
+        regenerate={regenerate}
         votes={votes}
         isReadonly={isReadonly}
         selectedVisibilityType={visibilityType}

@@ -1,6 +1,6 @@
 'use client';
 
-import type { UIMessage } from 'ai';
+import type { UIMessage } from '@/lib/types/messages';
 import cx from 'classnames';
 import { AnimatePresence, motion } from 'framer-motion';
 import { memo, useState, useEffect } from 'react';
@@ -349,12 +349,12 @@ const PurePreviewMessage = ({
                 }
               }
 
-              if (type === 'tool-invocation') {
-                const { toolInvocation } = part;
-                const { toolName, toolCallId, state } = toolInvocation;
+              if (type.startsWith('tool-')) {
+                const toolName = type.replace('tool-', '');
+                const { toolCallId, state } = part;
 
-                if (state === 'call') {
-                  const { args } = toolInvocation;
+                if (state === 'input-available') {
+                  const { input } = part;
 
                   return (
                     <div
@@ -403,46 +403,46 @@ const PurePreviewMessage = ({
                   );
                 }
 
-                if (state === 'result') {
-                  const { result } = toolInvocation;
+                if (state === 'output-available') {
+                  const { output } = part;
 
                   return (
                     <div key={toolCallId}>
                       {toolName === 'getWeather' ? (
-                        <Weather weatherAtLocation={result} />
+                        <Weather weatherAtLocation={output} />
                       ) : toolName === 'createDocument' ? (
                         <DocumentPreview
                           isReadonly={isReadonly}
-                          result={result}
+                          result={output}
                         />
                       ) : toolName === 'updateDocument' ? (
                         <DocumentToolResult
                           type="update"
-                          result={result}
+                          result={output}
                           isReadonly={isReadonly}
                         />
                       ) : toolName === 'requestSuggestions' ? (
                         <DocumentToolResult
                           type="request-suggestions"
-                          result={result}
+                          result={output}
                           isReadonly={isReadonly}
                         />
                       ) : toolName === 'mcpDeepresearch' ? (
-                        <DeepResearchResult result={result} />
+                        <DeepResearchResult result={output} />
                       ) : toolName === 'parseUrl' ? (
-                        typeof result === 'string' ? (
-                          <UrlAnalysisView data={result} />
+                        typeof output === 'string' ? (
+                          <UrlAnalysisView data={output} />
                         ) : (
                           <pre className="text-xs overflow-auto">
-                            {JSON.stringify(result, null, 2)}
+                            {JSON.stringify(output, null, 2)}
                           </pre>
                         )
                       ) : toolName === 'searchMemory' ||
                         toolName === 'addToMemory' ||
                         toolName === 'addToAvroraMemory' ? (
-                        <MemoryBlock>{result}</MemoryBlock>
+                        <MemoryBlock>{output}</MemoryBlock>
                       ) : (
-                        <pre>{JSON.stringify(result, null, 2)}</pre>
+                        <pre>{JSON.stringify(output, null, 2)}</pre>
                       )}
                     </div>
                   );
@@ -512,14 +512,12 @@ export const ThinkingMessage = ({
     const lastMessage = messages[messages.length - 1];
     if (lastMessage.role !== 'assistant' || !lastMessage.parts) return [];
 
-    /* FIXME(@ai-sdk-upgrade-v5): The `part.toolInvocation.toolName` property has been removed. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#tool-part-type-changes-uimessage */
     return lastMessage.parts
       .filter(
         (part: any) =>
-          part.type === 'tool-invocation' &&
-          part.toolInvocation?.state === 'call',
+          part.type.startsWith('tool-') && part.state === 'input-available',
       )
-      .map((part: any) => part.toolInvocation.toolName);
+      .map((part: any) => part.type.replace('tool-', ''));
   };
 
   const currentToolCalls = getCurrentToolCalls();
