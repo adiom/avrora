@@ -21,6 +21,7 @@ import {
   saveChat,
   saveMessages,
   getRoomContext,
+  saveMessageAnalytics,
 } from '@/lib/db/queries';
 import { generateUUID, getTrailingMessageId } from '@/lib/utils';
 import { generateTitleFromUserMessage } from '../../actions';
@@ -40,6 +41,7 @@ import { getLanguageModelId, myProvider } from '@/lib/ai/providers';
 import { buildArtifactBrief } from '@/lib/ai/brief';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
 import { postRequestBodySchema, type PostRequestBody } from './schema';
+import type { MessageAnalyticsData, ToolCallInfo } from '@/lib/types/analytics';
 import { geolocation } from '@vercel/functions';
 import {
   createResumableStreamContext,
@@ -374,6 +376,16 @@ export async function POST(request: Request) {
           console.log('🤖 Selected chat model (key):', selectedChatModel);
           console.log('🤖 Resolved provider model (id):', resolvedModelId);
 
+          // Переменные для сбора аналитики
+          let firstTokenTime: number | null = null;
+          const streamingLatency: number[] = [];
+          const toolCalls: ToolCallInfo[] = [];
+          const reasoningSteps: Array<{
+            step: number;
+            content: string;
+            timestamp: number;
+          }> = [];
+
           // For regular chat, use the language model
           const model = myProvider.languageModel(selectedChatModel);
 
@@ -433,6 +445,13 @@ export async function POST(request: Request) {
             experimental_activeTools: activeTools,
             experimental_transform: smoothStream({ chunking: 'word' }),
             experimental_generateMessageId: generateUUID,
+            onChunk: ({ chunk }) => {
+              const now = performance.now();
+              if (!firstTokenTime) {
+                firstTokenTime = now;
+              }
+              streamingLatency.push(now - streamStartTime);
+            },
             tools: {
               getWeather,
               parseUrl: parseUrl(),
@@ -491,6 +510,59 @@ export async function POST(request: Request) {
                       },
                     ],
                   });
+
+                  // Сохраняем аналитику сообщения
+                  try {
+                    const analyticsData: MessageAnalyticsData = {
+                      modelId: selectedChatModel,
+                      resolvedModelId: resolvedModelId,
+                      usage: {
+                        promptTokens: 0, // AI SDK не предоставляет usage в response
+                        completionTokens: 0,
+                        totalTokens: 0,
+                      },
+                      timing: {
+                        total: Math.round(streamEndTime - streamStartTime),
+                        firstToken: firstTokenTime
+                          ? Math.round(firstTokenTime - streamStartTime)
+                          : 0,
+                        chunks: streamingLatency,
+                      },
+                      toolCalls,
+                      reasoningSteps:
+                        reasoningSteps.length > 0 ? reasoningSteps : undefined,
+                      finishReason: 'stop', // AI SDK не предоставляет finishReason в response
+                      systemPrompt: buildSystemPrompt({
+                        type: 'web',
+                        selectedChatModel,
+                        requestHints,
+                        userName: userData?.name || undefined,
+                        roomContext,
+                        features: {
+                          artifacts: true,
+                          memory: true,
+                          parseUrl: true,
+                          weather: true,
+                        },
+                      }),
+                      params: {
+                        temperature: 1.0, // AI SDK не предоставляет параметры, используем дефолтные
+                        maxTokens: undefined,
+                      },
+                    };
+
+                    await saveMessageAnalytics({
+                      messageId: assistantId,
+                      analytics: analyticsData,
+                    });
+
+                    console.log('📊 Message analytics saved');
+                  } catch (analyticsError) {
+                    console.error(
+                      '❌ Failed to save message analytics:',
+                      analyticsError,
+                    );
+                  }
                 } catch (error) {
                   console.error('❌ Failed to save chat:', error);
                 }

@@ -19,6 +19,7 @@ import { MessageEditor } from './message-editor';
 import { DocumentPreview } from './document-preview';
 import { MessageReasoning } from './message-reasoning';
 import { MemoryBlock } from './memory-block';
+import { MessageAnalytics } from './message-analytics';
 import type { UseChatHelpers } from '@ai-sdk/react';
 
 // --- parseUrl: типы событий и парсер NDJSON ---
@@ -456,6 +457,10 @@ const PurePreviewMessage = ({
                 vote={vote}
                 isLoading={isLoading}
               />
+            )}
+
+            {message.role === 'assistant' && !isLoading && (
+              <MessageAnalytics messageId={message.id} />
             )}
           </div>
         </div>

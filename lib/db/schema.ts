@@ -396,3 +396,54 @@ export const avroraInterests = pgTable('AuroraInterests', {
 });
 
 export type AvroraInterest = InferSelectModel<typeof avroraInterests>;
+
+// Аналитика сообщений - детальная статистика по каждому сообщению
+export const messageAnalytics = pgTable('MessageAnalytics', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  messageId: uuid('messageId')
+    .notNull()
+    .references(() => message.id, { onDelete: 'cascade' })
+    .unique(), // 1:1 связь с Message_v2
+  modelId: varchar('modelId', { length: 64 }).notNull(), // ключ модели из providers
+  resolvedModelId: varchar('resolvedModelId', { length: 128 }).notNull(), // фактический ID провайдера
+  promptTokens: integer('promptTokens').notNull().default(0),
+  completionTokens: integer('completionTokens').notNull().default(0),
+  totalTokens: integer('totalTokens').notNull().default(0),
+  durationMs: integer('durationMs').notNull().default(0), // общее время генерации
+  firstTokenMs: integer('firstTokenMs').notNull().default(0), // time to first token
+  streamingLatency: json('streamingLatency')
+    .$type<number[]>()
+    .notNull()
+    .default([]), // массив с временными метками чанков
+  toolCalls: json('toolCalls')
+    .$type<
+      Array<{
+        name: string;
+        args: Record<string, any>;
+        result?: any;
+        durationMs: number;
+        error?: string;
+        timestamp: number;
+      }>
+    >()
+    .notNull()
+    .default([]),
+  reasoningSteps:
+    json('reasoningSteps').$type<
+      Array<{
+        step: number;
+        content: string;
+        timestamp: number;
+      }>
+    >(),
+  finishReason: varchar('finishReason', { length: 32 })
+    .notNull()
+    .default('stop'), // stop/length/tool-calls/error
+  systemPrompt: text('systemPrompt'), // для отладки
+  temperature: integer('temperature'), // float как integer * 100
+  maxTokens: integer('maxTokens'),
+  errorMessage: text('errorMessage'),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+});
+
+export type MessageAnalytics = InferSelectModel<typeof messageAnalytics>;

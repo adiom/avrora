@@ -43,8 +43,11 @@ import {
   type AvroraMemory,
   avroraInterests,
   type AvroraInterest,
+  messageAnalytics,
+  type MessageAnalytics,
 } from './schema';
 import type { McpModule, BillingInfo } from '../types/profile';
+import type { MessageAnalyticsData } from '../types/analytics';
 import type {
   RoomSummary,
   RoomItemDetails,
@@ -2431,4 +2434,111 @@ export async function restoreInterestLevels(): Promise<void> {
     WHERE "lastExploredAt" IS NULL 
        OR "lastExploredAt" < NOW() - INTERVAL '3 days'
   `);
+}
+
+// ===== АНАЛИТИКА СООБЩЕНИЙ =====
+
+/**
+ * Сохранить аналитику сообщения
+ */
+export async function saveMessageAnalytics({
+  messageId,
+  analytics,
+}: {
+  messageId: string;
+  analytics: MessageAnalyticsData;
+}) {
+  try {
+    const db = drizzle(client);
+
+    return await db.insert(messageAnalytics).values({
+      messageId,
+      modelId: analytics.modelId,
+      resolvedModelId: analytics.resolvedModelId,
+      promptTokens: analytics.usage.promptTokens,
+      completionTokens: analytics.usage.completionTokens,
+      totalTokens: analytics.usage.totalTokens,
+      durationMs: analytics.timing.total,
+      firstTokenMs: analytics.timing.firstToken,
+      streamingLatency: analytics.timing.chunks,
+      toolCalls: analytics.toolCalls,
+      reasoningSteps: analytics.reasoningSteps,
+      finishReason: analytics.finishReason,
+      systemPrompt: analytics.systemPrompt,
+      temperature: analytics.params?.temperature
+        ? Math.round(analytics.params.temperature * 100)
+        : null,
+      maxTokens: analytics.params?.maxTokens || null,
+      errorMessage: analytics.error,
+    });
+  } catch (error) {
+    console.error('Failed to save message analytics:', error);
+    throw error;
+  }
+}
+
+/**
+ * Получить аналитику сообщения
+ */
+export async function getMessageAnalytics({
+  messageId,
+}: {
+  messageId: string;
+}) {
+  try {
+    const db = drizzle(client);
+
+    const [analytics] = await db
+      .select()
+      .from(messageAnalytics)
+      .where(eq(messageAnalytics.messageId, messageId));
+
+    return analytics;
+  } catch (error) {
+    console.error('Failed to get message analytics:', error);
+    throw error;
+  }
+}
+
+/**
+ * Получить аналитику чата (все сообщения с аналитикой)
+ */
+export async function getChatAnalytics({
+  chatId,
+}: {
+  chatId: string;
+}) {
+  try {
+    const db = drizzle(client);
+
+    return await db
+      .select({
+        messageId: message.id,
+        role: message.role,
+        createdAt: message.createdAt,
+        analytics: {
+          id: messageAnalytics.id,
+          modelId: messageAnalytics.modelId,
+          resolvedModelId: messageAnalytics.resolvedModelId,
+          promptTokens: messageAnalytics.promptTokens,
+          completionTokens: messageAnalytics.completionTokens,
+          totalTokens: messageAnalytics.totalTokens,
+          durationMs: messageAnalytics.durationMs,
+          firstTokenMs: messageAnalytics.firstTokenMs,
+          toolCalls: messageAnalytics.toolCalls,
+          reasoningSteps: messageAnalytics.reasoningSteps,
+          finishReason: messageAnalytics.finishReason,
+          temperature: messageAnalytics.temperature,
+          maxTokens: messageAnalytics.maxTokens,
+          errorMessage: messageAnalytics.errorMessage,
+        },
+      })
+      .from(message)
+      .leftJoin(messageAnalytics, eq(message.id, messageAnalytics.messageId))
+      .where(eq(message.chatId, chatId))
+      .orderBy(asc(message.createdAt));
+  } catch (error) {
+    console.error('Failed to get chat analytics:', error);
+    throw error;
+  }
 }

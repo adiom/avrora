@@ -1,0 +1,61 @@
+export interface ToolCallInfo {
+  name: string;
+  args: Record<string, any>;
+  result?: any;
+  durationMs: number;
+  error?: string;
+  timestamp: number;
+}
+
+export interface StreamingMetrics {
+  total: number;
+  firstToken: number;
+  chunks: number[];
+}
+
+export interface ReasoningStep {
+  step: number;
+  content: string;
+  timestamp: number;
+}
+
+export interface MessageAnalyticsData {
+  modelId: string;
+  resolvedModelId: string;
+  usage: {
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+  };
+  timing: StreamingMetrics;
+  toolCalls: ToolCallInfo[];
+  reasoningSteps?: ReasoningStep[];
+  finishReason: string;
+  systemPrompt?: string;
+  params?: {
+    temperature?: number;
+    maxTokens?: number;
+  };
+  error?: string;
+}
+
+export interface MessageAnalytics {
+  id: string;
+  messageId: string;
+  modelId: string;
+  resolvedModelId: string;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  durationMs: number;
+  firstTokenMs: number;
+  streamingLatency: number[];
+  toolCalls: ToolCallInfo[];
+  reasoningSteps?: ReasoningStep[];
+  finishReason: string;
+  systemPrompt?: string;
+  temperature?: number;
+  maxTokens?: number;
+  errorMessage?: string;
+  createdAt: Date;
+}

@@ -169,6 +169,13 @@
       "when": 1760790461282,
       "tag": "0023_fantastic_radioactive_man",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1760797425234,
+      "tag": "0024_futuristic_norman_osborn",
+      "breakpoints": true
     }
   ]
 }
