@@ -7,12 +7,12 @@ import { Markdown } from './markdown';
 
 interface MessageReasoningProps {
   isLoading: boolean;
-  reasoningText: string;
+  reasoning: string;
 }
 
 export function MessageReasoning({
   isLoading,
-  reasoningText,
+  reasoning,
 }: MessageReasoningProps) {
   const [isExpanded, setIsExpanded] = useState(true);
 

@@ -64,7 +64,6 @@ export async function GET(request: NextRequest) {
         .insert(user)
         .values({
           email: tokenRecord.email,
-          password: null, // Magic Link пользователи не имеют пароля
         })
         .returning({ id: user.id });
 

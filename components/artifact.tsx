@@ -1,4 +1,5 @@
-import type { Attachment, UIMessage } from 'ai';
+import type { Attachment } from '@/lib/types/index';
+import type { UIMessage } from '@/lib/types/messages';
 import { formatDistance } from 'date-fns';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -80,9 +81,9 @@ function PureArtifact({
   messages: Array<UIMessage>;
   setMessages: UseChatHelpers['setMessages'];
   votes: Array<Vote> | undefined;
-  append: UseChatHelpers['append'];
-  handleSubmit: UseChatHelpers['handleSubmit'];
-  reload: UseChatHelpers['reload'];
+  append: UseChatHelpers['sendMessage'];
+  handleSubmit?: any;
+  reload: UseChatHelpers['regenerate'];
   isReadonly: boolean;
   selectedVisibilityType: VisibilityType;
 }) {
@@ -330,13 +331,12 @@ function PureArtifact({
                     chatId={chatId}
                     input={input}
                     setInput={setInput}
-                    handleSubmit={handleSubmit}
                     status={status}
                     stop={stop}
                     attachments={attachments}
                     setAttachments={setAttachments}
                     messages={messages}
-                    append={append}
+                    sendMessage={append as any}
                     className="bg-background dark:bg-muted"
                     setMessages={setMessages}
                     selectedVisibilityType={selectedVisibilityType}

@@ -8,7 +8,7 @@ import type { VisibilityType } from './visibility-selector';
 
 interface SuggestedActionsProps {
   chatId: string;
-  append: UseChatHelpers['append'];
+  sendMessage: UseChatHelpers['sendMessage'];
   selectedVisibilityType: VisibilityType;
 }
 
@@ -25,7 +25,7 @@ interface AuroraSuggestion {
 
 function PureSuggestedActions({
   chatId,
-  append,
+  sendMessage,
   selectedVisibilityType,
 }: SuggestedActionsProps) {
   const [suggestedActions, setSuggestedActions] = useState<AuroraSuggestion[]>(
@@ -125,9 +125,9 @@ function PureSuggestedActions({
             onClick={async () => {
               window.history.replaceState({}, '', `/chat/${chatId}`);
 
-              append({
+              sendMessage({
                 role: 'user',
-                content: suggestedAction.action,
+                parts: [{ type: 'text', text: suggestedAction.action }],
               });
             }}
             className="text-left border rounded-xl px-4 py-3.5 text-sm flex-1 gap-1 sm:flex-col w-full h-auto justify-start items-start"

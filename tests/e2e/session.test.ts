@@ -74,10 +74,10 @@ test.describe
       await expect(page).toHaveURL('/login');
     });
 
-    test('Allow navigating to /register as guest user', async ({ page }) => {
+    test('Redirect /register to /login for guest user', async ({ page }) => {
       await page.goto('/register');
-      await page.waitForURL('/register');
-      await expect(page).toHaveURL('/register');
+      await page.waitForURL('/login');
+      await expect(page).toHaveURL('/login');
     });
 
     test('Do not show email in user menu for guest user', async ({ page }) => {
@@ -101,25 +101,30 @@ test.describe
       authPage = new AuthPage(page);
     });
 
-    test('Register new account', async () => {
-      await authPage.register(testUser.email, testUser.password);
-      await authPage.expectToastToContain('Account created successfully!');
+    test('Login via Magic Link (dev mode shows link)', async ({ page }) => {
+      await page.goto('/login');
+      await page.getByLabel('Email').fill(testUser.email);
+      await page.getByRole('button', { name: 'Создать Magic Link' }).click();
+      await authPage.expectToastToContain('Magic link создан');
+      const magicLink = await page
+        .getByRole('link', { name: /http:\/\/|https:\/\// })
+        .first();
+      await magicLink.click();
+      await page.waitForURL('/login');
+      // После редиректа login сделает авто signIn и переведёт на /
+      await page.waitForURL('/');
+      await expect(page.getByPlaceholder('Send a message...')).toBeVisible();
     });
 
-    test('Register new account with existing email', async () => {
-      await authPage.register(testUser.email, testUser.password);
-      await authPage.expectToastToContain('Account already exists!');
-    });
-
-    test('Log into account that exists', async ({ page }) => {
-      await authPage.login(testUser.email, testUser.password);
+    test('Log into account that exists (Magic Link)', async ({ page }) => {
+      await authPage.loginViaMagicLink(testUser.email);
 
       await page.waitForURL('/');
       await expect(page.getByPlaceholder('Send a message...')).toBeVisible();
     });
 
     test('Display user email in user menu', async ({ page }) => {
-      await authPage.login(testUser.email, testUser.password);
+      await authPage.loginViaMagicLink(testUser.email);
 
       await page.waitForURL('/');
       await expect(page.getByPlaceholder('Send a message...')).toBeVisible();
@@ -129,13 +134,13 @@ test.describe
     });
 
     test('Log out as non-guest user', async () => {
-      await authPage.logout(testUser.email, testUser.password);
+      await authPage.logoutViaMagicLink(testUser.email);
     });
 
     test('Do not force create a guest session if non-guest session already exists', async ({
       page,
     }) => {
-      await authPage.login(testUser.email, testUser.password);
+      await authPage.loginViaMagicLink(testUser.email);
       await page.waitForURL('/');
 
       const userEmail = await page.getByTestId('user-email');
@@ -149,7 +154,7 @@ test.describe
     });
 
     test('Log out is available for non-guest users', async ({ page }) => {
-      await authPage.login(testUser.email, testUser.password);
+      await authPage.loginViaMagicLink(testUser.email);
       await page.waitForURL('/');
 
       authPage.openSidebar();
@@ -168,15 +173,24 @@ test.describe
     test('Do not navigate to /register for non-guest users', async ({
       page,
     }) => {
-      await authPage.login(testUser.email, testUser.password);
+      await page.goto('/login');
+      await page.getByLabel('Email').fill(testUser.email);
+      await page.getByRole('button', { name: 'Создать Magic Link' }).click();
+      await authPage.expectToastToContain('Magic link создан');
+      const magicLink = await page
+        .getByRole('link', { name: /http:\/\/|https:\/\// })
+        .first();
+      await magicLink.click();
       await page.waitForURL('/');
 
       await page.goto('/register');
+      // middleware редиректит /register на /login, а затем сессия отправит на /
+      await page.waitForURL('/');
       await expect(page).toHaveURL('/');
     });
 
     test('Do not navigate to /login for non-guest users', async ({ page }) => {
-      await authPage.login(testUser.email, testUser.password);
+      await authPage.loginViaMagicLink(testUser.email);
       await page.waitForURL('/');
 
       await page.goto('/login');

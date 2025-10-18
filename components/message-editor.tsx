@@ -17,7 +17,7 @@ export type MessageEditorProps = {
   message: UIMessage;
   setMode: Dispatch<SetStateAction<'view' | 'edit'>>;
   setMessages: UseChatHelpers['setMessages'];
-  reload: UseChatHelpers['reload'];
+  reload: () => void;
 };
 
 export function MessageEditor({

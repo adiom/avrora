@@ -230,14 +230,16 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
         {
           role: 'user',
 
-          parts: [{
-            type: 'text',
-            text: topic
-          }]
+          parts: [
+            {
+              type: 'text',
+              text: topic,
+            },
+          ],
         },
       ],
 
-      stopWhen: stepCountIs(1)
+      stopWhen: stepCountIs(1),
     });
 
     let fullResponse = '';

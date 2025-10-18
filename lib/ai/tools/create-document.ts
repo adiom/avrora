@@ -59,43 +59,61 @@ export const createDocument = ({
       };
       console.log('📊 Document creation log:', logData);
 
-      dataStream.write({
-        'type': 'data',
+      (dataStream as any).write({
+        type: 'data',
+        value: [
+          {
+            type: 'tool-progress',
+            content: {
+              tool: 'createDocument',
+              stage: 'start',
+              message: 'Старт генерации документа',
+            },
+          },
+        ],
+      });
 
-        'value': [{
-          type: 'kind',
-          content: kind,
-        }]
+      (dataStream as any).write({
+        type: 'data',
+        value: [
+          {
+            type: 'kind',
+            content: kind,
+          },
+        ],
       });
       console.log('📤 Wrote kind to dataStream:', kind);
 
-      dataStream.write({
-        'type': 'data',
-
-        'value': [{
-          type: 'id',
-          content: id,
-        }]
+      (dataStream as any).write({
+        type: 'data',
+        value: [
+          {
+            type: 'id',
+            content: id,
+          },
+        ],
       });
       console.log('📤 Wrote id to dataStream:', id);
 
-      dataStream.write({
-        'type': 'data',
-
-        'value': [{
-          type: 'title',
-          content: title,
-        }]
+      (dataStream as any).write({
+        type: 'data',
+        value: [
+          {
+            type: 'title',
+            content: title,
+          },
+        ],
       });
       console.log('📤 Wrote title to dataStream:', title);
 
-      dataStream.write({
-        'type': 'data',
-
-        'value': [{
-          type: 'clear',
-          content: '',
-        }]
+      (dataStream as any).write({
+        type: 'data',
+        value: [
+          {
+            type: 'clear',
+            content: '',
+          },
+        ],
       });
       console.log('📤 Wrote clear to dataStream');
 
@@ -139,19 +157,35 @@ export const createDocument = ({
           error instanceof Error ? error.message : 'Неизвестная ошибка';
 
         // Отправляем ошибку в dataStream вместо throw
-        dataStream.write({
-          'type': 'data',
-
-          'value': [{
-            type: 'error',
-            content: errorMessage,
-          }]
+        (dataStream as any).write({
+          type: 'data',
+          value: [
+            { type: 'error', content: errorMessage },
+            {
+              type: 'tool-progress',
+              content: {
+                tool: 'createDocument',
+                stage: 'finish',
+                message: 'Ошибка генерации документа',
+              },
+            },
+          ],
         });
       }
 
-      dataStream.write({
-        'type': 'data',
-        'value': [{ type: 'finish', content: '' }]
+      (dataStream as any).write({
+        type: 'data',
+        value: [
+          { type: 'finish', content: '' },
+          {
+            type: 'tool-progress',
+            content: {
+              tool: 'createDocument',
+              stage: 'finish',
+              message: 'Завершено',
+            },
+          },
+        ],
       });
       console.log('📤 Wrote finish to dataStream');
 

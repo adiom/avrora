@@ -3,12 +3,11 @@ import { getMessageAnalytics } from '@/lib/db/queries';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { messageId: string } },
+  context: { params: Promise<{ messageId: string }> },
 ) {
   try {
-    const analytics = await getMessageAnalytics({
-      messageId: params.messageId,
-    });
+    const { messageId } = await context.params;
+    const analytics = await getMessageAnalytics({ messageId });
 
     if (!analytics) {
       return Response.json({ error: 'Analytics not found' }, { status: 404 });

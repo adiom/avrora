@@ -39,21 +39,22 @@ function PureMultimodalInput({
   setAttachments,
   messages,
   setMessages,
-  append,
-  handleSubmit,
+  sendMessage,
   className,
   selectedVisibilityType,
 }: {
   chatId: string;
   input: string;
   setInput: (input: string) => void;
-  status: UseChatHelpers<UIMessage>['status'];
+  status: UseChatHelpers['status'];
   stop: () => void;
   attachments: Array<{ url: string; name: string; contentType: string }>;
-  setAttachments: Dispatch<SetStateAction<Array<{ url: string; name: string; contentType: string }>>>;
+  setAttachments: Dispatch<
+    SetStateAction<Array<{ url: string; name: string; contentType: string }>>
+  >;
   messages: Array<UIMessage>;
-  setMessages: UseChatHelpers<UIMessage>['setMessages'];
-  sendMessage: UseChatHelpers<UIMessage>['sendMessage'];
+  setMessages: (updater: any) => void;
+  sendMessage: (message: UIMessage) => void;
   className?: string;
   selectedVisibilityType: VisibilityType;
 }) {
@@ -113,19 +114,18 @@ function PureMultimodalInput({
     window.history.replaceState({}, '', `/chat/${chatId}`);
 
     // В v5 attachments передаются через parts array в message
-    const messageWithAttachments = {
-      role: 'user' as const,
+    sendMessage({
+      id: crypto.randomUUID(),
+      role: 'user',
       parts: [
-        { type: 'text' as const, text: input },
+        { type: 'text', text: input },
         ...attachments.map((attachment) => ({
-          type: 'file' as const,
+          type: 'file',
           url: attachment.url,
           mediaType: attachment.contentType,
         })),
       ],
-    };
-
-    sendMessage(messageWithAttachments);
+    } as any);
 
     setAttachments([]);
     setLocalStorageInput('');
@@ -236,7 +236,7 @@ function PureMultimodalInput({
         attachments.length === 0 &&
         uploadQueue.length === 0 && (
           <SuggestedActions
-            append={append}
+            sendMessage={sendMessage}
             chatId={chatId}
             selectedVisibilityType={selectedVisibilityType}
           />

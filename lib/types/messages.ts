@@ -4,7 +4,7 @@ import type { UIMessage as BaseUIMessage } from 'ai';
 export interface UIMessage extends BaseUIMessage {
   // Метаданные сообщения
   id: string;
-  createdAt: Date;
+  createdAt?: Date;
 
   // Вложения (заменяют experimental_attachments)
   attachments?: Array<{
@@ -42,7 +42,7 @@ export interface TextPart {
 
 export interface ReasoningPart {
   type: 'reasoning';
-  reasoningText: string;
+  text: string;
 }
 
 export interface ToolInvocationPart {

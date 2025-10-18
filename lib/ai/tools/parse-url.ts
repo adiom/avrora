@@ -7,53 +7,7 @@ import { chromium } from 'playwright';
 import * as cheerio from 'cheerio';
 import { JSDOM } from 'jsdom';
 
-/**
- * Класс для управления потоком данных при анализе URL
- * Упрощенная реализация для Node.js
- */
-class DataStream {
-  private buffer: string[] = [];
-  private closed = false;
-
-  /**
-   * Записывает данные в буфер
-   */
-  async writeData(data: any) {
-    try {
-      console.log('DataStream.writeData: запись данных');
-      if (this.closed) {
-        console.warn('DataStream.writeData: попытка записи в закрытый поток');
-        return;
-      }
-      this.buffer.push(JSON.stringify(data));
-      console.log('DataStream.writeData: данные записаны');
-    } catch (error) {
-      console.error('Ошибка при записи в поток:', error);
-    }
-  }
-
-  /**
-   * Закрывает поток
-   */
-  async close() {
-    console.log('DataStream.close: закрытие потока');
-    this.closed = true;
-  }
-
-  /**
-   * Возвращает все данные из буфера
-   */
-  getReadableStream() {
-    console.log('DataStream.getReadableStream: возврат данных');
-    // Возвращаем строку с данными вместо потока
-    return this.buffer.join('\n');
-  }
-}
-
-// Функция для создания нового экземпляра потока данных
-function createUIMessageStream() {
-  return new DataStream();
-}
+// Удалены кастомные псевдо-потоки, используем UIMessageStreamWriter из сервера
 
 interface ParseUrlProps {
   session: Session;
@@ -100,7 +54,7 @@ function isValidUrl(url: string) {
   }
 }
 
-export const parseUrl = () =>
+export const parseUrl = ({ session, dataStream }: ParseUrlProps) =>
   tool({
     description: 'Анализирует содержимое веб-страницы по указанному URL',
     inputSchema: z.object({
@@ -128,41 +82,41 @@ export const parseUrl = () =>
         analysisType,
       );
 
-      // Создаем новый экземпляр потока данных для каждого вызова
-      const dataStream = createUIMessageStream();
-
       try {
         // Валидация URL
         if (!isValidUrl(url)) {
           await dataStream.write({
-            'type': 'data',
+            type: 'data',
 
-            'value': [{
-              type: 'url_analysis_error',
-              content: {
-                error:
-                  'Неверный URL. Поддерживаются только HTTP и HTTPS протоколы.',
-                url,
+            value: [
+              {
+                type: 'url_analysis_error',
+                content: {
+                  error:
+                    'Неверный URL. Поддерживаются только HTTP и HTTPS протоколы.',
+                  url,
+                },
               },
-            }]
+            ],
           });
-          await dataStream.close();
-          return dataStream.getReadableStream();
+          return { error: 'invalid_url' };
         }
 
         console.log('execute: отправка сообщения о начале обработки');
         // Отправляем сообщение о начале обработки
         await dataStream.write({
-          'type': 'data',
+          type: 'data',
 
-          'value': [{
-            type: 'url_analysis_status',
-            content: {
-              status: 'processing',
-              message: 'Получение содержимого страницы...',
-              url,
+          value: [
+            {
+              type: 'url_analysis_status',
+              content: {
+                status: 'processing',
+                message: 'Получение содержимого страницы...',
+                url,
+              },
             },
-          }]
+          ],
         });
 
         console.log('execute: вызов fetchUrlContent');
@@ -171,49 +125,54 @@ export const parseUrl = () =>
 
         if (!parsedData) {
           await dataStream.write({
-            'type': 'data',
+            type: 'data',
 
-            'value': [{
-              type: 'url_analysis_error',
-              content: {
-                error: 'Не удалось получить содержимое страницы',
-                url,
+            value: [
+              {
+                type: 'url_analysis_error',
+                content: {
+                  error: 'Не удалось получить содержимое страницы',
+                  url,
+                },
               },
-            }]
+            ],
           });
-          await dataStream.close();
-          return dataStream.getReadableStream();
+          return { error: 'no_content' };
         }
 
         // Отправляем базовую информацию о странице
         await dataStream.write({
-          'type': 'data',
+          type: 'data',
 
-          'value': [{
-            type: 'url_content',
-            content: {
-              url,
-              title: parsedData.title || 'Без названия',
-              description: parsedData.description || '',
-              contentLength: parsedData.content?.length || 0,
-              wordCount: parsedData.wordCount || 0,
-              metadata: parsedData.metadata || {},
+          value: [
+            {
+              type: 'url_content',
+              content: {
+                url,
+                title: parsedData.title || 'Без названия',
+                description: parsedData.description || '',
+                contentLength: parsedData.content?.length || 0,
+                wordCount: parsedData.wordCount || 0,
+                metadata: parsedData.metadata || {},
+              },
             },
-          }]
+          ],
         });
 
         // Отправляем сообщение о начале анализа
         await dataStream.write({
-          'type': 'data',
+          type: 'data',
 
-          'value': [{
-            type: 'url_analysis_status',
-            content: {
-              status: 'analyzing',
-              message: `Выполняется ${analysisType} анализ...`,
-              url,
+          value: [
+            {
+              type: 'url_analysis_status',
+              content: {
+                status: 'analyzing',
+                message: `Выполняется ${analysisType} анализ...`,
+                url,
+              },
             },
-          }]
+          ],
         });
 
         // 2. Анализ содержимого в зависимости от типа анализа
@@ -222,52 +181,54 @@ export const parseUrl = () =>
         // 3. Отправка результатов через dataStream
         const resultId = generateUUID();
         await dataStream.write({
-          'type': 'data',
+          type: 'data',
 
-          'value': [{
-            type: 'url_analysis',
-            content: {
-              id: resultId,
-              url,
-              analysisType,
-              result: analysisResult,
-              timestamp: new Date().toISOString(),
+          value: [
+            {
+              type: 'url_analysis',
+              content: {
+                id: resultId,
+                url,
+                analysisType,
+                result: analysisResult,
+                timestamp: new Date().toISOString(),
+              },
             },
-          }]
+          ],
         });
 
         // Отправляем сообщение о завершении анализа
         await dataStream.write({
-          'type': 'data',
+          type: 'data',
 
-          'value': [{
-            type: 'url_analysis_status',
-            content: {
-              status: 'completed',
-              message: 'Анализ успешно завершен',
-              url,
+          value: [
+            {
+              type: 'url_analysis_status',
+              content: {
+                status: 'completed',
+                message: 'Анализ успешно завершен',
+                url,
+              },
             },
-          }]
+          ],
         });
       } catch (error) {
         await dataStream.write({
-          'type': 'data',
+          type: 'data',
 
-          'value': [{
-            type: 'url_analysis_error',
-            content: {
-              error: `Произошла ошибка: ${error instanceof Error ? error.message : String(error)}`,
-              url,
+          value: [
+            {
+              type: 'url_analysis_error',
+              content: {
+                error: `Произошла ошибка: ${error instanceof Error ? error.message : String(error)}`,
+                url,
+              },
             },
-          }]
+          ],
         });
-      } finally {
-        // Закрываем поток данных
-        await dataStream.close();
       }
-
-      // Возвращаем поток для чтения
-      return dataStream.getReadableStream();
+      // Возвращаем результат-индикатор
+      return { ok: true };
     },
   });
 

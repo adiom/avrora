@@ -3,14 +3,8 @@ import {
   extractReasoningMiddleware,
   wrapLanguageModel,
 } from 'ai';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { isTestEnvironment } from '../constants';
-import {
-  artifactModel,
-  chatModel,
-  reasoningModel,
-  titleModel,
-} from './models.test';
 
 // Публичные типы
 export type LanguageModelKey =
@@ -24,47 +18,33 @@ export type LanguageModelKey =
 const PROD_MODELS = {
   'chat-model': 'openai/gpt-5-mini',
   'chat-model-reasoning': 'openai/o4-mini-high',
-  'title-model': 'openai/gpt-oss-20b:free',
+  'title-model': 'openai/gpt-5-nano',
   'artifact-model': 'openai/gpt-5-mini',
   'small-model': 'google/gemini-2.5-flash-image-preview',
 } as const satisfies Record<LanguageModelKey, string>;
 
-// Чтобы ускорить ответ, можно уменьшить параметр stream chunk size или использовать более быстрые модели.
-// В openrouter можно явно указать низкую температуру (temperature: 0), уменьшить max_tokens и использовать streaming (stream: true).
-// Также можно попытаться проставить "X-Accel" и "Cache-Control", но не все опции поддерживаются openrouter напрямую.
-// Пример настройки с явным stream:
-
-const openrouter = createOpenAICompatible({
-  name: 'openrouter',
-  baseURL: 'https://openrouter.ai/api/v1',
-  headers: {
-    Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-    'X-Title': 'Aurora',
-    'HTTP-Referer': 'https://canfly.org',
-  },
+// Провайдер OpenRouter (AI SDK v5)
+const openrouterApiKey = process.env.OPENROUTER_API_KEY;
+if (!openrouterApiKey) {
+  throw new Error('OPENROUTER_API_KEY не задан в переменных окружения');
+}
+const openrouter = createOpenRouter({
+  apiKey: openrouterApiKey,
 });
 
-export const myProvider = isTestEnvironment
-  ? customProvider({
-      languageModels: {
-        'chat-model': chatModel,
-        'chat-model-reasoning': reasoningModel,
-        'title-model': titleModel,
-        'artifact-model': artifactModel,
-      },
-    })
-  : customProvider({
-      languageModels: {
-        'chat-model': openrouter(PROD_MODELS['chat-model']),
-        'chat-model-reasoning': wrapLanguageModel({
-          model: openrouter(PROD_MODELS['chat-model-reasoning']),
-          middleware: extractReasoningMiddleware({ tagName: 'think' }),
-        }),
-        'title-model': openrouter(PROD_MODELS['title-model']),
-        'artifact-model': openrouter(PROD_MODELS['artifact-model']),
-        'small-model': openrouter(PROD_MODELS['small-model']),
-      },
-    });
+// В продакшне не подтягиваем тестовые зависимости. Для тестов используем динамический импорт.
+export const myProvider = customProvider({
+  languageModels: {
+    'chat-model': openrouter.chat(PROD_MODELS['chat-model']),
+    'chat-model-reasoning': wrapLanguageModel({
+      model: openrouter.chat(PROD_MODELS['chat-model-reasoning']),
+      middleware: extractReasoningMiddleware({ tagName: 'think' }),
+    }),
+    'title-model': openrouter.chat(PROD_MODELS['title-model']),
+    'artifact-model': openrouter.chat(PROD_MODELS['artifact-model']),
+    'small-model': openrouter.chat(PROD_MODELS['small-model']),
+  },
+});
 
 const testModelLabels: Readonly<
   Record<Exclude<LanguageModelKey, 'small-model'>, string>

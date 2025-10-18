@@ -5,7 +5,7 @@ const textPartSchema = z.object({
   type: z.enum(['text']),
 });
 
-const postRequestBodySchema = z.object({
+export const postRequestBodySchema = z.object({
   id: z.string().uuid(),
   message: z.object({
     id: z.string().uuid(),

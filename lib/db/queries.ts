@@ -53,10 +53,8 @@ import type {
   RoomItemDetails,
   RoomMeta,
   RoomResourceType,
-} from '../types/project';
+} from '../types/room';
 import type { ArtifactKind } from '@/components/artifact';
-import { generateUUID } from '../utils';
-import { generateHashedPassword } from './utils';
 import type { VisibilityType } from '@/components/visibility-selector';
 
 // Optionally, if not using email/pass login, you can
@@ -132,28 +130,13 @@ export async function getUserByTelegramId(
   }
 }
 
-export async function createUser(email: string, password: string) {
-  const hashedPassword = generateHashedPassword(password);
-
-  try {
-    return await db.insert(user).values({
-      email,
-      password: hashedPassword,
-      billingPlan: 'free',
-      billingStatus: 'active',
-    });
-  } catch (error) {
-    console.error('Failed to create user in database');
-    throw error;
-  }
-}
+// Регистрация через пароль удалена — создание пользователя выполняется в Magic Link верификаторе
 
 export async function createGuestUser() {
   const email = `guest-${Date.now()}`;
-  const password = generateHashedPassword(generateUUID());
 
   try {
-    return await db.insert(user).values({ email, password }).returning({
+    return await db.insert(user).values({ email }).returning({
       id: user.id,
       email: user.email,
     });
@@ -352,6 +335,9 @@ export async function saveMessages({
 
 export async function getMessagesByChatId({ id }: { id: string }) {
   try {
+    if (!db) {
+      throw new Error('Нет подключения к базе данных');
+    }
     return await db
       .select()
       .from(message)

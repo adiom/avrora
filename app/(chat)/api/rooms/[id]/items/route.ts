@@ -1,7 +1,7 @@
 import { auth } from '@/app/(auth)/auth';
 import type { NextRequest } from 'next/server';
 import { addItemToRoom } from '@/lib/db/queries';
-import { ROOM_RESOURCE_TYPES } from '@/lib/types/project';
+import { ROOM_RESOURCE_TYPES } from '@/lib/types/room';
 
 type Params = {
   params: Promise<{

@@ -7,7 +7,7 @@ import { DataStreamHandler } from '@/components/data-stream-handler';
 import { auth } from '../(auth)/auth';
 import { redirect } from 'next/navigation';
 import { getRoomMeta } from '@/lib/db/queries';
-import type { RoomMeta } from '@/lib/types/project';
+import type { RoomMeta } from '@/lib/types/room';
 
 export default async function Page(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

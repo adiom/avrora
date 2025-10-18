@@ -68,7 +68,6 @@ export const message = pgTable("Message", {
 export const user = pgTable("User", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	email: varchar({ length: 64 }).notNull(),
-	password: varchar({ length: 64 }),
 	name: varchar({ length: 128 }),
 	mcpModules: json(),
 	billingPlan: varchar({ length: 32 }).default('free').notNull(),

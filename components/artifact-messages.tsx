@@ -1,6 +1,6 @@
 import { PreviewMessage, ThinkingMessage } from './message';
 import type { Vote } from '@/lib/db/schema';
-import type { UIMessage } from 'ai';
+import type { UIMessage } from '@/lib/types/messages';
 import { memo } from 'react';
 import equal from 'fast-deep-equal';
 import type { UIArtifact } from './artifact';
@@ -14,7 +14,7 @@ interface ArtifactMessagesProps {
   votes: Array<Vote> | undefined;
   messages: Array<UIMessage>;
   setMessages: UseChatHelpers['setMessages'];
-  reload: UseChatHelpers['reload'];
+  reload: UseChatHelpers['regenerate'];
   isReadonly: boolean;
   artifactStatus: UIArtifact['status'];
 }

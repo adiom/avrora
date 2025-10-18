@@ -12,10 +12,10 @@ import {
 import { DataStreamHandler } from '@/components/data-stream-handler';
 import { DEFAULT_CHAT_MODEL } from '@/lib/ai/models';
 import type { DBMessage } from '@/lib/db/schema';
-import type { Attachment } from 'ai';
+// import type { Attachment } from 'ai';
 import type { UIMessage } from '@/lib/types/messages';
 import { convertV4MessageToV5 } from '@/lib/convert-messages';
-import type { RoomMeta } from '@/lib/types/project';
+import type { RoomMeta } from '@/lib/types/room';
 
 export default async function Page(props: {
   params: Promise<{ id: string }>;
@@ -38,13 +38,22 @@ export default async function Page(props: {
     redirect('/api/auth/guest');
   }
 
+  // Диагностика доступа и видимости чата
+  console.log('[chat/page] chatId:', chat.id, 'visibility:', chat.visibility);
+  console.log('[chat/page] session user:', session.user?.id);
+
   if (chat.visibility === 'private') {
     if (!session.user) {
-      return notFound();
+      console.warn('[chat/page] private chat, no session user → 403');
+      redirect('/403');
     }
 
     if (session.user.id !== chat.userId) {
-      return notFound();
+      console.warn('[chat/page] private chat, not owner → 403', {
+        chatUserId: chat.userId,
+        sessionUserId: session.user.id,
+      });
+      redirect('/403');
     }
   }
 
@@ -86,19 +95,35 @@ export default async function Page(props: {
     id,
   });
 
+  console.log('[chat/page] messagesFromDb count:', messagesFromDb.length);
+
   function convertToUIMessages(messages: Array<DBMessage>): Array<UIMessage> {
-    return messages.map((message) => {
+    return messages.map((message, index) => {
+      // Fallback для старых рядов без parts
+      const rawParts = (message as any).parts;
+      let parts = Array.isArray(rawParts) ? rawParts : undefined;
+      if (!parts || parts.length === 0) {
+        const legacyText =
+          (message as any).content ?? (message as any).text ?? '';
+        if (legacyText && typeof legacyText === 'string') {
+          parts = [{ type: 'text', text: legacyText } as any];
+        } else {
+          parts = [] as any[];
+        }
+      }
+
       // Создаем v4 сообщение для конвертации
       const v4Message = {
         id: message.id,
         role: message.role,
-        parts: message.parts,
+        parts,
         createdAt: message.createdAt,
-        experimental_attachments: message.attachments,
-      };
-      
+        experimental_attachments: (message as any).attachments,
+      } as any;
+
       // Конвертируем в v5
-      return convertV4MessageToV5(v4Message);
+      const ui = convertV4MessageToV5(v4Message, index);
+      return ui as UIMessage;
     });
   }
 
@@ -117,7 +142,7 @@ export default async function Page(props: {
           session={session}
           autoResume={true}
           roomMeta={roomMeta}
-          roomId={resolvedRoomId}
+          // roomId убран: компонент Chat не принимает этот проп
         />
         <DataStreamHandler id={id} />
       </>
@@ -135,7 +160,7 @@ export default async function Page(props: {
         session={session}
         autoResume={true}
         roomMeta={roomMeta}
-        roomId={resolvedRoomId}
+        // roomId убран: компонент Chat не принимает этот проп
       />
       <DataStreamHandler id={id} />
     </>

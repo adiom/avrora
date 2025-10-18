@@ -107,7 +107,7 @@ export async function middleware(request: NextRequest) {
   });
 
   // Проверяем, не находимся ли мы уже на странице входа или регистрации
-  const isAuthPage = ['/login', '/register'].includes(pathname);
+  const isAuthPage = ['/login'].includes(pathname);
 
   // Перенаправляем неавторизованных пользователей на страницу входа,
   // только если они еще не на странице входа
@@ -126,8 +126,14 @@ export async function middleware(request: NextRequest) {
   }
 
   // Запрещаем доступ к страницам входа и регистрации для авторизованных пользователей
-  if (token && ['/login', '/register'].includes(pathname)) {
+  if (token && ['/login'].includes(pathname)) {
     return NextResponse.redirect(new URL('/', request.url));
+  }
+
+  // Редиректим старый путь регистрации на /login
+  if (pathname === '/register') {
+    const url = new URL('/login', request.url);
+    return NextResponse.redirect(url);
   }
 
   // Получаем оригинальный хост из заголовков
@@ -160,7 +166,6 @@ export const config = {
     '/profile',
     '/api/:path*',
     '/login',
-    '/register',
 
     /*
      * Match all request paths except for the ones starting with:

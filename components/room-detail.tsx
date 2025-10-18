@@ -30,7 +30,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/toast';
 import type { Room, RoomItem } from '@/lib/db/schema';
-import type { RoomItemDetails } from '@/lib/types/project';
+import type { RoomItemDetails } from '@/lib/types/room';
 import { fetcher } from '@/lib/utils';
 import { TrashIcon, PencilEditIcon } from '@/components/icons';
 import {

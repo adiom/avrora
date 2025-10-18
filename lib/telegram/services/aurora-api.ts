@@ -44,7 +44,7 @@ export async function sendToAuroraAPI(
 
   while (retries < MAX_RETRIES) {
     try {
-      const url = `${baseUrl}/api/chat`;
+      const url = `${baseUrl}/api/telegram`;
       const now = new Date();
 
       // Создаем v5 сообщение

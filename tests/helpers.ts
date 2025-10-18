@@ -7,7 +7,6 @@ import {
   expect,
   type Page,
 } from '@playwright/test';
-import { generateId } from 'ai';
 import { ChatPage } from './pages/chat';
 import { getUnixTime } from 'date-fns';
 
@@ -37,19 +36,22 @@ export async function createAuthenticatedContext({
   const context = await browser.newContext();
   const page = await context.newPage();
 
+  // Регистрация через пароль удалена — создаем Magic Link и логинимся
   const email = `test-${name}@playwright.com`;
-  const password = generateId(16);
 
-  await page.goto('http://localhost:3000/register');
-  await page.getByPlaceholder('user@acme.com').click();
-  await page.getByPlaceholder('user@acme.com').fill(email);
-  await page.getByLabel('Password').click();
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign Up' }).click();
+  await page.goto('http://localhost:3000/login');
+  await page.getByLabel('Email').click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Создать Magic Link' }).click();
 
-  await expect(page.getByTestId('toast')).toContainText(
-    'Account created successfully!',
-  );
+  // Ожидаем уведомление об успехе и появление ссылки (dev-режим)
+  await expect(page.getByTestId('toast')).toContainText('Magic link создан');
+
+  // В dev режиме ссылка отображается — кликаем её для верификации
+  const magicLink = await page
+    .getByRole('link', { name: /http:\/\/|https:\/\// })
+    .first();
+  await magicLink.click();
 
   const chatPage = new ChatPage(page);
   await chatPage.createNewChat();
@@ -72,10 +74,8 @@ export async function createAuthenticatedContext({
 
 export function generateRandomTestUser() {
   const email = `test-${getUnixTime(new Date())}@playwright.com`;
-  const password = generateId(16);
 
   return {
     email,
-    password,
   };
 }

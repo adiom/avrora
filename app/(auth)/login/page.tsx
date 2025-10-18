@@ -40,7 +40,6 @@ function LoginContent() {
     // Автоматически выполняем вход (один раз)
     const formData = new FormData();
     formData.append('email', magicEmail);
-    formData.append('password', ''); // Пустой пароль для Magic Link
     startTransition(() => {
       formAction(formData);
     });

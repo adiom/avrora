@@ -292,7 +292,9 @@ const PurePreviewMessage = ({
                   <MessageReasoning
                     key={key}
                     isLoading={isLoading}
-                    reasoning={part.reasoningText}
+                    reasoning={
+                      (part as any).text || (part as any).reasoning || ''
+                    }
                   />
                 );
               }
@@ -326,7 +328,9 @@ const PurePreviewMessage = ({
                             message.role === 'user',
                         })}
                       >
-                        <Markdown>{sanitizeText(part.text)}</Markdown>
+                        <Markdown>
+                          {sanitizeText((part as any).text ?? '')}
+                        </Markdown>
                       </div>
                     </div>
                   );
@@ -351,10 +355,17 @@ const PurePreviewMessage = ({
 
               if (type.startsWith('tool-')) {
                 const toolName = type.replace('tool-', '');
-                const { toolCallId, state } = part;
+                const tp = part as any;
+                const toolCallId =
+                  tp && typeof tp === 'object' ? tp.toolCallId : undefined;
+                const state =
+                  tp && typeof tp === 'object' ? tp.state : undefined;
+                if (!toolCallId || !state) {
+                  return null;
+                }
 
                 if (state === 'input-available') {
-                  const { input } = part;
+                  const input = (tp as any)?.input;
 
                   return (
                     <div
@@ -366,17 +377,17 @@ const PurePreviewMessage = ({
                       {toolName === 'getWeather' ? (
                         <Weather />
                       ) : toolName === 'createDocument' ? (
-                        <DocumentPreview isReadonly={isReadonly} args={args} />
+                        <DocumentPreview isReadonly={isReadonly} args={input} />
                       ) : toolName === 'updateDocument' ? (
                         <DocumentToolCall
                           type="update"
-                          args={args}
+                          args={input}
                           isReadonly={isReadonly}
                         />
                       ) : toolName === 'requestSuggestions' ? (
                         <DocumentToolCall
                           type="request-suggestions"
-                          args={args}
+                          args={input}
                           isReadonly={isReadonly}
                         />
                       ) : toolName === 'mcpDeepresearch' ? (
@@ -391,9 +402,9 @@ const PurePreviewMessage = ({
                               Анализирую страницу…
                             </div>
                             <div className="text-xs text-muted-foreground break-all">
-                              {args?.url}
-                              {args?.analysisType
-                                ? ` • ${args.analysisType}`
+                              {(input as any)?.url}
+                              {(input as any)?.analysisType
+                                ? ` • ${(input as any).analysisType}`
                                 : ''}
                             </div>
                           </div>
@@ -404,7 +415,7 @@ const PurePreviewMessage = ({
                 }
 
                 if (state === 'output-available') {
-                  const { output } = part;
+                  const output = (tp as any)?.output;
 
                   return (
                     <div key={toolCallId}>
@@ -661,9 +672,9 @@ export const ThinkingMessage = ({
                   Действия Авроры:
                 </div>
                 <div className="space-y-1">
-                  {actionLog.map((action, index) => (
+                  {actionLog.map((action) => (
                     <div
-                      key={`${action}-${index}`}
+                      key={action}
                       className="text-xs text-gray-700 dark:text-gray-300"
                     >
                       {action}

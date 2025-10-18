@@ -1,4 +1,4 @@
-import type { UIMessage } from 'ai';
+import type { UIMessage } from '@/lib/types/messages';
 import { PreviewMessage, ThinkingMessage } from './message';
 import { Greeting } from './greeting';
 import { memo } from 'react';
@@ -14,7 +14,7 @@ interface MessagesProps {
   votes: Array<Vote> | undefined;
   messages: Array<UIMessage>;
   setMessages: UseChatHelpers['setMessages'];
-  reload: UseChatHelpers['reload'];
+  reload: UseChatHelpers['regenerate'];
   isReadonly: boolean;
   isArtifactVisible: boolean;
 }

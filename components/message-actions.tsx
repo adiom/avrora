@@ -1,10 +1,10 @@
 import type { UIMessage } from '@/lib/types/messages';
-import { useSWRConfig } from 'swr';
+// import { useSWRConfig } from 'swr'; // Голосование отключено
 import { useCopyToClipboard } from 'usehooks-ts';
 
 import type { Vote } from '@/lib/db/schema';
 
-import { CopyIcon, ThumbDownIcon, ThumbUpIcon } from './icons';
+import { CopyIcon } from './icons';
 import { Button } from './ui/button';
 import {
   Tooltip,
@@ -27,7 +27,7 @@ export function PureMessageActions({
   vote: Vote | undefined;
   isLoading: boolean;
 }) {
-  const { mutate } = useSWRConfig();
+  // const { mutate } = useSWRConfig(); // Голосование отключено
   const [_, copyToClipboard] = useCopyToClipboard();
 
   if (isLoading) return null;
@@ -63,111 +63,38 @@ export function PureMessageActions({
           <TooltipContent>Copy</TooltipContent>
         </Tooltip>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              data-testid="message-upvote"
-              className="py-1 px-2 h-fit text-muted-foreground !pointer-events-auto"
-              disabled={vote?.isUpvoted}
-              variant="outline"
-              onClick={async () => {
-                const upvote = fetch('/api/vote', {
-                  method: 'PATCH',
-                  body: JSON.stringify({
-                    chatId,
-                    messageId: message.id,
-                    type: 'up',
-                  }),
-                });
+        {/* Голосование отключено */}
+        {false && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                data-testid="message-upvote"
+                className="py-1 px-2 h-fit text-muted-foreground !pointer-events-auto"
+                disabled={vote?.isUpvoted}
+                variant="outline"
+              >
+                {/* <ThumbUpIcon /> */}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Голосовать за ответ</TooltipContent>
+          </Tooltip>
+        )}
 
-                toast.promise(upvote, {
-                  loading: 'Голосую за ответ...',
-                  success: () => {
-                    mutate<Array<Vote>>(
-                      `/api/vote?chatId=${chatId}`,
-                      (currentVotes) => {
-                        if (!currentVotes) return [];
-
-                        const votesWithoutCurrent = currentVotes.filter(
-                          (vote) => vote.messageId !== message.id,
-                        );
-
-                        return [
-                          ...votesWithoutCurrent,
-                          {
-                            chatId,
-                            messageId: message.id,
-                            isUpvoted: true,
-                          },
-                        ];
-                      },
-                      { revalidate: false },
-                    );
-
-                    return 'Ответ отмечен как полезный!';
-                  },
-                  error: 'Не удалось проголосовать за ответ.',
-                });
-              }}
-            >
-              <ThumbUpIcon />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Голосовать за ответ</TooltipContent>
-        </Tooltip>
-
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              data-testid="message-downvote"
-              className="py-1 px-2 h-fit text-muted-foreground !pointer-events-auto"
-              variant="outline"
-              disabled={vote && !vote.isUpvoted}
-              onClick={async () => {
-                const downvote = fetch('/api/vote', {
-                  method: 'PATCH',
-                  body: JSON.stringify({
-                    chatId,
-                    messageId: message.id,
-                    type: 'down',
-                  }),
-                });
-
-                toast.promise(downvote, {
-                  loading: 'Голосую против ответа...',
-                  success: () => {
-                    mutate<Array<Vote>>(
-                      `/api/vote?chatId=${chatId}`,
-                      (currentVotes) => {
-                        if (!currentVotes) return [];
-
-                        const votesWithoutCurrent = currentVotes.filter(
-                          (vote) => vote.messageId !== message.id,
-                        );
-
-                        return [
-                          ...votesWithoutCurrent,
-                          {
-                            chatId,
-                            messageId: message.id,
-                            isUpvoted: false,
-                          },
-                        ];
-                      },
-                      { revalidate: false },
-                    );
-
-                    return 'Ответ отмечен как неполезный!';
-                  },
-                  error: 'Не удалось проголосовать против ответа.',
-                });
-              }}
-            >
-              <ThumbDownIcon />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Голосовать против ответа</TooltipContent>
-        </Tooltip>
+        {false && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                data-testid="message-downvote"
+                className="py-1 px-2 h-fit text-muted-foreground !pointer-events-auto"
+                variant="outline"
+                disabled={vote && !vote.isUpvoted}
+              >
+                {/* <ThumbDownIcon /> */}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Голосовать против ответа</TooltipContent>
+          </Tooltip>
+        )}
       </div>
     </TooltipProvider>
   );

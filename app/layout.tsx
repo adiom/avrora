@@ -2,11 +2,12 @@ import { Toaster } from 'sonner';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/components/theme-provider';
-import Script from 'next/script';
-import { SpeedInsights } from '@vercel/speed-insights/next';
+// import Script from 'next/script';
+// import { SpeedInsights } from '@vercel/speed-insights/next';
 
 import './globals.css';
 import { SessionProvider } from 'next-auth/react';
+import { DataStreamProvider } from '@/components/data-stream-provider';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://canfly.org'),
@@ -104,7 +105,9 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <Toaster position="top-center" />
-          <SessionProvider>{children}</SessionProvider>
+          <SessionProvider>
+            <DataStreamProvider>{children}</DataStreamProvider>
+          </SessionProvider>
         </ThemeProvider>
 
         {/* Яндекс.Метрика

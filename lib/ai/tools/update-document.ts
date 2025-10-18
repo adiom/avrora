@@ -27,13 +27,19 @@ export const updateDocument = ({ session, dataStream }: UpdateDocumentProps) =>
         };
       }
 
-      dataStream.write({
-        'type': 'data',
-
-        'value': [{
-          type: 'clear',
-          content: document.title,
-        }]
+      (dataStream as any).write({
+        type: 'data',
+        value: [
+          { type: 'clear', content: document.title },
+          {
+            type: 'tool-progress',
+            content: {
+              tool: 'updateDocument',
+              stage: 'start',
+              message: 'Начинаю обновление',
+            },
+          },
+        ],
       });
 
       const documentHandler = documentHandlersByArtifactKind.find(
@@ -76,19 +82,35 @@ export const updateDocument = ({ session, dataStream }: UpdateDocumentProps) =>
           error instanceof Error ? error.message : 'Неизвестная ошибка';
 
         // Отправляем ошибку в dataStream вместо throw
-        dataStream.write({
-          'type': 'data',
-
-          'value': [{
-            type: 'error',
-            content: errorMessage,
-          }]
+        (dataStream as any).write({
+          type: 'data',
+          value: [
+            { type: 'error', content: errorMessage },
+            {
+              type: 'tool-progress',
+              content: {
+                tool: 'updateDocument',
+                stage: 'finish',
+                message: 'Ошибка обновления',
+              },
+            },
+          ],
         });
       }
 
-      dataStream.write({
-        'type': 'data',
-        'value': [{ type: 'finish', content: '' }]
+      (dataStream as any).write({
+        type: 'data',
+        value: [
+          { type: 'finish', content: '' },
+          {
+            type: 'tool-progress',
+            content: {
+              tool: 'updateDocument',
+              stage: 'finish',
+              message: 'Обновление завершено',
+            },
+          },
+        ],
       });
 
       return {

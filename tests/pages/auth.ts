@@ -9,31 +9,22 @@ export class AuthPage {
     await expect(this.page.getByRole('heading')).toContainText('Вход');
   }
 
-  async gotoRegister() {
-    await this.page.goto('/register');
-    await expect(this.page.getByRole('heading')).toContainText('Регистрация');
-  }
+  // Регистрация больше не используется — вход через Magic Link
 
-  async register(email: string, password: string) {
-    await this.gotoRegister();
-    await this.page.getByPlaceholder('user@example.com').click();
-    await this.page.getByPlaceholder('user@example.com').fill(email);
-    await this.page.getByLabel('Пароль').click();
-    await this.page.getByLabel('Пароль').fill(password);
-    await this.page.getByRole('button', { name: 'Зарегистрироваться' }).click();
-  }
-
-  async login(email: string, password: string) {
+  async loginViaMagicLink(email: string) {
     await this.gotoLogin();
-    await this.page.getByPlaceholder('user@example.com').click();
-    await this.page.getByPlaceholder('user@example.com').fill(email);
-    await this.page.getByLabel('Пароль').click();
-    await this.page.getByLabel('Пароль').fill(password);
-    await this.page.getByRole('button', { name: 'Войти' }).click();
+    await this.page.getByLabel('Email').click();
+    await this.page.getByLabel('Email').fill(email);
+    await this.page.getByRole('button', { name: 'Создать Magic Link' }).click();
+    await this.expectToastToContain('Magic link создан');
+    const magicLink = await this.page
+      .getByRole('link', { name: /http:\/\/|https:\/\// })
+      .first();
+    await magicLink.click();
   }
 
-  async logout(email: string, password: string) {
-    await this.login(email, password);
+  async logoutViaMagicLink(email: string) {
+    await this.loginViaMagicLink(email);
     await this.page.waitForURL('/');
 
     await this.openSidebar();
