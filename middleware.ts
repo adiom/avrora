@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import { isDevelopmentEnvironment } from './lib/constants';
+import { loadRuntimeConfig } from './lib/runtime-config';
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -46,6 +47,11 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Пропускаем страницу настройки и её API
+  if (pathname.startsWith('/setup') || pathname.startsWith('/api/setup')) {
+    return response;
+  }
+
   // Пропускаем запросы к API чата с ботом (проверяем заголовок x-bot-token)
   if (pathname.startsWith('/api/chat') && request.headers.get('x-bot-token')) {
     return response;
@@ -58,6 +64,41 @@ export async function middleware(request: NextRequest) {
   ) {
     return response;
   }
+
+  // Загружаем runtime конфигурацию из БД
+  await loadRuntimeConfig();
+
+  // Проверяем конфигурацию через API endpoint
+  try {
+    const setupCheckUrl = new URL('/api/setup/check', request.url);
+    const setupCheckResponse = await fetch(setupCheckUrl.toString(), {
+      headers: {
+        'x-forwarded-for': request.headers.get('x-forwarded-for') || '',
+        'x-forwarded-host': request.headers.get('x-forwarded-host') || '',
+        'x-forwarded-proto': request.headers.get('x-forwarded-proto') || 'http',
+      },
+    });
+
+    if (setupCheckResponse.ok) {
+      const setupStatus = await setupCheckResponse.json();
+      if (!setupStatus.configured) {
+        return NextResponse.redirect(new URL('/setup', request.url));
+      }
+    } else {
+      // Если API недоступен, показываем setup
+      return NextResponse.redirect(new URL('/setup', request.url));
+    }
+  } catch (error) {
+    // Если произошла ошибка, показываем setup
+    console.error('Setup check failed:', error);
+    return NextResponse.redirect(new URL('/setup', request.url));
+  }
+
+  // AUTH_SECRET теперь загружается из БД через runtime-config
+  // Проверка AUTH_SECRET удалена, так как конфигурация загружается из БД
+
+  // Убираем логику очистки cookies при смене AUTH_SECRET
+  // Это предотвращает проблемы с авторизацией
 
   const token = await getToken({
     req: request,

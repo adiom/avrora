@@ -324,3 +324,28 @@ export const inboxMessage = pgTable('InboxMessage', {
 });
 
 export type InboxMessage = InferSelectModel<typeof inboxMessage>;
+
+// Системная конфигурация
+export const systemConfig = pgTable('SystemConfig', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  key: varchar('key', { length: 64 }).notNull().unique(),
+  value: text('value'),
+  encrypted: boolean('encrypted').notNull().default(false),
+  description: text('description'),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow(),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+});
+
+export type SystemConfig = InferSelectModel<typeof systemConfig>;
+
+// Redis конфигурация
+export const redisConfig = pgTable('RedisConfig', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  key: varchar('key', { length: 64 }).notNull().unique(),
+  value: text('value'),
+  description: text('description'),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow(),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+});
+
+export type RedisConfig = InferSelectModel<typeof redisConfig>;

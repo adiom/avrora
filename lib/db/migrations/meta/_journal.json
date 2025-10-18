@@ -141,6 +141,20 @@
       "when": 1760560943907,
       "tag": "0019_breezy_ultimo",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1760771087952,
+      "tag": "0020_legal_crusher_hogan",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1760784267628,
+      "tag": "0021_damp_kitty_pryde",
+      "breakpoints": true
     }
   ]
 }

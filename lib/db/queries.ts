@@ -54,16 +54,35 @@ import type { VisibilityType } from '@/components/visibility-selector';
 // use the Drizzle adapter for Auth.js / NextAuth
 // https://authjs.dev/reference/adapter/drizzle
 
-// biome-ignore lint: Forbidden non-null assertion.
-const client = postgres(process.env.POSTGRES_URL!);
-export const db = drizzle(client);
+// Создаём клиент БД только если есть POSTGRES_URL
+let client: postgres.Sql | null = null;
+let db: ReturnType<typeof drizzle> | null = null;
+
+try {
+  if (process.env.POSTGRES_URL) {
+    client = postgres(process.env.POSTGRES_URL);
+    db = drizzle(client);
+  }
+} catch (error) {
+  console.error('Failed to connect to database:', error);
+}
+
+export { db };
 
 // ID специального пользователя guest для просмотра всех гостевых чатов
 const GUEST_USER_ID = '9dc801eb-ccea-40d3-97c6-199890dc94a9';
 
+// Вспомогательная функция для проверки подключения к БД
+function ensureDbConnected() {
+  if (!db) {
+    throw new Error('Database not connected. Please configure the system first.');
+  }
+}
+
 export async function getUser(email: string): Promise<Array<User>> {
+  ensureDbConnected();
   try {
-    return await db.select().from(user).where(eq(user.email, email));
+    return await db!.select().from(user).where(eq(user.email, email));
   } catch (error) {
     console.error('Failed to get user from database');
     throw error;
@@ -71,8 +90,9 @@ export async function getUser(email: string): Promise<Array<User>> {
 }
 
 export async function getUserById(id: string): Promise<User | null> {
+  ensureDbConnected();
   try {
-    const [userData] = await db
+    const [userData] = await db!
       .select()
       .from(user)
       .where(eq(user.id, id))
@@ -87,8 +107,9 @@ export async function getUserById(id: string): Promise<User | null> {
 export async function getUserByTelegramId(
   telegramId: string,
 ): Promise<User | null> {
+  ensureDbConnected();
   try {
-    const [userData] = await db
+    const [userData] = await db!
       .select()
       .from(user)
       .where(eq(user.telegramId, telegramId))
@@ -781,6 +802,7 @@ export async function createRoom({
   icon?: string;
   color?: string;
 }): Promise<Room> {
+  ensureDbConnected();
   try {
     const [createdRoom] = await db
       .insert(room)
@@ -948,7 +970,7 @@ export async function addItemToRoom({
   resourceType: RoomResourceType;
 }): Promise<RoomItem | null> {
   try {
-    return await db.transaction(async (tx) => {
+    return await db!.transaction(async (tx) => {
       const [folder] = await tx
         .select({ id: room.id })
         .from(room)
@@ -1017,8 +1039,9 @@ export async function removeItemFromRoom({
   itemId: string;
   userId: string;
 }): Promise<boolean> {
+  ensureDbConnected();
   try {
-    return await db.transaction(async (tx) => {
+    return await db!.transaction(async (tx) => {
       const [item] = await tx
         .select()
         .from(roomItem)

@@ -6,7 +6,16 @@ import type { DefaultJWT } from 'next-auth/jwt';
 
 // Проверяем наличие AUTH_SECRET
 if (!process.env.AUTH_SECRET) {
-  throw new Error('AUTH_SECRET не установлен в переменных окружения');
+  // Если AUTH_SECRET не задан, создаем временный для работы setup страницы
+  // В production это должно быть задано в переменных окружения
+  if (process.env.NODE_ENV === 'development') {
+    console.warn(
+      'AUTH_SECRET не установлен, используем временный ключ для разработки',
+    );
+    process.env.AUTH_SECRET = `temp-secret-for-setup-${Math.random().toString(36)}`;
+  } else {
+    throw new Error('AUTH_SECRET не установлен в переменных окружения');
+  }
 }
 
 // console.log(
@@ -88,6 +97,19 @@ export const {
       }
 
       return session;
+    },
+  },
+  events: {
+    async signOut() {
+      // При выходе очищаем все cookies
+      if (typeof window !== 'undefined') {
+        document.cookie.split(';').forEach((cookie) => {
+          const eqPos = cookie.indexOf('=');
+          const name =
+            eqPos > -1 ? cookie.substr(0, eqPos).trim() : cookie.trim();
+          document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+        });
+      }
     },
   },
 });
