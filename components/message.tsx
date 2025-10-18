@@ -236,6 +236,7 @@ const PurePreviewMessage = ({
 }) => {
   const [mode, setMode] = useState<'view' | 'edit'>('view');
 
+  /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
   return (
     <AnimatePresence>
       <motion.div
@@ -291,7 +292,7 @@ const PurePreviewMessage = ({
                   <MessageReasoning
                     key={key}
                     isLoading={isLoading}
-                    reasoning={part.reasoning}
+                    reasoning={part.reasoningText}
                   />
                 );
               }
@@ -511,6 +512,7 @@ export const ThinkingMessage = ({
     const lastMessage = messages[messages.length - 1];
     if (lastMessage.role !== 'assistant' || !lastMessage.parts) return [];
 
+    /* FIXME(@ai-sdk-upgrade-v5): The `part.toolInvocation.toolName` property has been removed. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#tool-part-type-changes-uimessage */
     return lastMessage.parts
       .filter(
         (part: any) =>

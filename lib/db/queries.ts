@@ -2455,8 +2455,8 @@ export async function saveMessageAnalytics({
       messageId,
       modelId: analytics.modelId,
       resolvedModelId: analytics.resolvedModelId,
-      promptTokens: analytics.usage.promptTokens,
-      completionTokens: analytics.usage.completionTokens,
+      inputTokens: analytics.usage.inputTokens,
+      outputTokens: analytics.usage.outputTokens,
       totalTokens: analytics.usage.totalTokens,
       durationMs: analytics.timing.total,
       firstTokenMs: analytics.timing.firstToken,
@@ -2468,7 +2468,7 @@ export async function saveMessageAnalytics({
       temperature: analytics.params?.temperature
         ? Math.round(analytics.params.temperature * 100)
         : null,
-      maxTokens: analytics.params?.maxTokens || null,
+      maxOutputTokens: analytics.params?.maxOutputTokens || null,
       errorMessage: analytics.error,
     });
   } catch (error) {
@@ -2520,8 +2520,8 @@ export async function getChatAnalytics({
           id: messageAnalytics.id,
           modelId: messageAnalytics.modelId,
           resolvedModelId: messageAnalytics.resolvedModelId,
-          promptTokens: messageAnalytics.promptTokens,
-          completionTokens: messageAnalytics.completionTokens,
+          inputTokens: messageAnalytics.inputTokens,
+          outputTokens: messageAnalytics.outputTokens,
           totalTokens: messageAnalytics.totalTokens,
           durationMs: messageAnalytics.durationMs,
           firstTokenMs: messageAnalytics.firstTokenMs,
@@ -2529,7 +2529,7 @@ export async function getChatAnalytics({
           reasoningSteps: messageAnalytics.reasoningSteps,
           finishReason: messageAnalytics.finishReason,
           temperature: messageAnalytics.temperature,
-          maxTokens: messageAnalytics.maxTokens,
+          maxOutputTokens: messageAnalytics.maxOutputTokens,
           errorMessage: messageAnalytics.errorMessage,
         },
       })

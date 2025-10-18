@@ -53,9 +53,13 @@ export const imageDocumentHandler = createDocumentHandler<'image'>({
 
     draftContent = base64Data;
 
-    dataStream.writeData({
-      type: 'image-delta',
-      content: base64Data,
+    dataStream.write({
+      'type': 'data',
+
+      'value': [{
+        type: 'image-delta',
+        content: base64Data,
+      }]
     });
 
     return draftContent;
@@ -111,9 +115,13 @@ export const imageDocumentHandler = createDocumentHandler<'image'>({
 
     draftContent = base64Data;
 
-    dataStream.writeData({
-      type: 'image-delta',
-      content: base64Data,
+    dataStream.write({
+      'type': 'data',
+
+      'value': [{
+        type: 'image-delta',
+        content: base64Data,
+      }]
     });
 
     return draftContent;

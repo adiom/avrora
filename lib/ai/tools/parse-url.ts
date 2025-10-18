@@ -1,6 +1,6 @@
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { tool } from 'ai';
-import type { DataStreamWriter } from 'ai';
+import type { UIMessageStreamWriter } from 'ai';
 import type { Session } from 'next-auth';
 import { generateUUID } from '@/lib/utils';
 import { chromium } from 'playwright';
@@ -51,13 +51,13 @@ class DataStream {
 }
 
 // Функция для создания нового экземпляра потока данных
-function createDataStream() {
+function createUIMessageStream() {
   return new DataStream();
 }
 
 interface ParseUrlProps {
   session: Session;
-  dataStream: DataStreamWriter;
+  dataStream: UIMessageStreamWriter;
 }
 
 interface ParsedContent {
@@ -103,7 +103,7 @@ function isValidUrl(url: string) {
 export const parseUrl = () =>
   tool({
     description: 'Анализирует содержимое веб-страницы по указанному URL',
-    parameters: z.object({
+    inputSchema: z.object({
       url: z.string().describe('URL веб-страницы для анализа'),
       analysisType: z
         .enum([
@@ -129,18 +129,22 @@ export const parseUrl = () =>
       );
 
       // Создаем новый экземпляр потока данных для каждого вызова
-      const dataStream = createDataStream();
+      const dataStream = createUIMessageStream();
 
       try {
         // Валидация URL
         if (!isValidUrl(url)) {
-          await dataStream.writeData({
-            type: 'url_analysis_error',
-            content: {
-              error:
-                'Неверный URL. Поддерживаются только HTTP и HTTPS протоколы.',
-              url,
-            },
+          await dataStream.write({
+            'type': 'data',
+
+            'value': [{
+              type: 'url_analysis_error',
+              content: {
+                error:
+                  'Неверный URL. Поддерживаются только HTTP и HTTPS протоколы.',
+                url,
+              },
+            }]
           });
           await dataStream.close();
           return dataStream.getReadableStream();
@@ -148,13 +152,17 @@ export const parseUrl = () =>
 
         console.log('execute: отправка сообщения о начале обработки');
         // Отправляем сообщение о начале обработки
-        await dataStream.writeData({
-          type: 'url_analysis_status',
-          content: {
-            status: 'processing',
-            message: 'Получение содержимого страницы...',
-            url,
-          },
+        await dataStream.write({
+          'type': 'data',
+
+          'value': [{
+            type: 'url_analysis_status',
+            content: {
+              status: 'processing',
+              message: 'Получение содержимого страницы...',
+              url,
+            },
+          }]
         });
 
         console.log('execute: вызов fetchUrlContent');
@@ -162,38 +170,50 @@ export const parseUrl = () =>
         const parsedData = await fetchUrlContent(url);
 
         if (!parsedData) {
-          await dataStream.writeData({
-            type: 'url_analysis_error',
-            content: {
-              error: 'Не удалось получить содержимое страницы',
-              url,
-            },
+          await dataStream.write({
+            'type': 'data',
+
+            'value': [{
+              type: 'url_analysis_error',
+              content: {
+                error: 'Не удалось получить содержимое страницы',
+                url,
+              },
+            }]
           });
           await dataStream.close();
           return dataStream.getReadableStream();
         }
 
         // Отправляем базовую информацию о странице
-        await dataStream.writeData({
-          type: 'url_content',
-          content: {
-            url,
-            title: parsedData.title || 'Без названия',
-            description: parsedData.description || '',
-            contentLength: parsedData.content?.length || 0,
-            wordCount: parsedData.wordCount || 0,
-            metadata: parsedData.metadata || {},
-          },
+        await dataStream.write({
+          'type': 'data',
+
+          'value': [{
+            type: 'url_content',
+            content: {
+              url,
+              title: parsedData.title || 'Без названия',
+              description: parsedData.description || '',
+              contentLength: parsedData.content?.length || 0,
+              wordCount: parsedData.wordCount || 0,
+              metadata: parsedData.metadata || {},
+            },
+          }]
         });
 
         // Отправляем сообщение о начале анализа
-        await dataStream.writeData({
-          type: 'url_analysis_status',
-          content: {
-            status: 'analyzing',
-            message: `Выполняется ${analysisType} анализ...`,
-            url,
-          },
+        await dataStream.write({
+          'type': 'data',
+
+          'value': [{
+            type: 'url_analysis_status',
+            content: {
+              status: 'analyzing',
+              message: `Выполняется ${analysisType} анализ...`,
+              url,
+            },
+          }]
         });
 
         // 2. Анализ содержимого в зависимости от типа анализа
@@ -201,33 +221,45 @@ export const parseUrl = () =>
 
         // 3. Отправка результатов через dataStream
         const resultId = generateUUID();
-        await dataStream.writeData({
-          type: 'url_analysis',
-          content: {
-            id: resultId,
-            url,
-            analysisType,
-            result: analysisResult,
-            timestamp: new Date().toISOString(),
-          },
+        await dataStream.write({
+          'type': 'data',
+
+          'value': [{
+            type: 'url_analysis',
+            content: {
+              id: resultId,
+              url,
+              analysisType,
+              result: analysisResult,
+              timestamp: new Date().toISOString(),
+            },
+          }]
         });
 
         // Отправляем сообщение о завершении анализа
-        await dataStream.writeData({
-          type: 'url_analysis_status',
-          content: {
-            status: 'completed',
-            message: 'Анализ успешно завершен',
-            url,
-          },
+        await dataStream.write({
+          'type': 'data',
+
+          'value': [{
+            type: 'url_analysis_status',
+            content: {
+              status: 'completed',
+              message: 'Анализ успешно завершен',
+              url,
+            },
+          }]
         });
       } catch (error) {
-        await dataStream.writeData({
-          type: 'url_analysis_error',
-          content: {
-            error: `Произошла ошибка: ${error instanceof Error ? error.message : String(error)}`,
-            url,
-          },
+        await dataStream.write({
+          'type': 'data',
+
+          'value': [{
+            type: 'url_analysis_error',
+            content: {
+              error: `Произошла ошибка: ${error instanceof Error ? error.message : String(error)}`,
+              url,
+            },
+          }]
         });
       } finally {
         // Закрываем поток данных

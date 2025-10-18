@@ -10,7 +10,7 @@
  */
 
 import { config } from 'dotenv';
-import { streamText } from 'ai';
+import { streamText, stepCountIs } from 'ai';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { myProvider, getLanguageModelId } from '../lib/ai/providers';
 import { generateUUID } from '../lib/utils';
@@ -225,13 +225,19 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
     const result = await streamText({
       model: openrouter.languageModel('openai/gpt-5-mini'),
       system: REFLECTION_SYSTEM_PROMPT,
+
       messages: [
         {
           role: 'user',
-          content: topic,
+
+          parts: [{
+            type: 'text',
+            text: topic
+          }]
         },
       ],
-      maxSteps: 1,
+
+      stopWhen: stepCountIs(1)
     });
 
     let fullResponse = '';

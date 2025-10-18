@@ -406,8 +406,8 @@ export const messageAnalytics = pgTable('MessageAnalytics', {
     .unique(), // 1:1 связь с Message_v2
   modelId: varchar('modelId', { length: 64 }).notNull(), // ключ модели из providers
   resolvedModelId: varchar('resolvedModelId', { length: 128 }).notNull(), // фактический ID провайдера
-  promptTokens: integer('promptTokens').notNull().default(0),
-  completionTokens: integer('completionTokens').notNull().default(0),
+  inputTokens: integer('promptTokens').notNull().default(0),
+  outputTokens: integer('completionTokens').notNull().default(0),
   totalTokens: integer('totalTokens').notNull().default(0),
   durationMs: integer('durationMs').notNull().default(0), // общее время генерации
   firstTokenMs: integer('firstTokenMs').notNull().default(0), // time to first token
@@ -441,7 +441,7 @@ export const messageAnalytics = pgTable('MessageAnalytics', {
     .default('stop'), // stop/length/tool-calls/error
   systemPrompt: text('systemPrompt'), // для отладки
   temperature: integer('temperature'), // float как integer * 100
-  maxTokens: integer('maxTokens'),
+  maxOutputTokens: integer('maxTokens'),
   errorMessage: text('errorMessage'),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
 });

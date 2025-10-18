@@ -1,6 +1,6 @@
 import { generateUUID } from '@/lib/utils';
-import { type DataStreamWriter, tool } from 'ai';
-import { z } from 'zod';
+import { type UIMessageStreamWriter, tool } from 'ai';
+import { z } from 'zod/v3';
 import type { Session } from 'next-auth';
 import {
   artifactKinds,
@@ -10,7 +10,7 @@ import type { ArtifactBrief } from '@/lib/ai/brief';
 
 interface CreateDocumentProps {
   session: Session;
-  dataStream: DataStreamWriter;
+  dataStream: UIMessageStreamWriter;
   defaultBrief?: ArtifactBrief;
 }
 
@@ -22,7 +22,7 @@ export const createDocument = ({
   tool({
     description:
       'Create a document for a writing or content creation activities. This tool will call other functions that will generate the contents of the document based on the title and kind.',
-    parameters: z.object({
+    inputSchema: z.object({
       title: z.string(),
       kind: z.enum(artifactKinds),
       brief: z
@@ -59,27 +59,43 @@ export const createDocument = ({
       };
       console.log('📊 Document creation log:', logData);
 
-      dataStream.writeData({
-        type: 'kind',
-        content: kind,
+      dataStream.write({
+        'type': 'data',
+
+        'value': [{
+          type: 'kind',
+          content: kind,
+        }]
       });
       console.log('📤 Wrote kind to dataStream:', kind);
 
-      dataStream.writeData({
-        type: 'id',
-        content: id,
+      dataStream.write({
+        'type': 'data',
+
+        'value': [{
+          type: 'id',
+          content: id,
+        }]
       });
       console.log('📤 Wrote id to dataStream:', id);
 
-      dataStream.writeData({
-        type: 'title',
-        content: title,
+      dataStream.write({
+        'type': 'data',
+
+        'value': [{
+          type: 'title',
+          content: title,
+        }]
       });
       console.log('📤 Wrote title to dataStream:', title);
 
-      dataStream.writeData({
-        type: 'clear',
-        content: '',
+      dataStream.write({
+        'type': 'data',
+
+        'value': [{
+          type: 'clear',
+          content: '',
+        }]
       });
       console.log('📤 Wrote clear to dataStream');
 
@@ -123,13 +139,20 @@ export const createDocument = ({
           error instanceof Error ? error.message : 'Неизвестная ошибка';
 
         // Отправляем ошибку в dataStream вместо throw
-        dataStream.writeData({
-          type: 'error',
-          content: errorMessage,
+        dataStream.write({
+          'type': 'data',
+
+          'value': [{
+            type: 'error',
+            content: errorMessage,
+          }]
         });
       }
 
-      dataStream.writeData({ type: 'finish', content: '' });
+      dataStream.write({
+        'type': 'data',
+        'value': [{ type: 'finish', content: '' }]
+      });
       console.log('📤 Wrote finish to dataStream');
 
       const result = {

@@ -15,6 +15,7 @@ interface AuroraRequestData {
     role: 'user';
     content: string;
     parts: Array<{ type: 'text'; text: string }>;
+    /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
     experimental_attachments?: Array<{
       url: string;
       name: string;
@@ -64,6 +65,7 @@ export async function sendToAuroraAPI(
 
       // Добавляем вложение с изображением, если есть
       if (imageUrl) {
+        /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
         requestData.message.experimental_attachments = [
           {
             url: imageUrl,

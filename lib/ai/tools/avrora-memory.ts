@@ -1,5 +1,5 @@
 import { tool } from 'ai';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { generateEmbedding } from '../embeddings';
 import { saveMemory, searchMemoryByVector } from '@/lib/db/queries';
 
@@ -23,7 +23,7 @@ export const addToMemory = ({ userId }: { userId?: string }) =>
 2. Полезность - поможет в будущих диалогах?
 3. Обобщаемость - применимо к разным ситуациям?
 4. Важность - насколько значимо (честная оценка 1-10)?`,
-    parameters: z.object({
+    inputSchema: z.object({
       category: z
         .enum(['insight', 'pattern', 'knowledge', 'decision', 'reflection'])
         .describe(
@@ -102,7 +102,7 @@ export const addToAvroraMemory = () =>
 - Хочешь запомнить философское размышление о жизни
 
 Это НЕ для информации о конкретном пользователе - для этого используй addToMemory.`,
-    parameters: z.object({
+    inputSchema: z.object({
       category: z
         .enum(['insight', 'pattern', 'knowledge', 'decision', 'reflection'])
         .describe('Категория воспоминания'),
@@ -163,7 +163,7 @@ export const searchMemory = ({ userId }: { userId: string }) =>
 - Ищешь свои размышления на похожую тему
 
 Поиск работает по смыслу, а не по точным словам.`,
-    parameters: z.object({
+    inputSchema: z.object({
       query: z
         .string()
         .describe('Поисковый запрос - что ищешь (описание своими словами)'),

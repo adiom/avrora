@@ -1,9 +1,9 @@
 import { tool } from 'ai';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 
 export const mcpDeepresearch = tool({
   description: 'Perform deep research using MCP',
-  parameters: z.object({
+  inputSchema: z.object({
     query: z.string().describe('The search query to research'),
     depth: z
       .number()

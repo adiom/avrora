@@ -51,23 +51,24 @@ export function Chat({
     initialVisibilityType,
   });
 
+  const [input, setInput] = useState('');
+
   const {
     messages,
     setMessages,
     handleSubmit,
-    input,
     setInput,
     append,
     status,
     stop,
     reload,
-    experimental_resume,
+    experimental_resume
   } = useChat({
     id,
     initialMessages,
     experimental_throttle: 100,
-    sendExtraMessageFields: true,
     generateId: generateUUID,
+
     experimental_prepareRequestBody: (body) => {
       const payload: Record<string, unknown> = {
         id,
@@ -82,15 +83,17 @@ export function Chat({
 
       return payload;
     },
+
     onFinish: () => {
       mutate(unstable_serialize(getChatHistoryPaginationKey));
     },
+
     onError: (error) => {
       toast({
         type: 'error',
         description: error.message,
       });
-    },
+    }
   });
 
   useEffect(() => {

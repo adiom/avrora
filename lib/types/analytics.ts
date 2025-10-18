@@ -34,7 +34,7 @@ export interface MessageAnalyticsData {
   systemPrompt?: string;
   params?: {
     temperature?: number;
-    maxTokens?: number;
+    maxOutputTokens?: number;
   };
   error?: string;
 }
@@ -55,7 +55,7 @@ export interface MessageAnalytics {
   finishReason: string;
   systemPrompt?: string;
   temperature?: number;
-  maxTokens?: number;
+  maxOutputTokens?: number;
   errorMessage?: string;
   createdAt: Date;
 }

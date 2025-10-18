@@ -1,11 +1,12 @@
 import {
   appendClientMessage,
   appendResponseMessages,
-  createDataStream,
+  createUIMessageStream,
   smoothStream,
   streamText,
-  type Message,
+  type UIMessage,
   type Attachment,
+  stepCountIs,
 } from 'ai';
 import { auth, type UserType } from '@/app/(auth)/auth';
 import { buildSystemPrompt, type PromptContext } from '@/lib/ai/prompts';
@@ -295,6 +296,7 @@ export async function POST(request: Request) {
             const toolCallId = part.toolInvocation.toolCallId;
             const hasResult = completedToolCallIds.has(toolCallId);
 
+            /* FIXME(@ai-sdk-upgrade-v5): The `part.toolInvocation.toolName` property has been removed. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#tool-part-type-changes-uimessage */
             console.log(
               '🔍 Checking tool-invocation:',
               part.toolInvocation.toolName,
@@ -305,6 +307,7 @@ export async function POST(request: Request) {
             );
 
             if (!hasResult) {
+              /* FIXME(@ai-sdk-upgrade-v5): The `part.toolInvocation.toolName` property has been removed. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#tool-part-type-changes-uimessage */
               console.log(
                 '🧹 Removing incomplete tool-invocation:',
                 part.toolInvocation.toolName,
@@ -325,12 +328,14 @@ export async function POST(request: Request) {
       return msg;
     });
 
+    /* FIXME(@ai-sdk-upgrade-v5): The `appendClientMessage` option has been removed. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#message-persistence-changes */
+    /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
     const messages = appendClientMessage({
       messages: cleanedPreviousMessages.map((msg) => ({
         id: msg.id,
-        role: msg.role as Message['role'],
+        role: msg.role as UIMessage['role'],
         content: '', // Пустая строка, так как content устарел
-        parts: msg.parts as Message['parts'],
+        parts: msg.parts as UIMessage['parts'],
         createdAt: msg.createdAt,
         experimental_attachments: (msg.attachments ?? []) as Attachment[],
       })),
@@ -349,6 +354,7 @@ export async function POST(request: Request) {
       country,
     };
 
+    /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
     await saveMessages({
       messages: [
         {
@@ -368,7 +374,7 @@ export async function POST(request: Request) {
 
     // Create stream lazily to shorten POST duration
     const makeStream = () =>
-      createDataStream({
+      createUIMessageStream({
         execute: (dataStream) => {
           const streamStartTime = performance.now();
           console.log('🤖 Starting stream execution');
@@ -427,6 +433,7 @@ export async function POST(request: Request) {
 
           const result = streamText({
             model: model,
+
             system: buildSystemPrompt({
               type: 'web',
               selectedChatModel,
@@ -440,11 +447,13 @@ export async function POST(request: Request) {
                 weather: true,
               },
             }),
+
             messages,
-            maxSteps: 3,
+            stopWhen: stepCountIs(3),
             experimental_activeTools: activeTools,
             experimental_transform: smoothStream({ chunking: 'word' }),
             experimental_generateMessageId: generateUUID,
+
             onChunk: ({ chunk }) => {
               const now = performance.now();
               if (!firstTokenTime) {
@@ -452,6 +461,7 @@ export async function POST(request: Request) {
               }
               streamingLatency.push(now - streamStartTime);
             },
+
             tools: {
               getWeather,
               parseUrl: parseUrl(),
@@ -472,6 +482,7 @@ export async function POST(request: Request) {
               requestSuggestions: requestSuggestions({ session, dataStream }),
               // requestSuggestions подключим позже при явном сценарии улучшения открытого документа
             },
+
             onFinish: async ({ response }) => {
               const streamEndTime = performance.now();
               console.log(
@@ -492,11 +503,13 @@ export async function POST(request: Request) {
                     throw new Error('No assistant message found!');
                   }
 
+                  /* FIXME(@ai-sdk-upgrade-v5): The `appendResponseMessages` option has been removed. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#message-persistence-changes */
                   const [, assistantMessage] = appendResponseMessages({
                     messages: [message],
                     responseMessages: response.messages,
                   });
 
+                  /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
                   await saveMessages({
                     messages: [
                       {
@@ -517,8 +530,8 @@ export async function POST(request: Request) {
                       modelId: selectedChatModel,
                       resolvedModelId: resolvedModelId,
                       usage: {
-                        promptTokens: 0, // AI SDK не предоставляет usage в response
-                        completionTokens: 0,
+                        inputTokens: 0, // AI SDK не предоставляет usage в response
+                        outputTokens: 0,
                         totalTokens: 0,
                       },
                       timing: {
@@ -547,7 +560,7 @@ export async function POST(request: Request) {
                       }),
                       params: {
                         temperature: 1.0, // AI SDK не предоставляет параметры, используем дефолтные
-                        maxTokens: undefined,
+                        maxOutputTokens: undefined,
                       },
                     };
 
@@ -568,15 +581,16 @@ export async function POST(request: Request) {
                 }
               }
             },
+
             experimental_telemetry: {
               isEnabled: isProductionEnvironment,
               functionId: 'stream-text',
-            },
+            }
           });
 
           result.consumeStream();
 
-          result.mergeIntoDataStream(dataStream, {
+          result.mergeIntoUIMessageStream(dataStream, {
             sendReasoning: true,
           });
         },
@@ -681,7 +695,7 @@ export async function GET(request: Request) {
       return new Response('No recent stream found', { status: 404 });
     }
 
-    const emptyDataStream = createDataStream({
+    const emptyDataStream = createUIMessageStream({
       execute: () => {},
     });
 

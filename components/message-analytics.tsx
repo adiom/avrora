@@ -85,7 +85,6 @@ export function MessageAnalytics({ messageId }: MessageAnalyticsProps) {
           <ChevronDown className="h-3 w-3" />
         )}
       </button>
-
       {isExpanded && (
         <div className="mt-3 space-y-3 text-sm">
           {/* Модель и время */}
@@ -125,13 +124,13 @@ export function MessageAnalytics({ messageId }: MessageAnalyticsProps) {
               <div className="text-center">
                 <div className="text-muted-foreground">Prompt</div>
                 <div className="font-medium">
-                  {formatTokens(analytics.promptTokens)}
+                  {formatTokens(analytics.inputTokens)}
                 </div>
               </div>
               <div className="text-center">
                 <div className="text-muted-foreground">Completion</div>
                 <div className="font-medium">
-                  {formatTokens(analytics.completionTokens)}
+                  {formatTokens(analytics.outputTokens)}
                 </div>
               </div>
               <div className="text-center">
@@ -213,8 +212,8 @@ export function MessageAnalytics({ messageId }: MessageAnalyticsProps) {
                     Temperature: {(analytics.temperature / 100).toFixed(2)}
                   </div>
                 )}
-                {analytics.maxTokens && (
-                  <div>Max tokens: {analytics.maxTokens}</div>
+                {analytics.maxOutputTokens && (
+                  <div>Max tokens: {analytics.maxOutputTokens}</div>
                 )}
               </div>
             </div>
