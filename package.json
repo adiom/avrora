@@ -37,8 +37,12 @@
     "avrora:reflect": "tsx scripts/avrora-reflection.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^2.0.33",
+    "@ai-sdk/google": "^2.0.23",
+    "@ai-sdk/openai": "^2.0.52",
     "@ai-sdk/openai-compatible": "^0.2.14",
-    "@ai-sdk/react": "^1.2.11",
+    "@ai-sdk/react": "^2.0.76",
+    "@ai-sdk/rsc": "^1.0.76",
     "@ai-sdk/xai": "^1.2.15",
     "@codemirror/lang-javascript": "^6.2.2",
     "@codemirror/lang-python": "^6.1.6",
@@ -64,7 +68,8 @@
     "@vercel/functions": "^2.0.0",
     "@vercel/postgres": "^0.10.0",
     "@vercel/speed-insights": "^1.2.0",
-    "ai": "4.3.13",
+    "ai": "5.0.76",
+    "ai-legacy": "npm:ai@^4.3.2",
     "bcrypt-ts": "^5.0.2",
     "bcryptjs": "^3.0.2",
     "cheerio": "^1.1.2",
@@ -113,7 +118,7 @@
     "tailwindcss-animate": "^1.0.7",
     "telegraf": "^4.16.3",
     "usehooks-ts": "^3.1.0",
-    "zod": "^3.23.8"
+    "zod": "^4.1.12"
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",
