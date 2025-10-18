@@ -369,3 +369,30 @@ export const avroraMemory = pgTable('AuroraMemory', {
 });
 
 export type AvroraMemory = InferSelectModel<typeof avroraMemory>;
+
+// Интересы Avrora - что её увлекает и как это меняется
+export const avroraInterests = pgTable('AuroraInterests', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  topic: varchar('topic', { length: 256 }).notNull(),
+  category: varchar('category', {
+    enum: [
+      'technology',
+      'science',
+      'art',
+      'philosophy',
+      'psychology',
+      'society',
+      'other',
+    ],
+  }).notNull(),
+  interestLevel: integer('interestLevel').notNull(), // 1-10
+  lastExploredAt: timestamp('lastExploredAt'),
+  explorationCount: integer('explorationCount').notNull().default(0),
+  relatedTopics: json('relatedTopics').$type<string[]>().notNull().default([]),
+  sourceMemoryId: uuid('sourceMemoryId').references(() => avroraMemory.id),
+  notes: text('notes'), // почему интересно
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow(),
+});
+
+export type AvroraInterest = InferSelectModel<typeof avroraInterests>;

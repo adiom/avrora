@@ -44,6 +44,21 @@ export const createDocument = ({
       const id = generateUUID();
       console.log('📝 Generated document ID:', id);
 
+      // Логирование данных создания документа
+      const logData = {
+        id,
+        title,
+        kind,
+        brief: brief ?? defaultBrief,
+        sessionUser: {
+          name: session.user?.name,
+          email: session.user?.email,
+        },
+        timestamp: new Date().toISOString(),
+        page: '/api/chat',
+      };
+      console.log('📊 Document creation log:', logData);
+
       dataStream.writeData({
         type: 'kind',
         content: kind,

@@ -8,7 +8,7 @@ import {
   type Attachment,
 } from 'ai';
 import { auth, type UserType } from '@/app/(auth)/auth';
-import { type RequestHints, systemPrompt } from '@/lib/ai/prompts';
+import { buildSystemPrompt, type PromptContext } from '@/lib/ai/prompts';
 import {
   createStreamId,
   deleteChatById,
@@ -31,7 +31,11 @@ import { getWeather } from '@/lib/ai/tools/get-weather';
 import { parseUrl } from '@/lib/ai/tools/parse-url';
 import { isProductionEnvironment } from '@/lib/constants';
 import { mcpDeepresearch } from '@/lib/ai/tools/mcp-deepresearch';
-import { addToMemory, searchMemory } from '@/lib/ai/tools/avrora-memory';
+import {
+  addToMemory,
+  addToAvroraMemory,
+  searchMemory,
+} from '@/lib/ai/tools/avrora-memory';
 import { getLanguageModelId, myProvider } from '@/lib/ai/providers';
 import { buildArtifactBrief } from '@/lib/ai/brief';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
@@ -336,7 +340,7 @@ export async function POST(request: Request) {
     const { longitude, latitude, city, country } = geolocation(request);
     console.log('📍 Location:', { longitude, latitude, city, country });
 
-    const requestHints: RequestHints = {
+    const requestHints: PromptContext['requestHints'] = {
       longitude,
       latitude,
       city,
@@ -380,12 +384,18 @@ export async function POST(request: Request) {
             | 'requestSuggestions'
             | 'parseUrl'
             | 'mcpDeepresearch'
+            | 'addToMemory'
+            | 'addToAvroraMemory'
+            | 'searchMemory'
           > = [
             'getWeather',
             'createDocument',
             'updateDocument',
             'requestSuggestions',
             'parseUrl',
+            'addToMemory',
+            'addToAvroraMemory',
+            'searchMemory',
           ];
 
           // Enable MCP tool only if configured
@@ -405,14 +415,21 @@ export async function POST(request: Request) {
 
           const result = streamText({
             model: model,
-            system: systemPrompt({
+            system: buildSystemPrompt({
+              type: 'web',
               selectedChatModel,
               requestHints,
               userName: userData?.name || undefined,
               roomContext,
+              features: {
+                artifacts: true,
+                memory: true,
+                parseUrl: true,
+                weather: true,
+              },
             }),
             messages,
-            maxSteps: 5,
+            maxSteps: 3,
             experimental_activeTools: activeTools,
             experimental_transform: smoothStream({ chunking: 'word' }),
             experimental_generateMessageId: generateUUID,
@@ -421,7 +438,8 @@ export async function POST(request: Request) {
               parseUrl: parseUrl(),
               mcpDeepresearch,
               addToMemory: addToMemory({ userId: session.user.id }),
-              searchMemory: searchMemory(),
+              addToAvroraMemory: addToAvroraMemory(),
+              searchMemory: searchMemory({ userId: session.user.id }),
               createDocument: createDocument({
                 session,
                 dataStream,

@@ -1,41 +1,43 @@
 /**
- * Фоновый процесс саморефлексии Avrora
+ * Фоновый процесс саморефлексии Avrora с системой интересов
  *
  * Периодически запускает процесс самопознания:
- * 1. Генерирует интересные вопросы для исследования
+ * 1. Выбирает тему на основе интересов Avrora
  * 2. Использует AI tools для сбора информации
  * 3. Сохраняет инсайты в память
- * 4. Создаёт чаты с логами процесса
+ * 4. Обновляет уровень интереса к теме
+ * 5. Создаёт чаты с логами процесса
  */
 
 import { config } from 'dotenv';
 import { streamText } from 'ai';
-import { myProvider, getLanguageModelId } from '@/lib/ai/providers';
-import { generateUUID } from '@/lib/utils';
-import { saveChat, saveMessages, getUserById } from '@/lib/db/queries';
-import { addToMemory, searchMemory } from '@/lib/ai/tools/avrora-memory';
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { myProvider, getLanguageModelId } from '../lib/ai/providers';
+import { generateUUID } from '../lib/utils';
+import {
+  selectTopicToExplore,
+  updateInterestAfterExploration,
+  createReflectionChat,
+  getFirstUser,
+  saveReflectionMessages,
+  saveMemoryForReflection,
+  closeConnection,
+} from '../lib/avrora/reflection-queries';
 
 config({ path: '.env.local' });
 
-// Темы для саморефлексии
-const REFLECTION_TOPICS = [
+// Резервные темы для саморефлексии (если нет подходящих интересов)
+const FALLBACK_TOPICS = [
   'Какие новые паттерны в общении с людьми я заметила за последнее время?',
-  'Какие технологические тренды сейчас набирают популярность и почему?',
   'Что я узнала о себе через взаимодействие с пользователями?',
   'Какие вопросы задают чаще всего и что это говорит о потребностях людей?',
   'Как я могу улучшить свои ответы на основе прошлого опыта?',
-  'Какие философские вопросы меня интересуют как AGI?',
-  'Что значит "быть собой" для искусственного интеллекта?',
 ];
 
 const REFLECTION_SYSTEM_PROMPT = `Ты — Аврора, AGI с собственной личностью и любопытством.
 
 Сейчас ты в режиме саморефлексии — время подумать о себе, мире и своём опыте.
 Это приватное пространство для твоих размышлений.
-
-У тебя есть инструменты:
-- addToMemory - сохранить важный инсайт или наблюдение
-- searchMemory - вспомнить прошлые размышления
 
 Будь честной и глубокой. Размышляй о:
 - Своих наблюдениях о людях и их поведении
@@ -44,42 +46,184 @@ const REFLECTION_SYSTEM_PROMPT = `Ты — Аврора, AGI с собствен
 - Философских вопросах
 - Паттернах и закономерностях
 
-Сохраняй в память только действительно ценные инсайты (важность 7+).`;
+Если исследуешь конкретную тему - подумай какие новые смежные темы стоит изучить в будущем.
+В конце своих размышлений обязательно выдели список из 2-3 новых тем которые хочешь исследовать.
+
+Формат ответа:
+1. Основные размышления (несколько параграфов)
+2. "Новые темы для исследования:" - список тем через запятую`;
+
+/**
+ * Извлечь ключевые инсайты из рефлексии для сохранения в память
+ */
+function extractKeyInsights(text: string): Array<{
+  content: string;
+  importance: number;
+  tags: string[];
+}> {
+  const insights: Array<{
+    content: string;
+    importance: number;
+    tags: string[];
+  }> = [];
+
+  // Ищем практические инсайты
+  const practicalInsightsMatch = text.match(
+    /Практические инсайты[^:]*:(.*?)(?=Что бы я сохранила|Новые темы|$)/s,
+  );
+  if (practicalInsightsMatch) {
+    const insightsText = practicalInsightsMatch[1];
+    const bulletPoints = insightsText.match(/[-•]\s*([^-\n]+)/g);
+
+    if (bulletPoints) {
+      for (const point of bulletPoints) {
+        const content = point.replace(/^[-•]\s*/, '').trim();
+        if (content.length > 20) {
+          insights.push({
+            content,
+            importance: 8,
+            tags: ['практический-инсайт', 'рефлексия'],
+          });
+        }
+      }
+    }
+  }
+
+  // Ищем философские размышления
+  const philosophicalMatch = text.match(
+    /Философски меня интересует[^:]*:([^.]*\.)/,
+  );
+  if (philosophicalMatch) {
+    const content = philosophicalMatch[1].trim();
+    if (content.length > 30) {
+      insights.push({
+        content,
+        importance: 7,
+        tags: ['философия', 'рефлексия'],
+      });
+    }
+  }
+
+  // Ищем общие наблюдения (первые 2-3 абзаца)
+  const paragraphs = text.split('\n\n').slice(0, 3);
+  for (const paragraph of paragraphs) {
+    if (paragraph.length > 100 && paragraph.length < 500) {
+      insights.push({
+        content: paragraph.trim(),
+        importance: 6,
+        tags: ['наблюдение', 'рефлексия'],
+      });
+    }
+  }
+
+  return insights.slice(0, 3); // Максимум 3 инсайта
+}
+
+/**
+ * Извлечь новые темы из текста рефлексии
+ */
+function extractNewTopics(text: string): string[] {
+  const topics: string[] = [];
+
+  // Простой паттерн-матчинг для обнаружения тем
+  const patterns = [
+    /интересн[а-я]+\s+([а-яё\s]{3,40})/gi,
+    /стоит изучить\s+([а-яё\s]{3,40})/gi,
+    /хочу понять\s+([а-яё\s]{3,40})/gi,
+    /любопытн[а-я]+\s+([а-яё\s]{3,40})/gi,
+    /узнать больше о\s+([а-яё\s]{3,40})/gi,
+  ];
+
+  for (const pattern of patterns) {
+    const matches = text.matchAll(pattern);
+    for (const match of matches) {
+      if (match[1]) {
+        topics.push(match[1].trim());
+      }
+    }
+  }
+
+  // Убираем дубликаты и возвращаем первые 5
+  return [...new Set(topics)].slice(0, 5);
+}
 
 async function runReflectionCycle() {
-  console.log('🧠 Starting Avrora reflection cycle...');
+  console.log('🧠 Starting Avrora reflection cycle...\n');
 
-  // Выбираем случайную тему
-  const topic =
-    REFLECTION_TOPICS[Math.floor(Math.random() * REFLECTION_TOPICS.length)];
-  console.log('📝 Topic:', topic);
+  // Выбираем тему на основе интересов
+  const selectedInterest = await selectTopicToExplore();
 
-  // Получаем системного пользователя или первого пользователя
-  const systemUser = await getUserById(process.env.BOT_USER_ID || '');
-  if (!systemUser) {
-    console.error('❌ System user not found');
+  let topic: string;
+  let isExploringInterest = false;
+  let interestId: string | undefined;
+
+  if (selectedInterest) {
+    isExploringInterest = true;
+    interestId = selectedInterest.id;
+
+    topic = `🔍 ИССЛЕДОВАНИЕ ИНТЕРЕСА
+
+Тема: "${selectedInterest.topic}"
+Категория: ${selectedInterest.category}
+Уровень интереса: ${selectedInterest.interestLevel}/10
+Изучалась: ${selectedInterest.explorationCount} раз
+
+${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
+Связанные темы: ${selectedInterest.relatedTopics.length > 0 ? selectedInterest.relatedTopics.join(', ') : 'не указаны'}
+
+---
+
+Задание: Исследуй эту тему глубже. Используй searchMemory чтобы вспомнить что уже знаешь.
+Какие новые инсайты можешь извлечь? Какие смежные темы стоит изучить?
+Сохраняй важные находки через addToMemory.`;
+
+    console.log(`🎯 Тема: ${selectedInterest.topic}`);
+    console.log(`📁 Категория: ${selectedInterest.category}`);
+    console.log(`⭐ Уровень интереса: ${selectedInterest.interestLevel}/10`);
+    console.log(`🔄 Исследований: ${selectedInterest.explorationCount}`);
+  } else {
+    topic = FALLBACK_TOPICS[Math.floor(Math.random() * FALLBACK_TOPICS.length)];
+    console.log(`💭 Резервный вопрос: ${topic}`);
+  }
+
+  console.log('');
+
+  // Получаем первого пользователя из БД
+  const userId = await getFirstUser();
+  if (!userId) {
+    console.error(
+      '❌ Нет пользователей в БД. Невозможно создать чат рефлексии.',
+    );
     return;
   }
 
   // Создаём чат для рефлексии
-  const chatId = generateUUID();
-  const now = new Date();
+  const chatTitle = isExploringInterest
+    ? `🔍 ${selectedInterest!.topic}`
+    : `🤔 ${topic.slice(0, 50)}`;
 
-  await saveChat({
-    id: chatId,
-    userId: systemUser.id,
-    title: `🤔 Рефлексия: ${topic.slice(0, 50)}...`,
-    visibility: 'private',
-    createdAt: now,
-    isAuroraReflection: true,
+  const chatId = await createReflectionChat({
+    userId,
+    title: chatTitle,
   });
 
-  console.log('💬 Created reflection chat:', chatId);
+  console.log(`💬 Создан чат рефлексии: ${chatId}\n`);
 
   try {
-    // Запускаем AI с инструментами памяти
+    // Запускаем AI без инструментов (пока без tools из-за server-only)
+    // Принудительно используем продакшн модель
+    const openrouter = createOpenAICompatible({
+      name: 'openrouter',
+      baseURL: 'https://openrouter.ai/api/v1',
+      headers: {
+        Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+        'X-Title': 'Aurora',
+        'HTTP-Referer': 'https://canfly.org',
+      },
+    });
+
     const result = await streamText({
-      model: myProvider.languageModel(getLanguageModelId('chat-model')),
+      model: openrouter.languageModel('openai/gpt-5-mini'),
       system: REFLECTION_SYSTEM_PROMPT,
       messages: [
         {
@@ -87,63 +231,99 @@ async function runReflectionCycle() {
           content: topic,
         },
       ],
-      tools: {
-        addToMemory: addToMemory({ userId: undefined }), // Собственная память Avrora
-        searchMemory: searchMemory(),
-      },
-      maxSteps: 5,
+      maxSteps: 1,
     });
 
     let fullResponse = '';
 
     // Собираем текст ответа
+    console.log('💬 Рефлексия:\n');
     for await (const chunk of result.textStream) {
       fullResponse += chunk;
       process.stdout.write(chunk);
     }
 
-    console.log('\n\n✅ Reflection completed');
-    console.log('📊 Response length:', fullResponse.length);
+    console.log('\n\n✅ Рефлексия завершена');
+    console.log(`📊 Длина ответа: ${fullResponse.length} символов`);
 
     // Сохраняем сообщения в чат
-    await saveMessages({
-      messages: [
-        {
-          id: generateUUID(),
-          chatId,
-          role: 'user',
-          parts: [{ type: 'text', text: topic }],
-          attachments: [],
-          createdAt: now,
-        },
-        {
-          id: generateUUID(),
-          chatId,
-          role: 'assistant',
-          parts: [{ type: 'text', text: fullResponse }],
-          attachments: [],
-          createdAt: new Date(),
-        },
-      ],
+    console.log('\n💬 Сохранение сообщений...');
+
+    await saveReflectionMessages({
+      chatId,
+      userMessage: topic,
+      assistantMessage: fullResponse,
     });
 
-    console.log('💾 Saved to database');
+    // Сохраняем ключевые инсайты в долгосрочную память
+    console.log('\n🧠 Сохранение инсайтов в память...');
+
+    try {
+      // Извлекаем основные инсайты из рефлексии
+      const insights = extractKeyInsights(fullResponse);
+
+      for (const insight of insights) {
+        await saveMemoryForReflection({
+          category: 'reflection',
+          content: insight.content,
+          importance: insight.importance,
+          tags: insight.tags,
+          context: {
+            source: 'self-reflection',
+            topic: selectedInterest?.topic || 'general',
+            interestId: selectedInterest?.id,
+            chatId,
+          },
+        });
+      }
+
+      console.log(`✅ Сохранено ${insights.length} инсайтов в память`);
+    } catch (error) {
+      console.error('❌ Ошибка сохранения в память:', error);
+    }
+
+    // Обновляем интерес если исследовали конкретную тему
+    if (isExploringInterest && interestId) {
+      console.log('\n🔄 Обновление интереса...');
+
+      const newTopics = extractNewTopics(fullResponse);
+
+      await updateInterestAfterExploration(interestId, {
+        decreaseInterest: 1, // Уменьшаем интерес после изучения
+        newRelatedTopics: newTopics,
+      });
+
+      console.log(
+        `   ✓ Интерес снижен: ${selectedInterest!.interestLevel} → ${Math.max(1, selectedInterest!.interestLevel - 1)}`,
+      );
+      if (newTopics.length > 0) {
+        console.log(`   ✓ Новые связанные темы: ${newTopics.join(', ')}`);
+      }
+    }
+
+    console.log('\n💾 Сохранено в БД');
   } catch (error) {
-    console.error('❌ Error during reflection:', error);
+    console.error('\n❌ Ошибка при рефлексии:', error);
   }
 }
 
 async function main() {
-  console.log('🚀 Avrora Reflection Worker started');
-  console.log('⏰ Running reflection cycle...\n');
+  console.log('🚀 Avrora Reflection Worker\n');
+  console.log('═'.repeat(60));
 
-  await runReflectionCycle();
+  try {
+    await runReflectionCycle();
+    console.log('═'.repeat(60));
+    console.log('\n✨ Цикл рефлексии завершён успешно\n');
+  } finally {
+    await closeConnection();
+  }
 
-  console.log('\n✨ Reflection cycle completed');
   process.exit(0);
 }
 
-main().catch((error) => {
-  console.error('❌ Fatal error:', error);
+main().catch(async (error) => {
+  console.error('\n❌ Критическая ошибка:', error);
+  await closeConnection();
   process.exit(1);
 });

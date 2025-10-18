@@ -9,8 +9,10 @@ import {
   gt,
   gte,
   inArray,
+  isNull,
   lt,
   or,
+  sql,
   type SQL,
 } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
@@ -39,6 +41,8 @@ import {
   type InboxMessage,
   avroraMemory,
   type AvroraMemory,
+  avroraInterests,
+  type AvroraInterest,
 } from './schema';
 import type { McpModule, BillingInfo } from '../types/profile';
 import type {
@@ -1944,7 +1948,7 @@ export async function saveMemory(
       importance: input.importance,
       tags: input.tags || [],
       context: input.context,
-      embedding: JSON.stringify(input.embedding), // pgvector принимает строку
+      embedding: input.embedding, // pgvector принимает массив напрямую
       embeddingModel: input.embeddingModel,
       userId: input.userId || null,
     })
@@ -1982,7 +1986,7 @@ export async function searchMemoryByVector(
 
   if (userId !== undefined) {
     if (userId === null) {
-      conditions.push(eq(avroraMemory.userId, null));
+      conditions.push(isNull(avroraMemory.userId));
     } else {
       conditions.push(eq(avroraMemory.userId, userId));
     }
@@ -1991,20 +1995,32 @@ export async function searchMemoryByVector(
   // Векторный поиск через SQL
   const embeddingStr = JSON.stringify(queryEmbedding);
 
-  const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+  // Строим WHERE условия
+  const whereConditions = [...conditions];
+  whereConditions.push(
+    sql`1 - (embedding <=> ${embeddingStr}::vector) >= ${minSimilarity}`,
+  );
 
-  const results = await db.execute<SearchMemoryResult>`
-    SELECT 
-      *,
-      1 - (embedding <=> ${embeddingStr}::vector) as similarity
-    FROM "AuroraMemory"
-    ${whereClause ? `WHERE ${whereClause}` : ''}
-    AND 1 - (embedding <=> ${embeddingStr}::vector) >= ${minSimilarity}
-    ORDER BY embedding <=> ${embeddingStr}::vector
-    LIMIT ${limit}
-  `;
+  const results = await db
+    .select({
+      id: avroraMemory.id,
+      category: avroraMemory.category,
+      content: avroraMemory.content,
+      importance: avroraMemory.importance,
+      tags: avroraMemory.tags,
+      context: avroraMemory.context,
+      embedding: avroraMemory.embedding,
+      embeddingModel: avroraMemory.embeddingModel,
+      createdAt: avroraMemory.createdAt,
+      userId: avroraMemory.userId,
+      similarity: sql<number>`1 - (embedding <=> ${embeddingStr}::vector)`,
+    })
+    .from(avroraMemory)
+    .where(and(...whereConditions))
+    .orderBy(sql`embedding <=> ${embeddingStr}::vector`)
+    .limit(limit);
 
-  return results.rows;
+  return results;
 }
 
 /**
@@ -2025,7 +2041,7 @@ export async function getMemoriesByCategory(
 
   if (userId !== undefined) {
     if (userId === null) {
-      conditions.push(eq(avroraMemory.userId, null));
+      conditions.push(isNull(avroraMemory.userId));
     } else {
       conditions.push(eq(avroraMemory.userId, userId));
     }
@@ -2058,7 +2074,7 @@ export async function getAllMemories(
 
   if (userId !== undefined) {
     if (userId === null) {
-      query = query.where(eq(avroraMemory.userId, null)) as any;
+      query = query.where(isNull(avroraMemory.userId)) as any;
     } else {
       query = query.where(eq(avroraMemory.userId, userId)) as any;
     }
@@ -2092,7 +2108,7 @@ export async function getMemoryStats(
   const whereClause =
     userId !== undefined
       ? userId === null
-        ? eq(avroraMemory.userId, null)
+        ? isNull(avroraMemory.userId)
         : eq(avroraMemory.userId, userId)
       : undefined;
 
@@ -2113,11 +2129,16 @@ export async function getMemoryStats(
     .groupBy(avroraMemory.category);
 
   // Средняя важность
-  const [avgResult] = await db.execute<{ avg: number }>`
-    SELECT AVG(importance) as avg
-    FROM "AuroraMemory"
-    ${whereClause ? `WHERE ${whereClause}` : ''}
-  `;
+  const avgQuery = whereClause
+    ? db
+        .select({ avg: sql<number>`AVG(${avroraMemory.importance})` })
+        .from(avroraMemory)
+        .where(whereClause)
+    : db
+        .select({ avg: sql<number>`AVG(${avroraMemory.importance})` })
+        .from(avroraMemory);
+
+  const [avgResult] = await avgQuery;
 
   // Все воспоминания для подсчёта тегов
   const memories = await db
@@ -2157,17 +2178,45 @@ export async function getReflectionChats(
     limit?: number;
     offset?: number;
   } = {},
-): Promise<Chat[]> {
-  const { limit = 20, offset = 0 } = options;
+): Promise<
+  Array<{
+    id: string;
+    title: string;
+    createdAt: Date;
+    messageCount: number;
+  }>
+> {
+  const { limit = 50, offset = 0 } = options;
   const db = drizzle(client);
 
-  return db
-    .select()
+  const chats = await db
+    .select({
+      id: chat.id,
+      title: chat.title,
+      createdAt: chat.createdAt,
+    })
     .from(chat)
     .where(eq(chat.isAuroraReflection, true))
     .orderBy(desc(chat.createdAt))
     .limit(limit)
     .offset(offset);
+
+  // Получаем количество сообщений для каждого чата
+  const chatsWithMessageCount = await Promise.all(
+    chats.map(async (chatItem) => {
+      const [messageCountResult] = await db
+        .select({ count: count() })
+        .from(message)
+        .where(eq(message.chatId, chatItem.id));
+
+      return {
+        ...chatItem,
+        messageCount: messageCountResult?.count || 0,
+      };
+    }),
+  );
+
+  return chatsWithMessageCount;
 }
 
 /**
@@ -2176,4 +2225,210 @@ export async function getReflectionChats(
 export async function deleteMemory(memoryId: string): Promise<void> {
   const db = drizzle(client);
   await db.delete(avroraMemory).where(eq(avroraMemory.id, memoryId));
+}
+
+// ============================================
+// Avrora Interests - Цифровое любопытство AGI
+// ============================================
+
+export type InterestCategory =
+  | 'technology'
+  | 'science'
+  | 'art'
+  | 'philosophy'
+  | 'psychology'
+  | 'society'
+  | 'other';
+
+/**
+ * Получить интерес по ID
+ */
+export async function getInterestById(
+  interestId: string,
+): Promise<AvroraInterest | null> {
+  const db = drizzle(client);
+  const [interest] = await db
+    .select()
+    .from(avroraInterests)
+    .where(eq(avroraInterests.id, interestId))
+    .limit(1);
+
+  return interest || null;
+}
+
+/**
+ * Получить все интересы
+ */
+export async function getAllInterests(
+  options: {
+    limit?: number;
+    offset?: number;
+    orderBy?: 'interestLevel' | 'lastExploredAt' | 'createdAt';
+  } = {},
+): Promise<AvroraInterest[]> {
+  const { limit = 50, offset = 0, orderBy = 'interestLevel' } = options;
+  const db = drizzle(client);
+
+  let query = db.select().from(avroraInterests);
+
+  if (orderBy === 'interestLevel') {
+    query = query.orderBy(desc(avroraInterests.interestLevel)) as any;
+  } else if (orderBy === 'lastExploredAt') {
+    query = query.orderBy(desc(avroraInterests.lastExploredAt)) as any;
+  } else {
+    query = query.orderBy(desc(avroraInterests.createdAt)) as any;
+  }
+
+  return query.limit(limit).offset(offset);
+}
+
+/**
+ * Выбрать тему для исследования
+ * Приоритет: высокий интерес + давно не изучалось
+ */
+export async function selectTopicToExplore(): Promise<AvroraInterest | null> {
+  const db = drizzle(client);
+
+  // Получаем темы с высоким интересом, которые давно не изучались
+  const candidates = await db
+    .select()
+    .from(avroraInterests)
+    .where(
+      or(
+        eq(avroraInterests.lastExploredAt, null as any),
+        lt(
+          avroraInterests.lastExploredAt,
+          new Date(Date.now() - 24 * 60 * 60 * 1000), // 24 часа назад
+        ),
+      ),
+    )
+    .orderBy(desc(avroraInterests.interestLevel))
+    .limit(10);
+
+  if (candidates.length === 0) {
+    return null;
+  }
+
+  // Выбираем случайную из топ-10
+  const randomIndex = Math.floor(Math.random() * candidates.length);
+  return candidates[randomIndex];
+}
+
+/**
+ * Обновить интерес после исследования
+ */
+export async function updateInterestAfterExploration(
+  interestId: string,
+  changes: {
+    decreaseInterest?: number;
+    newRelatedTopics?: string[];
+  },
+): Promise<void> {
+  const db = drizzle(client);
+
+  const interest = await getInterestById(interestId);
+  if (!interest) return;
+
+  const newInterestLevel = Math.max(
+    1,
+    interest.interestLevel - (changes.decreaseInterest || 2),
+  );
+
+  const newRelatedTopics = changes.newRelatedTopics
+    ? [...new Set([...interest.relatedTopics, ...changes.newRelatedTopics])]
+    : interest.relatedTopics;
+
+  await db
+    .update(avroraInterests)
+    .set({
+      interestLevel: newInterestLevel,
+      lastExploredAt: new Date(),
+      explorationCount: interest.explorationCount + 1,
+      relatedTopics: newRelatedTopics,
+      updatedAt: new Date(),
+    })
+    .where(eq(avroraInterests.id, interestId));
+}
+
+/**
+ * Добавить новый интерес (обнаруженный во время исследования)
+ */
+export async function addNewInterest(input: {
+  topic: string;
+  category: InterestCategory;
+  interestLevel: number;
+  notes?: string;
+  relatedTopics?: string[];
+  sourceMemoryId?: string;
+}): Promise<AvroraInterest> {
+  const db = drizzle(client);
+
+  const [interest] = await db
+    .insert(avroraInterests)
+    .values({
+      topic: input.topic,
+      category: input.category,
+      interestLevel: input.interestLevel,
+      notes: input.notes,
+      relatedTopics: input.relatedTopics || [],
+      sourceMemoryId: input.sourceMemoryId,
+    })
+    .returning();
+
+  return interest;
+}
+
+/**
+ * Получить статистику по интересам
+ */
+export async function getInterestsStats() {
+  const db = drizzle(client);
+
+  const [totalResult] = await db
+    .select({ count: count() })
+    .from(avroraInterests);
+
+  const byCategory = await db
+    .select({
+      category: avroraInterests.category,
+      count: count(),
+      avgInterest: sql<number>`AVG(${avroraInterests.interestLevel})`,
+    })
+    .from(avroraInterests)
+    .groupBy(avroraInterests.category);
+
+  const [avgResult] = await db
+    .select({
+      avg: sql<number>`AVG(${avroraInterests.interestLevel})`,
+    })
+    .from(avroraInterests);
+
+  const topInterests = await db
+    .select()
+    .from(avroraInterests)
+    .orderBy(desc(avroraInterests.interestLevel))
+    .limit(10);
+
+  return {
+    total: totalResult.count,
+    byCategory,
+    avgInterestLevel: avgResult?.avg || 0,
+    topInterests,
+  };
+}
+
+/**
+ * Восстановить интерес к неизученным темам (ежедневная задача)
+ */
+export async function restoreInterestLevels(): Promise<void> {
+  const db = drizzle(client);
+
+  // Темы которые не изучались >3 дней, получают +0.5 к интересу
+  await db.execute(sql`
+    UPDATE "AuroraInterests"
+    SET "interestLevel" = LEAST("interestLevel" + 0.5, 10),
+        "updatedAt" = NOW()
+    WHERE "lastExploredAt" IS NULL 
+       OR "lastExploredAt" < NOW() - INTERVAL '3 days'
+  `);
 }

@@ -27,7 +27,7 @@ export function StatsDashboard({ stats }: StatsDashboardProps) {
 
       <div className="rounded-lg border bg-gradient-to-br from-blue-50 to-cyan-50 p-4">
         <div className="text-2xl font-bold text-blue-600">
-          {stats?.avgImportance?.toFixed(1) || '0.0'}
+          {Number(stats?.avgImportance || 0).toFixed(1)}
         </div>
         <div className="text-sm text-gray-600">Средняя важность</div>
       </div>

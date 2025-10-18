@@ -3,7 +3,7 @@
 import type { UIMessage } from 'ai';
 import cx from 'classnames';
 import { AnimatePresence, motion } from 'framer-motion';
-import { memo, useState } from 'react';
+import { memo, useState, useEffect } from 'react';
 import type { Vote } from '@/lib/db/schema';
 import { DocumentToolCall, DocumentToolResult } from './document';
 import { PencilEditIcon, SparklesIcon, LoaderIcon } from './icons';
@@ -18,6 +18,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { MessageEditor } from './message-editor';
 import { DocumentPreview } from './document-preview';
 import { MessageReasoning } from './message-reasoning';
+import { MemoryBlock } from './memory-block';
 import type { UseChatHelpers } from '@ai-sdk/react';
 
 // --- parseUrl: типы событий и парсер NDJSON ---
@@ -434,6 +435,10 @@ const PurePreviewMessage = ({
                             {JSON.stringify(result, null, 2)}
                           </pre>
                         )
+                      ) : toolName === 'searchMemory' ||
+                        toolName === 'addToMemory' ||
+                        toolName === 'addToAvroraMemory' ? (
+                        <MemoryBlock>{result}</MemoryBlock>
                       ) : (
                         <pre>{JSON.stringify(result, null, 2)}</pre>
                       )}
@@ -473,32 +478,203 @@ export const PreviewMessage = memo(
   },
 );
 
-export const ThinkingMessage = () => {
-  const role = 'assistant';
+interface ThinkingMessageProps {
+  status: 'submitted' | 'streaming' | 'ready' | 'idle';
+  messages?: Array<UIMessage>;
+}
+
+export const ThinkingMessage = ({
+  status,
+  messages = [],
+}: ThinkingMessageProps) => {
+  const [dots, setDots] = useState('');
+  const [phase, setPhase] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  const [actionLog, setActionLog] = useState<string[]>([]);
+
+  const phases = [
+    'Анализирую запрос...',
+    'Ищу в памяти...',
+    'Генерирую ответ...',
+    'Почти готово...',
+  ];
+
+  // Получаем информацию о текущих tool calls
+  const getCurrentToolCalls = () => {
+    if (!messages.length) return [];
+
+    const lastMessage = messages[messages.length - 1];
+    if (lastMessage.role !== 'assistant' || !lastMessage.parts) return [];
+
+    return lastMessage.parts
+      .filter(
+        (part: any) =>
+          part.type === 'tool-invocation' &&
+          part.toolInvocation?.state === 'call',
+      )
+      .map((part: any) => part.toolInvocation.toolName);
+  };
+
+  const currentToolCalls = getCurrentToolCalls();
+  const hasActiveTools = currentToolCalls.length > 0;
+
+  // Отслеживаем изменения в tool calls и добавляем в лог
+  useEffect(() => {
+    if (hasActiveTools) {
+      const toolNames = currentToolCalls.map((tool) => {
+        switch (tool) {
+          case 'searchMemory':
+            return 'поиск в памяти';
+          case 'addToMemory':
+            return 'сохранение в память';
+          case 'addToAvroraMemory':
+            return 'сохранение в память Авроры';
+          case 'getWeather':
+            return 'получение погоды';
+          case 'createDocument':
+            return 'создание документа';
+          case 'updateDocument':
+            return 'обновление документа';
+          case 'parseUrl':
+            return 'анализ ссылки';
+          case 'mcpDeepresearch':
+            return 'глубокое исследование';
+          default:
+            return tool;
+        }
+      });
+
+      const newAction = `🔧 Запускаю ${toolNames.join(', ')}...`;
+      setActionLog((prev) => {
+        if (!prev.includes(newAction)) {
+          return [...prev, newAction];
+        }
+        return prev;
+      });
+    }
+  }, [currentToolCalls, hasActiveTools]);
+
+  // Отслеживаем завершение обработки
+  useEffect(() => {
+    if (status === 'ready' || status === 'idle') {
+      const completedAction = '✅ Обработка завершена';
+      setActionLog((prev) => {
+        if (!prev.includes(completedAction)) {
+          return [...prev, completedAction];
+        }
+        return prev;
+      });
+    }
+  }, [status]);
+
+  // Добавляем начальное действие при первом рендере
+  useEffect(() => {
+    if (messages.length > 0 && actionLog.length === 0) {
+      const initialAction = '🚀 Начинаю обработку запроса...';
+      setActionLog([initialAction]);
+    }
+  }, [messages.length, actionLog.length]);
+
+  useEffect(() => {
+    const start = Date.now();
+
+    const dotsInterval = setInterval(() => {
+      setDots((prev) => (prev.length >= 3 ? '' : `${prev}.`));
+    }, 500);
+
+    const phaseInterval = setInterval(() => {
+      setPhase((prev) => (prev + 1) % phases.length);
+    }, 3000);
+
+    const timerInterval = setInterval(() => {
+      setElapsed(Math.floor((Date.now() - start) / 1000));
+    }, 1000);
+
+    return () => {
+      clearInterval(dotsInterval);
+      clearInterval(phaseInterval);
+      clearInterval(timerInterval);
+    };
+  }, []);
+
+  // Определяем текущее сообщение
+  const getCurrentMessage = () => {
+    if (status === 'ready' || status === 'idle') {
+      return 'ОК';
+    }
+
+    if (hasActiveTools) {
+      return 'Выполняю инструменты...';
+    }
+
+    return phases[phase];
+  };
+
+  const getStatusIcon = () => {
+    if (status === 'ready' || status === 'idle') {
+      return <div className="w-2 h-2 bg-green-500 rounded-full" />;
+    }
+
+    if (hasActiveTools) {
+      return (
+        <div className="animate-spin w-2 h-2 border-2 border-blue-500 border-t-transparent rounded-full" />
+      );
+    }
+
+    return <div className="animate-pulse w-2 h-2 bg-blue-500 rounded-full" />;
+  };
 
   return (
     <motion.div
       data-testid="message-assistant-loading"
-      className="w-full mx-auto max-w-3xl px-4 group/message min-h-96"
+      className="w-full mx-auto max-w-3xl px-4 group/message"
       initial={{ y: 5, opacity: 0 }}
-      animate={{ y: 0, opacity: 1, transition: { delay: 1 } }}
-      data-role={role}
+      animate={{ y: 0, opacity: 1, transition: { delay: 0.5 } }}
+      data-role="assistant"
     >
-      <div
-        className={cx(
-          'flex gap-4 group-data-[role=user]/message:px-3 w-full group-data-[role=user]/message:w-fit group-data-[role=user]/message:ml-auto group-data-[role=user]/message:max-w-2xl group-data-[role=user]/message:py-2 rounded-xl',
-          {
-            'group-data-[role=user]/message:bg-muted': true,
-          },
-        )}
-      >
+      <div className="flex gap-4 w-full">
         <div className="size-8 flex items-center rounded-full justify-center ring-1 shrink-0 ring-border">
-          <SparklesIcon size={14} />
+          <div className="animate-pulse">
+            <SparklesIcon size={14} />
+          </div>
         </div>
 
         <div className="flex flex-col gap-2 w-full">
           <div className="flex flex-col gap-4 text-muted-foreground">
-            Аврора думает...
+            <div className="flex items-center gap-2">
+              {getStatusIcon()}
+              <span>{getCurrentMessage()}</span>
+              {status !== 'ready' && status !== 'idle' && (
+                <span className="animate-pulse">{dots}</span>
+              )}
+            </div>
+
+            {/* Лог действий Авроры */}
+            {actionLog.length > 0 && (
+              <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-3 border">
+                <div className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-2">
+                  Действия Авроры:
+                </div>
+                <div className="space-y-1">
+                  {actionLog.map((action, index) => (
+                    <div
+                      key={`${action}-${index}`}
+                      className="text-xs text-gray-700 dark:text-gray-300"
+                    >
+                      {action}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="text-xs text-muted-foreground/70">
+              {status === 'ready' || status === 'idle'
+                ? 'Готово к работе'
+                : elapsed > 5
+                  ? `Обрабатываю уже ${elapsed}с...`
+                  : 'Это может занять несколько секунд...'}
+            </div>
           </div>
         </div>
       </div>

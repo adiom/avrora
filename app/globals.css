@@ -129,10 +129,6 @@
     outline: none;
 }
 
-.whitespace-pre-wrap {
-    color: antiquewhite;
-}
-
 .cm-editor,
 .cm-gutters {
     @apply bg-background dark:bg-zinc-800 outline-none selection:bg-zinc-900 !important;

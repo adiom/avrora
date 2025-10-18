@@ -3,6 +3,7 @@ import React, { memo } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { CodeBlock } from './code-block';
+import { MemoryBlock } from './memory-block';
 
 const components: Partial<Components> = {
   code: CodeBlock,
@@ -95,6 +96,17 @@ const components: Partial<Components> = {
 const remarkPlugins = [remarkGfm];
 
 const NonMemoizedMarkdown = ({ children }: { children: string }) => {
+  // Проверяем, содержит ли текст ответ из памяти
+  const isMemoryResponse =
+    children.includes('Не нашла ничего похожего в памяти') ||
+    (children.includes('Нашла') && children.includes('воспоминаний')) ||
+    (children.includes('🤔') && children.includes('памяти')) ||
+    children.includes('памяти по запросу');
+
+  if (isMemoryResponse) {
+    return <MemoryBlock>{children}</MemoryBlock>;
+  }
+
   return (
     <ReactMarkdown remarkPlugins={remarkPlugins} components={components}>
       {children}

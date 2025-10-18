@@ -33,6 +33,7 @@
     "webhook:info": "tsx scripts/setup-telegram-webhook.ts info",
     "webhook:delete": "tsx scripts/setup-telegram-webhook.ts delete",
     "audio:service": "cd scripts && python3 audio-service.py",
+    "avrora:interests:init": "tsx scripts/init-avrora-interests.ts",
     "avrora:reflect": "tsx scripts/avrora-reflection.ts"
   },
   "dependencies": {

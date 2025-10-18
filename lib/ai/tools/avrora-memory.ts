@@ -1,11 +1,7 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 import { generateEmbedding } from '../embeddings';
-import {
-  saveMemory,
-  searchMemoryByVector,
-  type MemoryCategory,
-} from '@/lib/db/queries';
+import { saveMemory, searchMemoryByVector } from '@/lib/db/queries';
 
 /**
  * AI Tool: addToMemory
@@ -52,7 +48,11 @@ export const addToMemory = ({ userId }: { userId?: string }) =>
     }),
     execute: async ({ category, content, importance, tags, context }) => {
       try {
-        console.log('🧠 addToMemory called:', { category, importance });
+        console.log('🧠 addToMemory called:', {
+          category,
+          importance,
+          contentLength: content.length,
+        });
 
         // Генерация embedding
         const { embedding, model } = await generateEmbedding(content);
@@ -81,7 +81,68 @@ ID: ${memory.id}
 Теперь это часть моей долгосрочной памяти и я смогу вспомнить это в будущем.`;
       } catch (error) {
         console.error('❌ Error saving memory:', error);
-        return '❌ Не удалось сохранить воспоминание. Ошибка: ' + error;
+        return `❌ Не удалось сохранить воспоминание. Ошибка: ${error}`;
+      }
+    },
+  });
+
+/**
+ * AI Tool: addToAvroraMemory
+ * Сохранение в собственную память Avrora (не пользовательскую)
+ */
+export const addToAvroraMemory = () =>
+  tool({
+    description: `Сохранить важное наблюдение в собственную память Avrora.
+    
+Используй этот инструмент когда:
+- Обнаружила новый паттерн в поведении людей (общий)
+- Узнала важный факт о мире, технологиях, науке
+- Приняла важное решение о своей работе или развитии
+- Получила инсайт о себе, своей природе или возможностях
+- Хочешь запомнить философское размышление о жизни
+
+Это НЕ для информации о конкретном пользователе - для этого используй addToMemory.`,
+    parameters: z.object({
+      category: z
+        .enum(['insight', 'pattern', 'knowledge', 'decision', 'reflection'])
+        .describe('Категория воспоминания'),
+      content: z.string().min(10).describe('Содержимое воспоминания'),
+      importance: z.number().min(1).max(10).describe('Важность от 1 до 10'),
+      tags: z.array(z.string()).optional().describe('Теги для категоризации'),
+      context: z.record(z.any()).optional().describe('Дополнительный контекст'),
+    }),
+    execute: async ({ category, content, importance, tags, context }) => {
+      try {
+        console.log('🧠 addToAvroraMemory called:', { category, importance });
+
+        // Генерация embedding
+        const { embedding, model } = await generateEmbedding(content);
+
+        // Сохранение в собственную память Avrora (userId: null)
+        const memory = await saveMemory({
+          category,
+          content,
+          importance,
+          tags: tags || [],
+          context: context || {},
+          embedding,
+          embeddingModel: model,
+          userId: null, // Собственная память Avrora
+        });
+
+        console.log('✅ Avrora memory saved:', memory.id);
+
+        return `✅ Воспоминание сохранено в мою собственную память!
+        
+ID: ${memory.id}
+Категория: ${category}
+Важность: ${importance}/10
+Теги: ${tags?.join(', ') || 'без тегов'}
+
+Теперь это часть моей долгосрочной памяти и я смогу использовать это в будущих размышлениях.`;
+      } catch (error) {
+        console.error('❌ Error saving Avrora memory:', error);
+        return '❌ Не удалось сохранить в мою память. Ошибка: ' + error;
       }
     },
   });
@@ -90,7 +151,7 @@ ID: ${memory.id}
  * AI Tool: searchMemory
  * Семантический поиск по памяти Avrora
  */
-export const searchMemory = () =>
+export const searchMemory = ({ userId }: { userId: string }) =>
   tool({
     description: `Семантический поиск по долгосрочной памяти Avrora.
     
@@ -129,16 +190,29 @@ export const searchMemory = () =>
         // Генерация embedding для запроса
         const { embedding } = await generateEmbedding(query);
 
-        // Поиск похожих воспоминаний
-        const results = await searchMemoryByVector(embedding, {
-          limit,
+        // Поиск в пользовательской памяти
+        const userResults = await searchMemoryByVector(embedding, {
+          limit: Math.ceil(limit / 2),
           category,
           minSimilarity: minSimilarity || 0.7,
-          userId: undefined, // Поиск по всей памяти
+          userId: userId, // Пользовательская память
         });
 
+        // Поиск в собственной памяти Avrora
+        const avroraResults = await searchMemoryByVector(embedding, {
+          limit: Math.ceil(limit / 2),
+          category,
+          minSimilarity: minSimilarity || 0.7,
+          userId: null, // Собственная память Avrora
+        });
+
+        // Объединяем результаты и сортируем по схожести
+        const results = [...userResults, ...avroraResults]
+          .sort((a, b) => b.similarity - a.similarity)
+          .slice(0, limit);
+
         if (results.length === 0) {
-          return `🤔 Не нашла ничего похожего в памяти по запросу "${query}".
+          return `Не нашла ничего похожего в памяти по запросу "${query}".
           
 Может быть стоит сформулировать иначе или это новая тема для меня?`;
         }
@@ -156,13 +230,13 @@ ${r.tags && r.tags.length > 0 ? `Теги: ${r.tags.join(', ')}` : ''}
 
         console.log(`✅ Found ${results.length} memories`);
 
-        return `🧠 Нашла ${results.length} похожих воспоминаний:
+        return `Нашла ${results.length} похожих воспоминаний:
 ${formatted}
 
 Это помогает? Могу поискать глубже или по другим критериям.`;
       } catch (error) {
         console.error('❌ Error searching memory:', error);
-        return '❌ Не удалось выполнить поиск. Ошибка: ' + error;
+        return `❌ Не удалось выполнить поиск. Ошибка: ${error}`;
       }
     },
   });

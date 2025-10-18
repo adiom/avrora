@@ -162,6 +162,13 @@
       "when": 1760788527250,
       "tag": "0022_next_arachne",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1760790461282,
+      "tag": "0023_fantastic_radioactive_man",
+      "breakpoints": true
     }
   ]
 }
