@@ -22,9 +22,9 @@ export function SidebarToggle({
           data-testid="sidebar-toggle-button"
           onClick={toggleSidebar}
           variant="outline"
-          className="md:px-2 md:h-fit"
+          className="h-9 w-9 p-0 bg-white/60 backdrop-blur-sm border-orange-200/50 hover:bg-orange-50/50 hover:border-orange-300/70 hover:scale-105 transition-all duration-300"
         >
-          <SidebarLeftIcon size={16} />
+          <SidebarLeftIcon size={18} />
         </Button>
       </TooltipTrigger>
       <TooltipContent align="start">Toggle Sidebar</TooltipContent>

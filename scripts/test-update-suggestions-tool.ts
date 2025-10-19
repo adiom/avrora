@@ -5,11 +5,22 @@ import { config } from 'dotenv';
 config({ path: '.env.local' });
 
 import { updateSuggestionsTool } from '../lib/ai/tools/update-suggestions-tool';
+import { generateSuggestionsFromInterests } from '../lib/ai/tools/generate-suggestions-from-interests';
 
 async function testUpdateSuggestionsTool() {
   try {
-    console.log('🧪 Тестирование tool обновления предложений...');
+    console.log('🧪 Тестирование инструментов обновления предложений...');
 
+    // Сначала тестируем генерацию предложений
+    console.log('\n📝 Тестирую generateSuggestionsFromInterests...');
+    const suggestions = await generateSuggestionsFromInterests();
+    console.log(`✅ Сгенерировано ${suggestions.length} предложений:`);
+    suggestions.forEach((s, i) => {
+      console.log(`  ${i + 1}. ${s.title} - ${s.label}`);
+    });
+
+    // Затем тестируем инструмент
+    console.log('\n🔧 Тестирую updateSuggestionsTool...');
     const result = await updateSuggestionsTool.execute({
       reason: 'Тестирование нового tool для обновления предложений',
     });

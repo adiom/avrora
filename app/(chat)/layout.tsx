@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 
 //import { AppSidebar } from '@/components/app-sidebar';
-import { AppSidebarV2 } from '@/components/app-sidebar-v2'
+import { AppSidebarV2 } from '@/components/app-sidebar-v2';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { auth } from '../(auth)/auth';
 import Script from 'next/script';
@@ -20,7 +20,7 @@ export default async function Layout({
     <>
       <Script
         src="https://cdn.jsdelivr.net/pyodide/v0.23.4/full/pyodide.js"
-        strategy="afterInteractive"
+        strategy="lazyOnload"
       />
       <SidebarProvider defaultOpen={!isCollapsed}>
         <AppSidebarV2 user={session?.user} />

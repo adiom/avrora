@@ -13,6 +13,7 @@ import { MagicLinkForm } from '@/components/magic-link-form';
 
 import { login, type LoginActionState } from '../actions';
 import { useSession } from 'next-auth/react';
+import { isDevelopmentEnvironment } from '@/lib/constants';
 
 function LoginContent() {
   const router = useRouter();
@@ -43,6 +44,27 @@ function LoginContent() {
       formAction(formData);
     });
   }, [searchParams, formAction, loginTriggered]);
+
+  // Автологин при localhost с USER_LOGIN из env
+  useEffect(() => {
+    if (loginTriggered || !isDevelopmentEnvironment) return;
+
+    const userLogin = process.env.NEXT_PUBLIC_USER_LOGIN;
+    if (!userLogin) return;
+
+    // Проверяем, что приложение запущено локально
+    if (typeof window !== 'undefined' && window.location.hostname === 'localhost') {
+      console.log('Автологин для localhost с email:', userLogin);
+      setLoginTriggered(true);
+
+      // Автоматически выполняем вход (один раз)
+      const formData = new FormData();
+      formData.append('email', userLogin);
+      startTransition(() => {
+        formAction(formData);
+      });
+    }
+  }, [formAction, loginTriggered]);
 
   useEffect(() => {
     if (state.status === 'success' && !successHandled) {

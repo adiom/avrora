@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { myProvider } from '@/lib/ai/providers';
-import { streamText, convertToCoreMessages } from 'ai';
+import { streamText, convertToModelMessages } from 'ai';
 import type { UIMessage } from '@/lib/types/messages';
 import { formatTextForTelegram } from '../shared/message-utils';
 import { getSessionFromBotRequest } from '../shared/auth';
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     const model = myProvider.languageModel(selectedChatModel ?? 'chat-model');
 
     // Преобразуем UI-сообщение в формат модели с поддержкой файлов
-    const coreMessages = convertToCoreMessages([message as UIMessage]);
+    const coreMessages = convertToModelMessages([message as UIMessage]);
 
     // Используем streamText для поддержки файлов
     const result = streamText({
@@ -68,6 +68,7 @@ export async function POST(request: Request) {
 
     const v4UserMessage = convertV5MessageToV4(v5UserMessage);
 
+    /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
     await saveMessages({
       messages: [
         {
@@ -91,6 +92,7 @@ export async function POST(request: Request) {
 
     const v4BotMessage = convertV5MessageToV4(v5BotMessage);
 
+    /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
     await saveMessages({
       messages: [
         {

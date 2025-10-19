@@ -48,6 +48,7 @@ export async function sendToAuroraAPI(
       const now = new Date();
 
       // Создаем v5 сообщение
+      /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
       const v5Message = {
         id: generateUUID(),
         role: 'user' as const,

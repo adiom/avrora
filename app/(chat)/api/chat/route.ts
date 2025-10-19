@@ -1,7 +1,7 @@
 import {
   smoothStream,
   streamText,
-  convertToCoreMessages as convertToModelMessages,
+  convertToModelMessages as convertToModelMessages,
 } from 'ai';
 import { fetchModels } from 'tokenlens/fetch';
 import { getUsage as getTokenlensUsage } from 'tokenlens/helpers';
@@ -35,6 +35,7 @@ import {
   addToMemory,
   addToAvroraMemory,
   searchMemory,
+  searchAvroraMemory,
 } from '@/lib/ai/tools/avrora-memory';
 import { updateSuggestionsTool } from '@/lib/ai/tools/update-suggestions-tool';
 import { generateInterestsFromMemory } from '@/lib/ai/tools/generate-interests-from-memory';
@@ -334,6 +335,13 @@ export async function POST(request: Request) {
       country,
     };
 
+    const features = {
+      artifacts: true,
+      memory: true,
+      parseUrl: true,
+      weather: true,
+    };
+
     // Создаем v5 сообщение
     const v5Message: any = {
       id: message.id,
@@ -345,6 +353,7 @@ export async function POST(request: Request) {
     // Конвертируем в v4 для сохранения в БД
     const v4Message = convertV5MessageToV4(v5Message);
 
+    /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
     await saveMessages({
       messages: [
         {
@@ -367,26 +376,24 @@ export async function POST(request: Request) {
     let firstTokenTime: number | null = null;
     const streamingLatency: number[] = [];
     let finalMergedUsage: any | undefined;
+
+    // Строим system prompt один раз
+    const systemPrompt = buildSystemPrompt({
+      type: 'web',
+      selectedChatModel,
+      requestHints,
+      userName: userData?.name || undefined,
+      roomContext,
+      features,
+    });
+
     const aiAny: any = await import('ai');
     const { createUIMessageStream, JsonToSseTransformStream } = aiAny;
     const uiStream = createUIMessageStream({
       execute: ({ writer: dataStream }: { writer: any }) => {
         const result = streamText({
           model: myProvider.languageModel(selectedChatModel),
-          maxSteps: 5, // Ограничиваем количество шагов tool execution
-          system: buildSystemPrompt({
-            type: 'web',
-            selectedChatModel,
-            requestHints,
-            userName: userData?.name || undefined,
-            roomContext,
-            features: {
-              artifacts: true,
-              memory: true,
-              parseUrl: true,
-              weather: true,
-            },
-          }),
+          system: systemPrompt,
           messages: convertToModelMessages(uiMessages as any),
           experimental_activeTools: [
             'getWeather',
@@ -413,6 +420,7 @@ export async function POST(request: Request) {
             addToMemory: addToMemory({ userId: session.user.id }),
             addToAvroraMemory: addToAvroraMemory(),
             searchMemory: searchMemory({ userId: session.user.id }),
+            searchAvroraMemory: searchAvroraMemory(),
             createDocument: createDocument({
               session,
               dataStream,
@@ -515,16 +523,14 @@ export async function POST(request: Request) {
               finalMergedUsage,
               hasUsage: !!finalMergedUsage,
               totalTokens: finalMergedUsage?.totalTokens,
-              promptTokens: finalMergedUsage?.promptTokens,
-              completionTokens: finalMergedUsage?.completionTokens,
+              inputTokens: finalMergedUsage?.inputTokens,
+              outputTokens: finalMergedUsage?.outputTokens,
             });
 
             // Fallback значения, если usage не определен
             const totalTokens = Number(finalMergedUsage?.totalTokens ?? 0);
-            const inputTokens = Number(finalMergedUsage?.promptTokens ?? 0);
-            const outputTokens = Number(
-              finalMergedUsage?.completionTokens ?? 0,
-            );
+            const inputTokens = Number(finalMergedUsage?.inputTokens ?? 0);
+            const outputTokens = Number(finalMergedUsage?.outputTokens ?? 0);
 
             // Если нет данных о токенах, попробуем оценить по длине текста
             if (totalTokens === 0 && assistant.parts) {
@@ -539,20 +545,7 @@ export async function POST(request: Request) {
               );
             }
 
-            // Создаем system prompt для аналитики
-            const systemPrompt = buildSystemPrompt({
-              type: 'web',
-              selectedChatModel,
-              requestHints,
-              userName: userData?.name || undefined,
-              roomContext,
-              features: {
-                artifacts: true,
-                memory: true,
-                parseUrl: true,
-                weather: true,
-              },
-            });
+            // Используем уже созданный system prompt для аналитики
 
             await saveMessageAnalytics({
               messageId: assistant.id,
@@ -560,14 +553,14 @@ export async function POST(request: Request) {
                 modelId: selectedChatModel,
                 resolvedModelId: getLanguageModelId(selectedChatModel),
                 usage: {
-                  promptTokens: inputTokens,
-                  completionTokens: outputTokens,
+                  inputTokens: inputTokens,
+                  outputTokens: outputTokens,
                   totalTokens: totalTokens,
                   reasoningTokens: 0, // TODO: добавить поддержку reasoning токенов
                   cachedInputTokens: 0, // TODO: добавить поддержку кешированных токенов
                 },
                 contextWindow: {
-                  maxTokens: 128000, // TODO: получать из конфига модели
+                  maxOutputTokens: 128000, // TODO: получать из конфига модели
                   usedTokens: totalTokens,
                   utilizationPercent: Math.round((totalTokens / 128000) * 100),
                 },

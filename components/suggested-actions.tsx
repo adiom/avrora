@@ -1,26 +1,20 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { Button } from './ui/button';
 import { memo, useEffect, useState } from 'react';
-import type { UseChatHelpers } from '@ai-sdk/react';
+// Временный тип для совместимости с AI SDK v5
+type SendMessageFunction = (message: { text: string }) => void;
 import type { VisibilityType } from './visibility-selector';
+import {
+  getSuggestions,
+  type AuroraSuggestion,
+} from '@/lib/actions/suggestions';
 
 interface SuggestedActionsProps {
   chatId: string;
-  sendMessage: UseChatHelpers['sendMessage'];
+  sendMessage: SendMessageFunction;
   selectedVisibilityType: VisibilityType;
-}
-
-interface AuroraSuggestion {
-  id: string;
-  title: string;
-  label: string;
-  action: string;
-  isActive: boolean;
-  order: number;
-  createdAt: string;
-  updatedAt: string;
 }
 
 function PureSuggestedActions({
@@ -42,8 +36,8 @@ function PureSuggestedActions({
       action: 'Если бы у города были чувства, какими они были бы?',
       isActive: true,
       order: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
     },
     {
       id: 'fallback-2',
@@ -52,8 +46,8 @@ function PureSuggestedActions({
       action: 'Представь диалог между чайником и тостером на кухне ночью.',
       isActive: true,
       order: 1,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
     },
     {
       id: 'fallback-3',
@@ -62,18 +56,18 @@ function PureSuggestedActions({
       action: 'Объясни интернет как океан: кто там рыбы, а кто акулы?',
       isActive: true,
       order: 2,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
     },
   ];
 
   useEffect(() => {
     const fetchSuggestions = async () => {
       try {
-        const response = await fetch('/api/aurora-suggestions');
-        if (response.ok) {
-          const data = await response.json();
-          setSuggestedActions(data.suggestions || []);
+        const suggestions = await getSuggestions();
+
+        if (suggestions.length > 0) {
+          setSuggestedActions(suggestions);
         } else {
           setSuggestedActions(fallbackActions);
         }
@@ -117,7 +111,7 @@ function PureSuggestedActions({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 20 }}
           transition={{ delay: 0.05 * index }}
-          key={`suggested-action-${suggestedAction.id}`}
+          key={`${suggestedAction.id}-${index}`}
           className={index > 1 ? 'hidden sm:block' : 'block'}
         >
           <Button
@@ -126,9 +120,7 @@ function PureSuggestedActions({
               window.history.replaceState({}, '', `/chat/${chatId}`);
 
               sendMessage({
-                id: crypto.randomUUID(),
-                role: 'user',
-                parts: [{ type: 'text', text: suggestedAction.action }],
+                text: suggestedAction.action,
               });
             }}
             className="text-left border rounded-xl px-4 py-3.5 text-sm flex-1 gap-1 sm:flex-col w-full h-auto justify-start items-start hover:bg-muted/50 transition-colors"

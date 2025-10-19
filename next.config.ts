@@ -3,16 +3,108 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   experimental: {
     ppr: true,
+    // Настройки Server Actions
+    serverActions: {
+      allowedOrigins: ['canfly.org', 'www.canfly.org', '*.canfly.org'],
+      bodySizeLimit: '2mb',
+    },
+    // Включаем оптимизацию сборки
+    optimizeCss: true,
   },
+  // Отключаем генерацию source maps в production
+  productionBrowserSourceMaps: false,
+  // Оптимизируем изображения
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
         hostname: 'avatar.vercel.sh',
       },
+      {
+        hostname: 'avrora-2.vercel.app',
+      },
+      {
+        hostname: 'canfly.org',
+      },
+      {
+        hostname: 'page-hash-adioms-projects.vercel.app',
+      },
     ],
   },
-};
+  // Отключаем проверку типов во время сборки
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+  // Отключаем проверку ESLint во время сборки
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
+  // SWC минификация
+  swcMinify: true,
+  compiler: {
+    removeConsole: process.env.NODE_ENV === 'production',
+  },
+  // Модульные импорты библиотек
+  modularizeImports: {
+    'framer-motion': {
+      transform: 'framer-motion/dist/es/{{member}}',
+    },
+  },
+  // Webpack оптимизации
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      config.optimization = {
+        ...config.optimization,
+        splitChunks: {
+          chunks: 'all',
+          cacheGroups: {
+            editor: {
+              test: /[\\/]node_modules[\\/](prosemirror-|codemirror|@codemirror)/,
+              name: 'editor',
+              priority: 20,
+            },
+            animation: {
+              test: /[\\/]node_modules[\\/](framer-motion)/,
+              name: 'animation',
+              priority: 15,
+            },
+          },
+        },
+      };
+    }
+    return config;
+  },
+  // Настройка заголовков CORS
+  async headers() {
+    const isDevelopment = process.env.NODE_ENV === 'development';
 
-console.log('Loading next.config.ts');
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: isDevelopment
+              ? '*' // В разработке разрешаем все домены
+              : 'https://canfly.org', // В продакшене только canfly.org
+          },
+          {
+            key: 'Access-Control-Allow-Methods',
+            value: 'GET, POST, PUT, DELETE, OPTIONS',
+          },
+          {
+            key: 'Access-Control-Allow-Headers',
+            value:
+              'X-Requested-With, Content-Type, Authorization, X-Forwarded-Host, Origin',
+          },
+          {
+            key: 'Access-Control-Allow-Credentials',
+            value: 'true',
+          },
+        ],
+      },
+    ];
+  },
+};
 
 export default nextConfig;

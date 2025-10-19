@@ -17,4 +17,9 @@ export const chatModels: Array<ChatModel> = [
     name: 'avrora-di',
     description: 'Вы увидите размышления и понимание Авроры',
   },
+  {
+    id: 'lmstudio-model',
+    name: 'LM Studio',
+    description: 'Локальная модель через LM Studio',
+  },
 ];

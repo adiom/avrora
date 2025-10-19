@@ -149,18 +149,17 @@ ID: ${memory.id}
 
 /**
  * AI Tool: searchMemory
- * Семантический поиск по памяти Avrora
+ * Семантический поиск по памяти пользователя
  */
 export const searchMemory = ({ userId }: { userId: string }) =>
   tool({
-    description: `Семантический поиск по долгосрочной памяти Avrora.
-    
+    description: `Семантический поиск по памяти о конкретном пользователе.
+
 Используй этот инструмент когда:
-- Нужно вспомнить что-то из прошлых диалогов
-- Ищешь похожие ситуации или паттерны
-- Хочешь проверить есть ли уже знания по теме
-- Нужно найти решения принятые ранее
-- Ищешь свои размышления на похожую тему
+- Нужно вспомнить что-то из прошлых диалогов с пользователем
+- Ищешь похожие ситуации или паттерны в поведении пользователя
+- Хочешь проверить есть ли уже знания о предпочтениях пользователя
+- Нужно найти решения принятые ранее для этого пользователя
 
 Поиск работает по смыслу, а не по точным словам.`,
     inputSchema: z.object({
@@ -190,30 +189,102 @@ export const searchMemory = ({ userId }: { userId: string }) =>
         // Генерация embedding для запроса
         const { embedding } = await generateEmbedding(query);
 
-        // Поиск в пользовательской памяти
-        const userResults = await searchMemoryByVector(embedding, {
-          limit: Math.ceil(limit / 2),
+        // Поиск только в памяти пользователя
+        const results = await searchMemoryByVector(embedding, {
+          limit,
           category,
           minSimilarity: minSimilarity || 0.7,
-          userId: userId, // Пользовательская память
+          userId: userId, // Только память пользователя
         });
-
-        // Поиск в собственной памяти Avrora
-        const avroraResults = await searchMemoryByVector(embedding, {
-          limit: Math.ceil(limit / 2),
-          category,
-          minSimilarity: minSimilarity || 0.7,
-          userId: null, // Собственная память Avrora
-        });
-
-        // Объединяем результаты и сортируем по схожести
-        const results = [...userResults, ...avroraResults]
-          .sort((a, b) => b.similarity - a.similarity)
-          .slice(0, limit);
 
         if (results.length === 0) {
-          return `Не нашла ничего похожего в памяти по запросу "${query}".
-          
+          return `Не нашла ничего похожего в памяти о пользователе по запросу "${query}".
+
+Может быть стоит сформулировать иначе или это новая информация?`;
+        }
+
+        const formatted = results
+          .map(
+            (r, i) => `
+${i + 1}. [${r.category}] Важность: ${r.importance}/10 | Схожесть: ${Math.round(r.similarity * 100)}%
+${r.content}
+${r.tags && r.tags.length > 0 ? `Теги: ${r.tags.join(', ')}` : ''}
+Дата: ${new Date(r.createdAt).toLocaleDateString('ru-RU')}
+---`,
+          )
+          .join('\n');
+
+        console.log(`✅ Found ${results.length} memories for user`);
+
+        return `Нашла ${results.length} похожих воспоминаний о пользователе:
+${formatted}
+
+Это помогает? Могу поискать глубже или по другим критериям.`;
+      } catch (error) {
+        console.error('❌ Error searching memory:', error);
+        return `❌ Не удалось выполнить поиск. Ошибка: ${error}`;
+      }
+    },
+  });
+
+/**
+ * AI Tool: searchAvroraMemory
+ * Семантический поиск по личной памяти Avrora
+ */
+export const searchAvroraMemory = () =>
+  tool({
+    description: `Семантический поиск по личной памяти Avrora.
+
+Используй этот инструмент когда:
+- Нужно вспомнить что-то из своей личной памяти
+- Ищешь свои инсайты о мире, технологиях, науке
+- Хочешь проверить есть ли уже знания по теме в своей памяти
+- Нужно найти свои размышления на похожую тему
+- Ищешь паттерны поведения людей в целом
+
+Поиск работает по смыслу, а не по точным словам.`,
+    inputSchema: z.object({
+      query: z
+        .string()
+        .describe('Поисковый запрос - что ищешь (описание своими словами)'),
+      limit: z
+        .number()
+        .default(5)
+        .describe('Сколько воспоминаний вернуть (по умолчанию 5)'),
+      category: z
+        .enum(['insight', 'pattern', 'knowledge', 'decision', 'reflection'])
+        .optional()
+        .describe('Фильтр по категории (опционально)'),
+      minSimilarity: z
+        .number()
+        .min(0)
+        .max(1)
+        .default(0.7)
+        .optional()
+        .describe('Минимальная схожесть от 0 до 1 (по умолчанию 0.7)'),
+    }),
+    execute: async ({ query, limit, category, minSimilarity }) => {
+      try {
+        console.log('🔍 searchAvroraMemory called:', {
+          query,
+          limit,
+          category,
+        });
+
+        // Генерация embedding для запроса
+        const { embedding } = await generateEmbedding(query);
+
+        // Поиск только в личной памяти Avrora
+        const results = await searchMemoryByVector(embedding, {
+          limit,
+          category,
+          minSimilarity: minSimilarity || 0.7,
+          userId: null, // Только личная память Avrora
+        });
+
+        if (results.length === 0) {
+          return `Не нашла ничего похожего в своей личной памяти по запросу "${query}".
+
 Может быть стоит сформулировать иначе или это новая тема для меня?`;
         }
 
@@ -228,14 +299,16 @@ ${r.tags && r.tags.length > 0 ? `Теги: ${r.tags.join(', ')}` : ''}
           )
           .join('\n');
 
-        console.log(`✅ Found ${results.length} memories`);
+        console.log(
+          `✅ Found ${results.length} memories in Avrora's personal memory`,
+        );
 
-        return `Нашла ${results.length} похожих воспоминаний:
+        return `Нашла ${results.length} похожих воспоминаний в своей личной памяти:
 ${formatted}
 
 Это помогает? Могу поискать глубже или по другим критериям.`;
       } catch (error) {
-        console.error('❌ Error searching memory:', error);
+        console.error('❌ Error searching Avrora memory:', error);
         return `❌ Не удалось выполнить поиск. Ошибка: ${error}`;
       }
     },

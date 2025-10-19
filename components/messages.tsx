@@ -1,6 +1,6 @@
 import type { UseChatHelpers } from '@ai-sdk/react';
 import equal from 'fast-deep-equal';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'motion/react';
 import { ArrowDownIcon } from 'lucide-react';
 import { memo, useEffect } from 'react';
 import { useMessages } from '@/hooks/use-messages';
@@ -65,8 +65,8 @@ function PureMessages({
       ref={messagesContainerRef}
       style={{ overflowAnchor: 'none' }}
     >
-      <Conversation className="mx-auto flex min-w-0 max-w-4xl flex-col gap-4 md:gap-6">
-        <ConversationContent className="flex flex-col gap-4 px-2 py-4 md:gap-6 md:px-4">
+      <Conversation className="mx-auto flex min-w-0 max-w-4xl flex-col gap-6 md:gap-8">
+        <ConversationContent className="flex flex-col gap-6 px-4 py-6 md:gap-8 md:px-6">
           {messages.length === 0 && <Greeting />}
 
           {messages.map((message, index) => (

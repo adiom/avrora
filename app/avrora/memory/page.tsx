@@ -64,11 +64,11 @@ export default function AvroraMemoryPage() {
     <div className="container mx-auto max-w-7xl p-4">
       <div className="mb-8">
         <h1 className="mb-2 text-3xl font-bold text-gray-900">
-          🧠 Память Avrora
+          🧠 Личная память Avrora
         </h1>
         <p className="text-gray-600">
-          Цифровая долгосрочная память AGI - инсайты, паттерны, знания и
-          размышления
+          Моя цифровая долгосрочная память AGI - личные инсайты, паттерны,
+          знания и размышления о мире, технологиях и себе
         </p>
       </div>
 

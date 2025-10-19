@@ -30,7 +30,7 @@ export interface MessageAnalyticsData {
     cachedInputTokens?: number;
   };
   contextWindow: {
-    maxTokens: number;
+    maxOutputTokens: number;
     usedTokens: number;
     utilizationPercent: number;
   };

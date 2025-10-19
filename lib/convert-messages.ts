@@ -286,7 +286,7 @@ export function convertV5MessageToV4(msg: MyUIMessage): LegacyUIMessage {
       parts.push({
         type: 'file',
         file: {
-          mediaType: part.mediaType || 'image/jpeg',
+          mediaType: part.file.mediaType || 'image/jpeg',
           data: part.url,
         },
       });

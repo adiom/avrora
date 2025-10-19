@@ -18,7 +18,7 @@ import {
 } from '@/components/ai-elements/prompt-input';
 import { SuggestedActions } from './suggested-actions';
 import { useScrollToBottom } from '@/hooks/use-scroll-to-bottom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowDown } from 'lucide-react';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
@@ -96,7 +96,7 @@ export function MultimodalInput({
           >
             <Button
               data-testid="scroll-to-bottom-button"
-              className="rounded-full"
+              className="rounded-full h-10 w-10 bg-white/90 backdrop-blur-sm border-orange-200/50 shadow-lg hover:shadow-xl hover:shadow-orange-200/30 hover:bg-white transition-all duration-300"
               size="icon"
               variant="outline"
               onClick={(event) => {
@@ -104,7 +104,7 @@ export function MultimodalInput({
                 scrollToBottom();
               }}
             >
-              <ArrowDown />
+              <ArrowDown className="h-4 w-4" />
             </Button>
           </motion.div>
         )}
@@ -121,7 +121,7 @@ export function MultimodalInput({
       <PromptInput
         onSubmit={handleSubmit}
         className={cn(
-          'relative w-full rounded-2xl border border-input bg-background shadow-sm',
+          'relative w-full rounded-3xl border border-orange-200/50 bg-white/80 backdrop-blur-sm shadow-lg hover:shadow-xl hover:shadow-orange-200/30 focus-within:ring-2 focus-within:ring-orange-400/50 focus-within:border-orange-400/70 transition-all duration-300',
           className,
         )}
       >
@@ -133,26 +133,26 @@ export function MultimodalInput({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Отправьте сообщение..."
-            className="min-h-[24px] max-h-[calc(75dvh)] resize-none border-0 bg-transparent px-3 py-2 text-base focus-visible:ring-0 focus-visible:ring-offset-0"
+            className="min-h-[28px] max-h-[calc(75dvh)] resize-none border-0 bg-transparent px-4 py-3 text-base focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground/70"
           />
         </PromptInputBody>
-        <PromptInputFooter className="flex items-center justify-between p-2">
-          <PromptInputTools className="flex items-center gap-1">
+        <PromptInputFooter className="flex items-center justify-between p-3">
+          <PromptInputTools className="flex items-center gap-2">
             <PromptInputActionMenu>
-              <PromptInputActionMenuTrigger className="h-8 w-8 rounded-md hover:bg-muted" />
+              <PromptInputActionMenuTrigger className="h-9 w-9 rounded-lg hover:bg-orange-100/50 dark:hover:bg-slate-700/50 transition-colors duration-200" />
               <PromptInputActionMenuContent>
                 <PromptInputActionAddAttachments />
               </PromptInputActionMenuContent>
             </PromptInputActionMenu>
             <PromptInputSpeechButton
               onTranscriptionChange={setInput}
-              className="h-8 w-8 rounded-md hover:bg-muted"
+              className="h-9 w-9 rounded-lg hover:bg-orange-100/50 dark:hover:bg-slate-700/50 transition-colors duration-200"
             />
           </PromptInputTools>
           <PromptInputSubmit
             status={status === 'streaming' ? 'streaming' : 'ready'}
             disabled={!input.trim()}
-            className="h-8 w-8 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+            className="h-9 w-9 rounded-full bg-gradient-to-r from-orange-400 via-pink-400 to-violet-400 hover:from-orange-500 hover:via-pink-500 hover:to-violet-500 text-white shadow-lg hover:shadow-xl disabled:opacity-50 transition-all duration-300"
           />
         </PromptInputFooter>
       </PromptInput>

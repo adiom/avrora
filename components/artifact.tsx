@@ -1,7 +1,7 @@
 import type { Attachment } from '@/lib/types/index';
 import type { UIMessage } from '@/lib/types/messages';
 import { formatDistance } from 'date-fns';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   type Dispatch,
   memo,
@@ -15,7 +15,7 @@ import { useDebounceCallback, useWindowSize } from 'usehooks-ts';
 import type { Document, Vote } from '@/lib/db/schema';
 import { fetcher } from '@/lib/utils';
 import { MultimodalInput } from './multimodal-input';
-import { Toolbar } from './toolbar';
+// import { Toolbar } from './toolbar'; // Временно отключен
 import { VersionFooter } from './version-footer';
 import { ArtifactActions } from './artifact-actions';
 import { ArtifactCloseButton } from './artifact-close-button';
@@ -23,8 +23,8 @@ import { ArtifactMessages } from './artifact-messages';
 import { useSidebar } from './ui/sidebar';
 import { useArtifact } from '@/hooks/use-artifact';
 import { imageArtifact } from '@/artifacts/image/client';
-import { codeArtifact } from '@/artifacts/code/client';
-import { sheetArtifact } from '@/artifacts/sheet/client';
+// import { codeArtifact } from '@/artifacts/code/client'; // Временно отключен
+// import { sheetArtifact } from '@/artifacts/sheet/client'; // Временно отключен
 import { textArtifact } from '@/artifacts/text/client';
 import equal from 'fast-deep-equal';
 import type { UseChatHelpers } from '@ai-sdk/react';
@@ -33,9 +33,9 @@ import Link from 'next/link';
 
 export const artifactDefinitions = [
   textArtifact,
-  codeArtifact,
+  // codeArtifact, // Временно отключен
   imageArtifact,
-  sheetArtifact,
+  // sheetArtifact, // Временно отключен
 ];
 export type ArtifactKind = (typeof artifactDefinitions)[number]['kind'];
 
@@ -221,7 +221,7 @@ function PureArtifact({
     }
   };
 
-  const [isToolbarVisible, setIsToolbarVisible] = useState(false);
+  // const [isToolbarVisible, setIsToolbarVisible] = useState(false); // Временно отключен
 
   /*
    * NOTE: if there are no documents, or if
@@ -479,7 +479,7 @@ function PureArtifact({
                 setMetadata={setMetadata}
               />
 
-              <AnimatePresence>
+              {/* <AnimatePresence>
                 {isCurrentVersion && (
                   <Toolbar
                     isToolbarVisible={isToolbarVisible}
@@ -491,7 +491,7 @@ function PureArtifact({
                     artifactKind={artifact.kind}
                   />
                 )}
-              </AnimatePresence>
+              </AnimatePresence> */}
             </div>
 
             <AnimatePresence>

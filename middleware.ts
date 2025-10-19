@@ -74,31 +74,7 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Проверяем конфигурацию через API endpoint
-  try {
-    const setupCheckUrl = new URL('/api/setup/check', request.url);
-    const setupCheckResponse = await fetch(setupCheckUrl.toString(), {
-      headers: {
-        'x-forwarded-for': request.headers.get('x-forwarded-for') || '',
-        'x-forwarded-host': request.headers.get('x-forwarded-host') || '',
-        'x-forwarded-proto': request.headers.get('x-forwarded-proto') || 'http',
-      },
-    });
 
-    if (setupCheckResponse.ok) {
-      const setupStatus = await setupCheckResponse.json();
-      if (!setupStatus.configured) {
-        return NextResponse.redirect(new URL('/setup', request.url));
-      }
-    } else {
-      // Если API недоступен, показываем setup
-      return NextResponse.redirect(new URL('/setup', request.url));
-    }
-  } catch (error) {
-    // Если произошла ошибка, показываем setup
-    console.error('Setup check failed:', error);
-    return NextResponse.redirect(new URL('/setup', request.url));
-  }
 
   // AUTH_SECRET загружается из .env.local
 

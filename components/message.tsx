@@ -1,7 +1,7 @@
 'use client';
 import type { UseChatHelpers } from '@ai-sdk/react';
 import equal from 'fast-deep-equal';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { memo, useState } from 'react';
 import type { Vote } from '@/lib/db/schema';
 import type { ChatMessage } from '@/lib/types';
@@ -26,6 +26,7 @@ import { MessageReasoning } from './message-reasoning';
 import { PreviewAttachment } from './preview-attachment';
 import { Weather } from './weather';
 import { MemorySaveResult, MemorySearchResult } from './memory-tool-results';
+import { GenerateSuggestions } from './avrora/generate-suggestions';
 
 const PurePreviewMessage = ({
   chatId,
@@ -69,8 +70,8 @@ const PurePreviewMessage = ({
         })}
       >
         {message.role === 'assistant' && (
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 shadow-lg ring-2 ring-blue-500/20">
-            <SparklesIcon size={16} />
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 via-teal-400 to-violet-400 shadow-lg ring-2 ring-cyan-400/30 hover:shadow-xl hover:shadow-cyan-400/20 transition-all duration-300">
+            <SparklesIcon size={18} className="text-white" />
           </div>
         )}
 
@@ -127,10 +128,11 @@ const PurePreviewMessage = ({
                 return (
                   <div key={key}>
                     <MessageContent
+                      variant="flat"
                       className={cn({
-                        'w-fit break-words rounded-2xl px-4 py-3 text-right text-white shadow-lg bg-gradient-to-br from-blue-500 to-blue-600':
+                        'w-fit break-words rounded-3xl px-5 py-4 text-right text-white shadow-lg bg-gradient-to-br from-sky-400 via-violet-400 to-pink-400 hover:shadow-xl hover:shadow-pink-400/30 transition-all duration-300':
                           message.role === 'user',
-                        'bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-2xl px-4 py-3 text-left shadow-sm border border-gray-200 dark:border-gray-700':
+                        'bg-white/60 backdrop-blur-sm dark:bg-slate-800/60 rounded-3xl px-5 py-4 text-left shadow-lg border border-orange-200/50 dark:border-slate-600/50 hover:shadow-xl hover:shadow-orange-200/20 dark:hover:shadow-slate-600/20 transition-all duration-300':
                           message.role === 'assistant',
                       })}
                       data-testid="message-content"
@@ -341,6 +343,47 @@ const PurePreviewMessage = ({
               );
             }
 
+            // Обработка инструмента обновления предложений Авроры
+            if (type === 'tool-updateSuggestions') {
+              const { toolCallId, state } = part;
+
+              return (
+                <Tool defaultOpen={true} key={toolCallId}>
+                  <ToolHeader
+                    state={state}
+                    type={type}
+                    title="Обновление предложений Авроры"
+                  />
+                  <ToolContent>
+                    {(state === 'input-streaming' ||
+                      state === 'input-available') && (
+                      <ToolInput input={part.input} />
+                    )}
+                    {state === 'output-available' && (
+                      <ToolOutput
+                        errorText={undefined}
+                        output={
+                          <GenerateSuggestions
+                            onSuggestionsGenerated={(count) => {
+                              console.log(
+                                `Сгенерировано ${count} предложений Авроры`,
+                              );
+                            }}
+                          />
+                        }
+                      />
+                    )}
+                    {state === 'output-error' && (
+                      <ToolOutput
+                        errorText={part.errorText}
+                        output={undefined}
+                      />
+                    )}
+                  </ToolContent>
+                </Tool>
+              );
+            }
+
             return null;
           })}
 
@@ -397,17 +440,17 @@ export const ThinkingMessage = () => {
       transition={{ duration: 0.2 }}
     >
       <div className="flex items-start justify-start gap-3 md:gap-4">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 shadow-lg ring-2 ring-blue-500/20">
-          <SparklesIcon size={16} />
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 via-teal-400 to-violet-400 shadow-lg ring-2 ring-cyan-400/30">
+          <SparklesIcon size={18} className="text-white" />
         </div>
 
         <div className="flex w-full flex-col gap-3 md:gap-4">
-          <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-2xl px-4 py-3 shadow-sm border border-gray-200 dark:border-gray-700">
+          <div className="bg-white/60 backdrop-blur-sm dark:bg-slate-800/60 rounded-3xl px-5 py-4 shadow-lg border border-orange-200/50 dark:border-slate-600/50">
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <div className="flex space-x-1">
-                <div className="h-2 w-2 bg-blue-500 rounded-full animate-bounce [animation-delay:-0.3s]" />
-                <div className="h-2 w-2 bg-blue-500 rounded-full animate-bounce [animation-delay:-0.15s]" />
-                <div className="h-2 w-2 bg-blue-500 rounded-full animate-bounce" />
+                <div className="h-2 w-2 bg-gradient-to-r from-cyan-400 to-teal-400 rounded-full animate-bounce [animation-delay:-0.3s]" />
+                <div className="h-2 w-2 bg-gradient-to-r from-teal-400 to-violet-400 rounded-full animate-bounce [animation-delay:-0.15s]" />
+                <div className="h-2 w-2 bg-gradient-to-r from-violet-400 to-pink-400 rounded-full animate-bounce" />
               </div>
               <span>Думаю...</span>
             </div>

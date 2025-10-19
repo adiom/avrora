@@ -4,6 +4,7 @@ import {
   wrapLanguageModel,
 } from 'ai';
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { isTestEnvironment } from '../constants';
 
 // Публичные типы
@@ -12,7 +13,8 @@ export type LanguageModelKey =
   | 'chat-model-reasoning'
   | 'title-model'
   | 'artifact-model'
-  | 'small-model';
+  | 'small-model'
+  | 'lmstudio-model';
 
 // Конфигурация продакшн моделей - единственный источник истины
 const PROD_MODELS = {
@@ -21,6 +23,7 @@ const PROD_MODELS = {
   'title-model': 'openai/gpt-5-nano',
   'artifact-model': 'openai/gpt-5-mini',
   'small-model': 'google/gemini-2.5-flash-image-preview',
+  'lmstudio-model': 'ibm/granite-4-h-tiny',
 } as const satisfies Record<LanguageModelKey, string>;
 
 // Провайдер OpenRouter (AI SDK v5)
@@ -30,6 +33,12 @@ if (!openrouterApiKey) {
 }
 const openrouter = createOpenRouter({
   apiKey: openrouterApiKey,
+});
+
+// LM Studio провайдер
+const lmstudio = createOpenAICompatible({
+  name: 'lmstudio',
+  baseURL: 'http://192.168.199.11:1234/v1',
 });
 
 // В продакшне не подтягиваем тестовые зависимости. Для тестов используем динамический импорт.
@@ -43,11 +52,12 @@ export const myProvider = customProvider({
     'title-model': openrouter.chat(PROD_MODELS['title-model']),
     'artifact-model': openrouter.chat(PROD_MODELS['artifact-model']),
     'small-model': openrouter.chat(PROD_MODELS['small-model']),
+    'lmstudio-model': lmstudio(PROD_MODELS['lmstudio-model']),
   },
 });
 
 const testModelLabels: Readonly<
-  Record<Exclude<LanguageModelKey, 'small-model'>, string>
+  Record<Exclude<LanguageModelKey, 'small-model' | 'lmstudio-model'>, string>
 > = {
   'chat-model': 'test:chat-model',
   'chat-model-reasoning': 'test:chat-model-reasoning',

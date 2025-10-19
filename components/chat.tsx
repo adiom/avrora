@@ -1,6 +1,7 @@
 'use client';
 
 import { useChat } from '@ai-sdk/react';
+import { DefaultChatTransport } from 'ai';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useSWRConfig } from 'swr';
@@ -78,9 +79,8 @@ export function Chat({
   });
 
   const chat = useChat({
+    transport: new DefaultChatTransport({ api: '/api/chat' }),
     id,
-    experimental_throttle: 100, // v5: пока оставляем experimental_ для совместимости
-    // sendAutomaticallyWhen убран - tools обрабатываются на сервере в streamText
     onFinish: () => {
       mutate(unstable_serialize(getChatHistoryPaginationKey));
     },
@@ -107,13 +107,13 @@ export function Chat({
     sendMessage: originalSendMessage,
     status,
     stop,
-    regenerate,
-    resumeStream, // v5: пока используем старое имя для совместимости
-  } = chat;
+    reload,
+  } = chat as any; // Временный any для совместимости с v5
 
   // Обертка для sendMessage с передачей roomId
   const sendMessage = (message: any) => {
     if (roomId) {
+      // В v5 sendMessage принимает только text и опции запроса
       originalSendMessage(message, { body: { roomId } });
     } else {
       originalSendMessage(message);
@@ -163,7 +163,7 @@ export function Chat({
   useAutoResume({
     autoResume,
     initialMessages,
-    resumeStream, // v5: используем resumeStream
+    reload, // v5: используем reload вместо resumeStream
     setMessages,
     chatId: id,
   });
@@ -187,7 +187,7 @@ export function Chat({
           messages={messages}
           setMessages={setMessages}
           status={status}
-          regenerate={regenerate}
+          reload={reload}
           selectedModelId={currentModelId}
           // votes отключены
           votes={votes}
@@ -228,7 +228,7 @@ export function Chat({
         input={input}
         isReadonly={isReadonly}
         messages={messages}
-        reload={regenerate}
+        reload={reload}
         selectedVisibilityType={visibilityType}
         append={sendMessage}
         setAttachments={setAttachments}
