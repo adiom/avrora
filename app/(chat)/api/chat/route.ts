@@ -36,6 +36,8 @@ import {
   addToAvroraMemory,
   searchMemory,
 } from '@/lib/ai/tools/avrora-memory';
+import { updateSuggestionsTool } from '@/lib/ai/tools/update-suggestions-tool';
+import { generateInterestsFromMemory } from '@/lib/ai/tools/generate-interests-from-memory';
 import { getLanguageModelId, myProvider } from '@/lib/ai/providers';
 import { buildArtifactBrief } from '@/lib/ai/brief';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
@@ -371,6 +373,7 @@ export async function POST(request: Request) {
       execute: ({ writer: dataStream }: { writer: any }) => {
         const result = streamText({
           model: myProvider.languageModel(selectedChatModel),
+          maxSteps: 5, // Ограничиваем количество шагов tool execution
           system: buildSystemPrompt({
             type: 'web',
             selectedChatModel,
@@ -394,6 +397,8 @@ export async function POST(request: Request) {
             'addToMemory',
             'addToAvroraMemory',
             'searchMemory',
+            'updateSuggestions',
+            'generateInterestsFromMemory',
           ],
           experimental_transform: smoothStream({ chunking: 'word' }),
           onChunk: () => {
@@ -419,6 +424,8 @@ export async function POST(request: Request) {
             }),
             updateDocument: updateDocument({ session, dataStream }),
             requestSuggestions: requestSuggestions({ session, dataStream }),
+            updateSuggestions: updateSuggestionsTool,
+            generateInterestsFromMemory,
           },
           experimental_telemetry: {
             isEnabled: isProductionEnvironment,
@@ -458,12 +465,32 @@ export async function POST(request: Request) {
             }
           },
         });
+        console.log('🔄 Consuming result stream...');
         result.consumeStream();
+        console.log('✅ Result stream consumed');
         // Merge model stream into UI message stream
+        console.log('🔄 Merging UI message stream...');
         dataStream.merge(result.toUIMessageStream({ sendReasoning: true }));
+        console.log('✅ UI message stream merged');
       },
       generateId: generateUUID,
       onFinish: async ({ messages }: { messages: any[] }) => {
+        console.log(
+          '🏁 UI Stream onFinish called with messages:',
+          messages.length,
+        );
+        messages.forEach((msg, i) => {
+          console.log(
+            `💬 Message ${i}: role=${msg.role}, parts=${msg.parts?.length || 0}`,
+          );
+          if (msg.parts) {
+            msg.parts.forEach((part: any, j: number) => {
+              console.log(
+                `   Part ${j}: type=${part.type}, ${part.type === 'text' ? `text="${part.text?.slice(0, 50)}..."` : `tool=${part.type}`}`,
+              );
+            });
+          }
+        });
         try {
           await saveMessages({
             messages: messages.map((m: any) => ({
@@ -512,6 +539,21 @@ export async function POST(request: Request) {
               );
             }
 
+            // Создаем system prompt для аналитики
+            const systemPrompt = buildSystemPrompt({
+              type: 'web',
+              selectedChatModel,
+              requestHints,
+              userName: userData?.name || undefined,
+              roomContext,
+              features: {
+                artifacts: true,
+                memory: true,
+                parseUrl: true,
+                weather: true,
+              },
+            });
+
             await saveMessageAnalytics({
               messageId: assistant.id,
               analytics: {
@@ -539,7 +581,7 @@ export async function POST(request: Request) {
                 toolCalls: [], // TODO: добавить сбор данных о tool calls
                 reasoningSteps: [], // TODO: добавить поддержку reasoning steps
                 finishReason: 'stop',
-                systemPrompt: systemPrompt, // TODO: добавить system prompt
+                systemPrompt: systemPrompt,
                 params: {
                   temperature: 0.7, // TODO: получать из запроса
                   maxOutputTokens: undefined, // TODO: получать из запроса

@@ -126,6 +126,7 @@ function PureSuggestedActions({
               window.history.replaceState({}, '', `/chat/${chatId}`);
 
               sendMessage({
+                id: crypto.randomUUID(),
                 role: 'user',
                 parts: [{ type: 'text', text: suggestedAction.action }],
               });

@@ -25,6 +25,7 @@ import { MessageEditor } from './message-editor';
 import { MessageReasoning } from './message-reasoning';
 import { PreviewAttachment } from './preview-attachment';
 import { Weather } from './weather';
+import { MemorySaveResult, MemorySearchResult } from './memory-tool-results';
 
 const PurePreviewMessage = ({
   chatId,
@@ -263,6 +264,83 @@ const PurePreviewMessage = ({
               );
             }
 
+            // Memory tools
+            if (
+              type === 'tool-addToMemory' ||
+              type === 'tool-addToAvroraMemory'
+            ) {
+              const { toolCallId, state } = part;
+              const title =
+                type === 'tool-addToMemory'
+                  ? 'Сохранение в память'
+                  : 'Сохранение в память Avrora';
+
+              return (
+                <Tool
+                  defaultOpen={
+                    state === 'output-available' || state === 'output-error'
+                  }
+                  key={toolCallId}
+                >
+                  <ToolHeader state={state} type={type} title={title} />
+                  <ToolContent>
+                    {(state === 'input-streaming' ||
+                      state === 'input-available') && (
+                      <ToolInput input={part.input} />
+                    )}
+                    {state === 'output-available' && (
+                      <ToolOutput
+                        errorText={undefined}
+                        output={
+                          <MemorySaveResult output={String(part.output)} />
+                        }
+                      />
+                    )}
+                    {state === 'output-error' && (
+                      <ToolOutput
+                        errorText={part.errorText}
+                        output={undefined}
+                      />
+                    )}
+                  </ToolContent>
+                </Tool>
+              );
+            }
+
+            if (type === 'tool-searchMemory') {
+              const { toolCallId, state } = part;
+
+              return (
+                <Tool defaultOpen={true} key={toolCallId}>
+                  <ToolHeader
+                    state={state}
+                    type={type}
+                    title="Поиск в памяти"
+                  />
+                  <ToolContent>
+                    {(state === 'input-streaming' ||
+                      state === 'input-available') && (
+                      <ToolInput input={part.input} />
+                    )}
+                    {state === 'output-available' && (
+                      <ToolOutput
+                        errorText={undefined}
+                        output={
+                          <MemorySearchResult output={String(part.output)} />
+                        }
+                      />
+                    )}
+                    {state === 'output-error' && (
+                      <ToolOutput
+                        errorText={part.errorText}
+                        output={undefined}
+                      />
+                    )}
+                  </ToolContent>
+                </Tool>
+              );
+            }
+
             return null;
           })}
 
@@ -275,11 +353,6 @@ const PurePreviewMessage = ({
               setMode={setMode}
               vote={vote}
             />
-          )}
-
-          {/* Аналитика сообщения */}
-          {message.role === 'assistant' && (
-            <MessageAnalytics messageId={message.id} />
           )}
         </div>
       </div>

@@ -59,6 +59,7 @@ export const createDocument = ({
       };
       console.log('📊 Document creation log:', logData);
 
+      // Этап 1: Начало генерации
       (dataStream as any).write({
         type: 'data',
         value: [
@@ -67,7 +68,22 @@ export const createDocument = ({
             content: {
               tool: 'createDocument',
               stage: 'start',
-              message: 'Старт генерации документа',
+              message: 'Начинаю создание документа...',
+            },
+          },
+        ],
+      });
+
+      // Этап 2: Поиск обработчика документа
+      (dataStream as any).write({
+        type: 'data',
+        value: [
+          {
+            type: 'tool-progress',
+            content: {
+              tool: 'createDocument',
+              stage: 'search-handler',
+              message: `Ищу обработчик для типа "${kind}"...`,
             },
           },
         ],
@@ -123,8 +139,24 @@ export const createDocument = ({
       );
 
       if (!documentHandler) {
-        console.error('❌ No document handler found for kind:', kind);
-        throw new Error(`No document handler found for kind: ${kind}`);
+        const errorMsg = `Обработчик не найден для типа документа: ${kind}. Доступные типы: ${artifactKinds.join(', ')}`;
+        console.error('❌', errorMsg);
+
+        (dataStream as any).write({
+          type: 'data',
+          value: [
+            {
+              type: 'tool-progress',
+              content: {
+                tool: 'createDocument',
+                stage: 'error',
+                message: `❌ ${errorMsg}`,
+              },
+            },
+          ],
+        });
+
+        throw new Error(errorMsg);
       }
       console.log('✅ Found document handler for kind:', kind);
 
@@ -140,6 +172,21 @@ export const createDocument = ({
         },
       });
 
+      // Этап 3: Генерация контента
+      (dataStream as any).write({
+        type: 'data',
+        value: [
+          {
+            type: 'tool-progress',
+            content: {
+              tool: 'createDocument',
+              stage: 'generating',
+              message: `Генерирую контент для "${title}"...`,
+            },
+          },
+        ],
+      });
+
       let errorMessage: string | null = null;
 
       try {
@@ -151,28 +198,65 @@ export const createDocument = ({
           brief: brief ?? defaultBrief,
         });
         console.log('✅ Document handler onCreateDocument completed');
-      } catch (error) {
-        console.error('❌ Error in documentHandler.onCreateDocument:', error);
-        errorMessage =
-          error instanceof Error ? error.message : 'Неизвестная ошибка';
 
-        // Отправляем ошибку в dataStream вместо throw
+        // Этап 4: Успешное завершение
         (dataStream as any).write({
           type: 'data',
           value: [
-            { type: 'error', content: errorMessage },
             {
               type: 'tool-progress',
               content: {
                 tool: 'createDocument',
-                stage: 'finish',
-                message: 'Ошибка генерации документа',
+                stage: 'success',
+                message: `✅ Документ "${title}" успешно создан!`,
               },
             },
           ],
         });
+      } catch (error) {
+        console.error('❌ Error in documentHandler.onCreateDocument:', error);
+
+        // Определяем тип ошибки и создаем понятное сообщение
+        let userFriendlyMessage = 'Неизвестная ошибка при создании документа';
+
+        if (error instanceof Error) {
+          if (error.message.includes('timeout')) {
+            userFriendlyMessage =
+              'Превышено время ожидания при генерации документа. Попробуйте с более коротким текстом.';
+          } else if (error.message.includes('rate limit')) {
+            userFriendlyMessage =
+              'Превышен лимит запросов. Подождите немного и попробуйте снова.';
+          } else if (error.message.includes('insufficient credits')) {
+            userFriendlyMessage =
+              'Недостаточно кредитов для генерации документа. Проверьте баланс.';
+          } else if (error.message.includes('content policy')) {
+            userFriendlyMessage =
+              'Содержание не соответствует правилам безопасности. Измените запрос.';
+          } else {
+            userFriendlyMessage = `Ошибка при генерации: ${error.message}`;
+          }
+        }
+
+        errorMessage = userFriendlyMessage;
+
+        // Этап 5: Ошибка при генерации
+        (dataStream as any).write({
+          type: 'data',
+          value: [
+            {
+              type: 'tool-progress',
+              content: {
+                tool: 'createDocument',
+                stage: 'error',
+                message: `❌ ${errorMessage}`,
+              },
+            },
+            { type: 'error', content: errorMessage },
+          ],
+        });
       }
 
+      // Финальное завершение
       (dataStream as any).write({
         type: 'data',
         value: [
@@ -181,8 +265,10 @@ export const createDocument = ({
             type: 'tool-progress',
             content: {
               tool: 'createDocument',
-              stage: 'finish',
-              message: 'Завершено',
+              stage: 'complete',
+              message: errorMessage
+                ? `Завершено с ошибкой`
+                : `Завершено успешно`,
             },
           },
         ],
@@ -194,8 +280,8 @@ export const createDocument = ({
         title,
         kind,
         content: errorMessage
-          ? `Не удалось создать документ: ${errorMessage}. Сообщи пользователю об этой проблеме.`
-          : 'Документ успешно создан и отображается пользователю.',
+          ? `Не удалось создать документ "${title}": ${errorMessage}. Пожалуйста, попробуйте снова или обратитесь к администратору.`
+          : `Документ "${title}" типа "${kind}" успешно создан и готов к использованию.`,
       };
       console.log('✅ createDocument completed:', result);
 

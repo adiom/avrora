@@ -4,9 +4,9 @@
  */
 
 import { drizzle } from 'drizzle-orm/postgres-js';
-import { desc, eq, or, lt, sql } from 'drizzle-orm';
+import { desc, eq, or, lt, sql, and, isNull } from 'drizzle-orm';
 import { avroraInterests, avroraMemory, chat } from '../db/schema';
-import type { AvroraInterest } from '../db/schema';
+import type { AvroraInterest, AvroraMemory } from '../db/schema';
 import { generateUUID } from '../utils';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -237,6 +237,104 @@ export async function saveMemoryForReflection(input: {
     embeddingModel: model,
     userId: null, // Собственная память Avrora
   });
+}
+
+/**
+ * Векторный поиск по памяти Avrora
+ */
+export async function searchMemoryByVector(
+  queryEmbedding: number[],
+  options: {
+    limit?: number;
+    category?: 'insight' | 'pattern' | 'knowledge' | 'decision' | 'reflection';
+    userId?: string | null;
+    minSimilarity?: number;
+  } = {},
+): Promise<Array<AvroraMemory & { similarity: number }>> {
+  const { limit = 5, category, userId, minSimilarity = 0.7 } = options;
+  const db = drizzle(getClient());
+
+  // Формируем условия фильтрации
+  const conditions: any[] = [];
+
+  if (category) {
+    conditions.push(eq(avroraMemory.category, category));
+  }
+
+  if (userId !== undefined) {
+    if (userId === null) {
+      conditions.push(isNull(avroraMemory.userId));
+    } else {
+      conditions.push(eq(avroraMemory.userId, userId));
+    }
+  }
+
+  // Векторный поиск через SQL
+  const embeddingStr = JSON.stringify(queryEmbedding);
+
+  // Строим WHERE условия
+  const whereConditions = [...conditions];
+  whereConditions.push(
+    sql`1 - (embedding <=> ${embeddingStr}::vector) >= ${minSimilarity}`,
+  );
+
+  const results = await db
+    .select({
+      id: avroraMemory.id,
+      category: avroraMemory.category,
+      content: avroraMemory.content,
+      importance: avroraMemory.importance,
+      tags: avroraMemory.tags,
+      context: avroraMemory.context,
+      embedding: avroraMemory.embedding,
+      embeddingModel: avroraMemory.embeddingModel,
+      createdAt: avroraMemory.createdAt,
+      userId: avroraMemory.userId,
+      similarity: sql<number>`1 - (embedding <=> ${embeddingStr}::vector)`,
+    })
+    .from(avroraMemory)
+    .where(and(...whereConditions))
+    .orderBy(sql`embedding <=> ${embeddingStr}::vector`)
+    .limit(limit);
+
+  return results as any;
+}
+
+/**
+ * Добавить новый интерес
+ */
+export async function addInterest(input: {
+  topic: string;
+  category:
+    | 'technology'
+    | 'science'
+    | 'art'
+    | 'philosophy'
+    | 'psychology'
+    | 'society'
+    | 'other';
+  interestLevel: number;
+  notes?: string;
+  relatedTopics?: string[];
+  sourceMemoryId?: string;
+}): Promise<AvroraInterest> {
+  const db = drizzle(getClient());
+
+  const [interest] = await db
+    .insert(avroraInterests)
+    .values({
+      topic: input.topic,
+      category: input.category,
+      interestLevel: input.interestLevel,
+      notes: input.notes,
+      relatedTopics: (input.relatedTopics || []) as any,
+      sourceMemoryId: input.sourceMemoryId,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .returning();
+
+  return interest;
 }
 
 /**

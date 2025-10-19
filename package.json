@@ -1,9 +1,9 @@
 {
-  "name": "ai-chatbot",
+  "name": "@canfly/aurora-2",
   "version": "3.0.19",
   "private": true,
   "scripts": {
-    "dev": "bash scripts/kill-port-3000.sh && next dev --turbo --port 3000",
+    "dev": "bash scripts/kill-port-3000.sh && next dev --port 3000",
     "build": "next build",
     "build:full": "tsx lib/db/migrate && next build",
     "start": "next start",
@@ -34,7 +34,11 @@
     "webhook:delete": "tsx scripts/setup-telegram-webhook.ts delete",
     "audio:service": "cd scripts && python3 audio-service.py",
     "avrora:interests:init": "tsx scripts/init-avrora-interests.ts",
-    "avrora:reflect": "tsx scripts/avrora-reflection.ts"
+    "avrora:interests:from-memory": "tsx scripts/init-interests-from-memory.ts",
+    "avrora:reflect": "tsx scripts/avrora-reflection.ts",
+    "avrora:test-memory": "tsx scripts/test-memory-interests.ts",
+    "avrora:update-suggestions": "tsx scripts/update-suggestions-from-interests.ts",
+    "avrora:test-suggestions-tool": "tsx scripts/test-update-suggestions-tool.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^2.0.33",

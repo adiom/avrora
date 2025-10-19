@@ -80,6 +80,7 @@ export function Chat({
   const chat = useChat({
     id,
     experimental_throttle: 100, // v5: пока оставляем experimental_ для совместимости
+    // sendAutomaticallyWhen убран - tools обрабатываются на сервере в streamText
     onFinish: () => {
       mutate(unstable_serialize(getChatHistoryPaginationKey));
     },
