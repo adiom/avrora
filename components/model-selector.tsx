@@ -20,10 +20,16 @@ import type { Session } from 'next-auth';
 export function ModelSelector({
   session,
   selectedModelId,
+  setSelectedModelId,
+  chatId,
+  disabled,
   className,
 }: {
   session: Session;
   selectedModelId: string;
+  setSelectedModelId: (modelId: string) => void;
+  chatId?: string;
+  disabled?: boolean;
 } & React.ComponentProps<typeof Button>) {
   const [open, setOpen] = useState(false);
   const [optimisticModelId, setOptimisticModelId] =
@@ -56,6 +62,7 @@ export function ModelSelector({
         <Button
           data-testid="model-selector"
           variant="outline"
+          disabled={disabled}
           className="h-9 px-4 bg-white/60 backdrop-blur-sm border-orange-200/50 hover:bg-orange-50/50 hover:border-orange-300/70 transition-all duration-300"
         >
           {selectedChatModel?.name}
@@ -73,14 +80,15 @@ export function ModelSelector({
             <DropdownMenuItem
               data-testid={`model-selector-item-${id}`}
               key={id}
-              onSelect={() => {
-                setOpen(false);
+                              onSelect={() => {
+                  setOpen(false);
 
-                startTransition(() => {
-                  setOptimisticModelId(id);
-                  saveChatModelAsCookie(id);
-                });
-              }}
+                  startTransition(() => {
+                    setOptimisticModelId(id);
+                    setSelectedModelId(id);
+                    saveChatModelAsCookie(id);
+                  });
+                }}
               data-active={id === optimisticModelId}
               asChild
             >

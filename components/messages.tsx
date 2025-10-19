@@ -1,8 +1,8 @@
 import type { UseChatHelpers } from '@ai-sdk/react';
 import equal from 'fast-deep-equal';
 import { AnimatePresence } from 'motion/react';
-import { ArrowDownIcon } from 'lucide-react';
-import { memo, useEffect } from 'react';
+import { Loader2Icon } from 'lucide-react';
+import { memo, useEffect, useCallback } from 'react';
 import { useMessages } from '@/hooks/use-messages';
 import type { Vote } from '@/lib/db/schema';
 import type { ChatMessage } from '@/lib/types';
@@ -33,17 +33,52 @@ function PureMessages({
   isReadonly,
   selectedModelId,
 }: MessagesProps) {
+  const loadMoreMessages = useCallback(
+    async (cursor?: string) => {
+      const response = await fetch(
+        `/api/chat/messages?chatId=${chatId}&limit=50&cursor=${cursor || ''}`,
+      );
+      if (!response.ok) {
+        throw new Error('Failed to load messages');
+      }
+      const data = await response.json();
+      return {
+        messages: data.messages,
+        hasMore: data.hasMore,
+      };
+    },
+    [chatId],
+  );
+
   const {
     containerRef: messagesContainerRef,
     endRef: messagesEndRef,
     isAtBottom,
     scrollToBottom,
     hasSentMessage,
+    allMessages,
+    setAllMessages,
+    isLoadingMore,
+    hasMore,
   } = useMessages({
+    chatId,
     status,
+    initialMessages: messages,
+    onLoadMore: loadMoreMessages,
   });
 
   useDataStream();
+
+  // Синхронизируем все сообщения с новыми сообщениями из чата
+  useEffect(() => {
+    if (messages.length > allMessages.length) {
+      // Добавляем новые сообщения в конец
+      setAllMessages((prev) => {
+        const newMessages = messages.slice(prev.length);
+        return [...prev, ...newMessages];
+      });
+    }
+  }, [messages, allMessages.length, setAllMessages]);
 
   useEffect(() => {
     if (status === 'submitted') {
@@ -67,20 +102,30 @@ function PureMessages({
     >
       <Conversation className="mx-auto flex min-w-0 max-w-4xl flex-col gap-6 md:gap-8">
         <ConversationContent className="flex flex-col gap-6 px-4 py-6 md:gap-8 md:px-6">
-          {messages.length === 0 && <Greeting />}
+          {/* Индикатор загрузки старых сообщений */}
+          {isLoadingMore && (
+            <div className="flex items-center justify-center py-4">
+              <Loader2Icon className="h-4 w-4 animate-spin" />
+              <span className="ml-2 text-sm text-muted-foreground">
+                Загрузка сообщений...
+              </span>
+            </div>
+          )}
 
-          {messages.map((message, index) => (
+          {allMessages.length === 0 && !isLoadingMore && <Greeting />}
+
+          {allMessages.map((message, index) => (
             <PreviewMessage
               chatId={chatId}
               isLoading={
-                status === 'streaming' && messages.length - 1 === index
+                status === 'streaming' && allMessages.length - 1 === index
               }
               isReadonly={isReadonly}
               key={message.id}
               message={message}
               regenerate={regenerate}
               requiresScrollPadding={
-                hasSentMessage && index === messages.length - 1
+                hasSentMessage && index === allMessages.length - 1
               }
               setMessages={setMessages}
               vote={

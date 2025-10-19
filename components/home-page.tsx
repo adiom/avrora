@@ -2,18 +2,16 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Chat } from '@/components/chat';
-import { Greeting } from '@/components/greeting';
 import { HomeCards } from '@/components/home-cards';
-import { MultimodalInput } from '@/components/multimodal-input';
-import { SuggestedActions } from '@/components/suggested-actions';
-import { CenteredLayout, CenteredContent } from '@/components/centered-layout';
+import { ChatHistory } from '@/components/chat-history';
+import { MultimodalInputV2 } from '@/components/multimodal-input-v2';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import type { Session } from 'next-auth';
 import type { VisibilityType } from '@/components/visibility-selector';
 import type { UIMessage } from '@/lib/types/messages';
 import type { Attachment } from '@/lib/types/index';
+import { getRecentChatsForUser } from '@/lib/db/queries';
 
 interface HomePageProps {
   session: Session;
@@ -21,6 +19,12 @@ interface HomePageProps {
   initialVisibilityType: VisibilityType;
   roomMeta?: any;
   roomId?: string;
+  recentChats?: Array<{
+    id: string;
+    title: string;
+    createdAt: Date;
+    visibility: 'public' | 'private';
+  }>;
 }
 
 export function HomePage({
@@ -29,6 +33,7 @@ export function HomePage({
   initialVisibilityType,
   roomMeta,
   roomId,
+  recentChats = [],
 }: HomePageProps) {
   const [input, setInput] = useState<string>('');
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -100,7 +105,7 @@ export function HomePage({
           transition={{ delay: 0.2, duration: 0.8 }}
           className="sticky top-0 z-10 w-full max-w-3xl mx-auto p-4 bg-background/80 backdrop-blur-md border-b border-border/30"
         >
-          <MultimodalInput
+          <MultimodalInputV2
             chatId="home-chat"
             input={input}
             setInput={setInput}
@@ -164,7 +169,7 @@ export function HomePage({
         transition={{ delay: 0.2, duration: 0.8 }}
         className="sticky top-0 z-10 w-full max-w-3xl mx-auto p-4 bg-background/80 backdrop-blur-md border-b border-border/30"
       >
-        <MultimodalInput
+        <MultimodalInputV2
           chatId="home-chat"
           input={input}
           setInput={setInput}
@@ -183,12 +188,13 @@ export function HomePage({
 
       {/* Прокручиваемые карточки */}
       <div className="flex-1 overflow-y-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6, duration: 0.8 }}
-          className="p-4"
-        >
+        <div className="p-4 space-y-8">
+          {/* История чатов - показываем всегда первые 5 блоков */}
+          {recentChats.length > 0 && (
+            <ChatHistory chats={recentChats} limit={5} />
+          )}
+
+          {/* Остальные карточки HomeCards */}
           <AnimatePresence>
             {showHomeCards && (
               <motion.div
@@ -200,7 +206,7 @@ export function HomePage({
               </motion.div>
             )}
           </AnimatePresence>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

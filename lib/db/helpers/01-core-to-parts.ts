@@ -10,7 +10,7 @@ import {
 } from '../schema';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { inArray } from 'drizzle-orm';
-import { appendResponseMessages, type UIMessage } from 'ai';
+import type { UIMessage } from '@/lib/types/messages';
 
 config({
   path: '.env.local',
@@ -88,7 +88,8 @@ function sanitizeParts<T extends { type: string; [k: string]: any }>(
   parts: T[],
 ): T[] {
   return parts.filter(
-    (part) => !(part.type === 'reasoning' && part.reasoningText === 'undefined'),
+    (part) =>
+      !(part.type === 'reasoning' && part.reasoningText === 'undefined'),
   );
 }
 
@@ -157,10 +158,7 @@ async function migrateMessages() {
         try {
           // В AI SDK v5 функция appendResponseMessages была удалена
           // Вместо этого мы вручную создаем структуру сообщений
-          const uiSection = [
-            userMessage,
-            ...assistantMessages,
-          ];
+          const uiSection = [userMessage, ...assistantMessages];
 
           const projectedUISection = uiSection
             .map((message) => {
@@ -168,9 +166,15 @@ async function migrateMessages() {
                 return {
                   id: message.id,
                   chatId: chat.id,
-                  parts: [{ type: 'text', text: message.content }],
+                  parts:
+                    message.parts
+                      ?.filter((part) => part.type === 'text')
+                      .map((part) => ({
+                        type: 'text',
+                        text: (part as any).text,
+                      })) || [],
                   role: message.role,
-                  createdAt: message.createdAt,
+                  createdAt: message.createdAt || new Date(),
                   attachments: [],
                 } as NewMessageInsert;
               } else if (message.role === 'assistant') {
@@ -183,7 +187,7 @@ async function migrateMessages() {
                   chatId: chat.id,
                   parts: cleanParts,
                   role: message.role,
-                  createdAt: message.createdAt,
+                  createdAt: message.createdAt || new Date(),
                   attachments: [],
                 } as NewMessageInsert;
               }

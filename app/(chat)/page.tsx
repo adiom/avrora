@@ -7,7 +7,7 @@ import { generateUUID } from '@/lib/utils';
 import { DataStreamHandler } from '@/components/data-stream-handler';
 import { auth } from '../(auth)/auth';
 import { redirect } from 'next/navigation';
-import { getRoomMeta } from '@/lib/db/queries';
+import { getRoomMeta, getRecentChatsForUser } from '@/lib/db/queries';
 import type { RoomMeta } from '@/lib/types/room';
 
 export default async function Page(props: {
@@ -43,6 +43,12 @@ export default async function Page(props: {
   const modelIdFromCookie = cookieStore.get('chat-model');
   const chatModel = modelIdFromCookie?.value || DEFAULT_CHAT_MODEL;
 
+  // Получаем недавние чаты пользователя
+  const recentChats = await getRecentChatsForUser({
+    userId: session.user.id,
+    limit: 5,
+  });
+
   return (
     <>
       <HomePage
@@ -51,6 +57,7 @@ export default async function Page(props: {
         initialVisibilityType="private"
         roomMeta={roomMeta}
         roomId={roomId}
+        recentChats={recentChats}
       />
       <DataStreamHandler id={id} />
     </>

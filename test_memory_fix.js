@@ -28,3 +28,4 @@ console.log('✅ searchMemory: ищет только в памяти польз�
 console.log('✅ searchAvroraMemory: ищет только в личной памяти Avrora');
 
 console.log('\n🎉 Все тесты пройдены! Память Avrora исправлена.');
+

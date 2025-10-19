@@ -22,4 +22,9 @@ export const chatModels: Array<ChatModel> = [
     name: 'LM Studio',
     description: 'Локальная модель через LM Studio',
   },
+  {
+    id: 'chat-model-advanced',
+    name: 'avrora-pro',
+    description: 'Продвинутая модель с расширенными возможностями',
+  },
 ];

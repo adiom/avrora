@@ -5,7 +5,7 @@ import { auth } from '@/app/(auth)/auth';
 import { Chat } from '@/components/chat';
 import {
   getChatById,
-  getMessagesByChatId,
+  getMessagesByChatIdPaginated,
   getRoomIdForChat,
   getRoomMeta,
 } from '@/lib/db/queries';
@@ -82,8 +82,10 @@ export default async function Page(props: {
     }
   }
 
-  const messagesFromDb = await getMessagesByChatId({
+  // Загружаем только последние 50 сообщений для бесконечного скролла
+  const messagesFromDb = await getMessagesByChatIdPaginated({
     id,
+    limit: 50,
   });
 
   function convertToUIMessages(messages: Array<DBMessage>): Array<UIMessage> {
@@ -99,19 +101,11 @@ export default async function Page(props: {
       }
 
       // Создаем v4 сообщение для конвертации
-      /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
       const v4Message = {
         id: message.id,
         role: message.role,
         parts,
         createdAt: message.createdAt,
-        experimental_attachments: parts
-          .filter((part: any) => part.type === 'file')
-          .map((part: any) => ({
-            url: part.url,
-            name: part.name,
-            contentType: part.mediaType,
-          })),
       } as any;
 
       return convertV4MessageToV5(v4Message, index) as UIMessage;

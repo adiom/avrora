@@ -109,23 +109,24 @@ function convertV4ToolInvocationPart(part: V4ToolInvocationPart): V5Part {
 }
 
 function convertV4ReasoningPart(part: V4ReasoningPart): V5Part {
-  return { type: 'reasoning', text: part.reasoningText };
+  return {
+    type: 'reasoning',
+    text: part.reasoningText || part.details?.[0]?.text || '',
+  };
 }
 
 function convertV4SourcePart(part: V4SourcePart): V5Part {
   return {
     type: 'source-url',
     url: part.source.url,
-    sourceId: part.source.id,
-    title: part.source.title,
   };
 }
 
 function convertV4FilePart(part: V4FilePart): V5Part {
   return {
-    type: 'file',
+    type: 'data',
+    data: part.file.data,
     mediaType: part.file.mediaType,
-    url: part.file.data,
   };
 }
 
@@ -172,8 +173,8 @@ function convertDataMessage(msg: V4Message, index: number): MyUIMessage {
 function buildPartsFromTopLevelFields(msg: V4Message): MyUIMessage['parts'] {
   const parts: MyUIMessage['parts'] = [];
 
-  if (msg.reasoningText) {
-    parts.push({ type: 'reasoning', text: msg.reasoningText });
+  if (msg.reasoning) {
+    parts.push({ type: 'reasoning', text: msg.reasoning });
   }
 
   if (msg.toolInvocations) {
@@ -265,7 +266,7 @@ export function convertV5MessageToV4(msg: MyUIMessage): LegacyUIMessage {
       reasoning = part.text;
       parts.push({
         type: 'reasoning',
-        reasoningText: part.text,
+        reasoning: part.text,
         details: [{ type: 'text', text: part.text }],
       });
     } else if (part.type.startsWith('tool-')) {
@@ -277,21 +278,21 @@ export function convertV5MessageToV4(msg: MyUIMessage): LegacyUIMessage {
     } else if (part.type === 'source-url') {
       parts.push({
         type: 'source',
-        id: part.sourceId,
+        id: 'source-id',
         url: part.url,
-        title: part.title,
+        title: 'Source',
         sourceType: 'url',
       });
-    } else if (part.type === 'file') {
+    } else if (part.type === 'data') {
       parts.push({
         type: 'file',
         file: {
-          mediaType: part.file.mediaType || 'image/jpeg',
-          data: part.url,
+          mediaType: part.mediaType || 'image/jpeg',
+          data: part.data,
         },
       });
     } else if (part.type === 'data-custom') {
-      base.data = part.file.data;
+      base.data = part.data;
     }
   }
 
@@ -300,7 +301,7 @@ export function convertV5MessageToV4(msg: MyUIMessage): LegacyUIMessage {
   }
 
   if (reasoning) {
-    base.reasoningText = reasoning;
+    base.reasoning = reasoning;
   }
 
   if (toolInvocations.length > 0) {

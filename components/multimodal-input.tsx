@@ -17,7 +17,6 @@ import {
   type PromptInputMessage,
 } from '@/components/ai-elements/prompt-input';
 import { SuggestedActions } from './suggested-actions';
-import { useScrollToBottom } from '@/hooks/use-scroll-to-bottom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowDown } from 'lucide-react';
 import { Button } from './ui/button';
@@ -124,20 +123,7 @@ export function MultimodalInput({
             exit={{ opacity: 0, y: 10 }}
             transition={{ type: 'spring', stiffness: 300, damping: 20 }}
             className="absolute left-1/2 bottom-28 -translate-x-1/2 z-50"
-          >
-            <Button
-              data-testid="scroll-to-bottom-button"
-              className="rounded-full h-10 w-10 bg-white/90 backdrop-blur-sm border-orange-200/50 shadow-lg hover:shadow-xl hover:shadow-orange-200/30 hover:bg-white transition-all duration-300"
-              size="icon"
-              variant="outline"
-              onClick={(event) => {
-                event.preventDefault();
-                scrollToBottom();
-              }}
-            >
-              <ArrowDown className="h-4 w-4" />
-            </Button>
-          </motion.div>
+          ></motion.div>
         )}
       </AnimatePresence>
 

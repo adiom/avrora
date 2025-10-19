@@ -399,6 +399,67 @@ export async function getMessagesByChatId({ id }: { id: string }) {
   }
 }
 
+export async function getMessagesByChatIdPaginated({
+  id,
+  limit = 50,
+  cursor,
+}: {
+  id: string;
+  limit?: number;
+  cursor?: string;
+}) {
+  try {
+    console.log(
+      '🔍 [getMessagesByChatIdPaginated] Запрос сообщений для chatId:',
+      id,
+      'limit:',
+      limit,
+      'cursor:',
+      cursor,
+    );
+
+    if (!db) {
+      throw new Error('Нет подключения к базе данных');
+    }
+
+    let query = db
+      .select()
+      .from(message)
+      .where(eq(message.chatId, id))
+      .orderBy(desc(message.createdAt))
+      .limit(limit);
+
+    if (cursor) {
+      // Загружаем сообщения старше курсора (по дате создания)
+      const cursorMessage = await db
+        .select()
+        .from(message)
+        .where(eq(message.id, cursor))
+        .limit(1);
+
+      if (cursorMessage.length > 0) {
+        query = query.where(lt(message.createdAt, cursorMessage[0].createdAt));
+      }
+    }
+
+    const messages = await query;
+
+    console.log(
+      '📊 [getMessagesByChatIdPaginated] Найдено сообщений:',
+      messages.length,
+    );
+
+    // Возвращаем сообщения в правильном порядке (старые сверху)
+    return messages.reverse();
+  } catch (error) {
+    console.error(
+      '❌ [getMessagesByChatIdPaginated] Ошибка при загрузке сообщений:',
+      error,
+    );
+    throw error;
+  }
+}
+
 export async function voteMessage({
   chatId,
   messageId,

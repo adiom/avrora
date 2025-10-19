@@ -48,21 +48,16 @@ export async function sendToAuroraAPI(
       const now = new Date();
 
       // Создаем v5 сообщение
-      /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
       const v5Message = {
         id: generateUUID(),
         role: 'user' as const,
-        parts: [{ type: 'text' as const, text: content }],
-        createdAt: now,
-        experimental_attachments: imageUrl
+        parts: imageUrl
           ? [
-              {
-                url: imageUrl,
-                name: 'photo.jpg',
-                contentType: 'image/jpeg',
-              },
+              { type: 'text' as const, text: content },
+              { type: 'file' as const, url: imageUrl, mediaType: 'image/jpeg' },
             ]
-          : [],
+          : [{ type: 'text' as const, text: content }],
+        createdAt: now,
       };
 
       if (imageUrl) {
@@ -72,28 +67,14 @@ export async function sendToAuroraAPI(
       // Конвертируем в v4 для отправки в API
       const v4Message = convertV5MessageToV4(v5Message);
 
-      // Собираем все части сообщения (текст + файлы)
+      // Используем части сообщения из v4 сообщения
       const messageParts: Array<
         | { type: 'text'; text: string }
         | { type: 'file'; url: string; mediaType: string }
-      > = [
-        ...(v4Message.parts.filter(
-          (part) => part.type === 'text' || part.type === 'file',
-        ) as Array<
-          | { type: 'text'; text: string }
-          | { type: 'file'; url: string; mediaType: string }
-        >),
-      ];
-
-      // Добавляем фото как file part, если есть
-      if (imageUrl) {
-        messageParts.push({
-          type: 'file',
-          url: imageUrl,
-          mediaType: 'image/jpeg',
-        });
-        console.log('Added photo to message parts:', imageUrl);
-      }
+      > = v4Message.parts as Array<
+        | { type: 'text'; text: string }
+        | { type: 'file'; url: string; mediaType: string }
+      >;
 
       const requestData: AuroraRequestData = {
         id: chatId,

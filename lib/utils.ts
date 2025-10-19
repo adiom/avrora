@@ -39,13 +39,13 @@ export async function fetchWithErrorHandlers(
 
     if (!response.ok) {
       const { code, cause } = await response.json();
-      throw new ChatSDKError(code as ErrorCode, cause);
+      throw new Error(`API Error: ${code} - ${cause}`);
     }
 
     return response;
   } catch (error: unknown) {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      throw new ChatSDKError('offline:chat');
+      throw new Error('Network offline');
     }
 
     throw error;
@@ -105,9 +105,7 @@ export function convertToUIMessages(messages: DBMessage[]): ChatMessage[] {
   return messages.map((message) => ({
     id: message.id,
     role: message.role as 'user' | 'assistant' | 'system',
-    parts: message.parts as UIMessagePart<CustomUIDataTypes, ChatTools>[],
-    metadata: {
-      createdAt: formatISO(message.createdAt),
-    },
+    parts: message.parts as any[], // Временный any для совместимости типов
+    createdAt: message.createdAt,
   }));
 }

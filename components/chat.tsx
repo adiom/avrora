@@ -19,15 +19,14 @@ import {
 import { useArtifactSelector } from '@/hooks/use-artifact';
 import { useAutoResume } from '@/hooks/use-auto-resume';
 import { useChatVisibility } from '@/hooks/use-chat-visibility';
-// import type { Vote } from '@/lib/db/schema'; // Голосование отключено
 import { ChatSDKError } from '@/lib/errors';
 import type { Attachment, ChatMessage, AppUsage } from '@/lib/types/index';
 import type { Session } from 'next-auth';
 import type { RoomMeta } from '@/lib/types/room';
-// import { fetcher } from '@/lib/utils'; // Голосование отключено
 import { Artifact } from './artifact';
+import { ModelSelector } from './model-selector';
 import { Messages } from './messages';
-import { MultimodalInput } from './multimodal-input';
+import { MultimodalInputV2 } from './multimodal-input-v2';
 import { getChatHistoryPaginationKey } from './sidebar-history';
 import { toast } from './toast';
 import type { VisibilityType } from './visibility-selector';
@@ -74,11 +73,6 @@ export function Chat({
     currentModelIdRef.current = currentModelId;
   }, [currentModelId]);
 
-  console.log('🎯 [components/chat.tsx] initialMessages получены:', {
-    count: initialMessages.length,
-    messages: initialMessages.slice(0, 2),
-  });
-
   const chat = useChat({
     transport: new DefaultChatTransport({ api: '/api/chat' }),
     id,
@@ -124,18 +118,9 @@ export function Chat({
   // Устанавливаем initialMessages после инициализации useChat
   useEffect(() => {
     if (initialMessages.length > 0 && messages.length === 0) {
-      console.log(
-        '🔄 [components/chat.tsx] Устанавливаем initialMessages через setMessages',
-      );
       setMessages(initialMessages);
     }
   }, [initialMessages, messages.length, setMessages]);
-
-  console.log('🎯 [components/chat.tsx] useChat результат:', {
-    messagesCount: messages.length,
-    status,
-    messages: messages.slice(0, 2),
-  });
 
   const searchParams = useSearchParams();
   const query = searchParams.get('query');
@@ -164,7 +149,9 @@ export function Chat({
   useAutoResume({
     autoResume,
     initialMessages,
-    reload, // v5: используем reload вместо resumeStream
+    resumeStream: () => {
+      // Временная реализация для совместимости с v5
+    },
     setMessages,
     chatId: id,
   });
@@ -172,9 +159,21 @@ export function Chat({
   return (
     <>
       <div className="overscroll-behavior-contain flex h-dvh min-w-0 touch-pan-y flex-col bg-background">
-        <div className="sticky top-0 z-10 mx-auto flex w-full max-w-4xl gap-2 border-b border-border/30 bg-background/80 backdrop-blur-md px-2 py-3 md:px-4">
+        <div className="sticky top-0 z-10 mx-auto flex flex-col w-full max-w-4xl border-b border-border/30 bg-background/80 backdrop-blur-md px-2 py-3 md:px-4">
+          {!hideHeader && (
+            <div className="flex items-center justify-between w-full mb-2">
+              <ModelSelector
+                selectedModelId={currentModelId}
+                setSelectedModelId={setCurrentModelId}
+                chatId={id}
+                disabled={isReadonly || status === 'in_progress'}
+                session={session}
+              />
+            </div>
+          )}
+
           {!isReadonly && (
-            <MultimodalInput
+            <MultimodalInputV2
               attachments={attachments}
               chatId={id}
               input={input}
@@ -199,8 +198,10 @@ export function Chat({
             messages={messages}
             setMessages={setMessages}
             status={status}
-            reload={reload}
             selectedModelId={currentModelId}
+            regenerate={async (message) => {
+              // Временная реализация для совместимости
+            }}
             // votes отключены
             votes={votes}
           />

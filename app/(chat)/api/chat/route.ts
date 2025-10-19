@@ -359,7 +359,6 @@ export async function POST(request: Request) {
     // Конвертируем в v4 для сохранения в БД
     const v4Message = convertV5MessageToV4(v5Message);
 
-    /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
     await saveMessages({
       messages: [
         {
@@ -367,7 +366,6 @@ export async function POST(request: Request) {
           id: v4Message.id,
           role: v4Message.role,
           parts: v4Message.parts,
-          attachments: v4Message.experimental_attachments ?? [],
           createdAt: new Date(),
         },
       ],
@@ -512,7 +510,6 @@ export async function POST(request: Request) {
               chatId: id,
               role: m.role,
               parts: m.parts,
-              attachments: [],
               createdAt: new Date(),
             })),
           });

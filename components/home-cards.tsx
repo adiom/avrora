@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { MessageSquare, Folder, FileText, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { RoomMeta } from '@/lib/types/room';
+import type { Chat } from '@/lib/db/schema';
 
 interface ChatCard {
   id: string;

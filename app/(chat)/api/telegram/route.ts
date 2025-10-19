@@ -68,7 +68,6 @@ export async function POST(request: Request) {
 
     const v4UserMessage = convertV5MessageToV4(v5UserMessage);
 
-    /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
     await saveMessages({
       messages: [
         {
@@ -76,7 +75,6 @@ export async function POST(request: Request) {
           id: v4UserMessage.id,
           role: v4UserMessage.role,
           parts: v4UserMessage.parts,
-          attachments: v4UserMessage.experimental_attachments ?? [],
           createdAt: new Date(),
         },
       ],
@@ -92,7 +90,6 @@ export async function POST(request: Request) {
 
     const v4BotMessage = convertV5MessageToV4(v5BotMessage);
 
-    /* FIXME(@ai-sdk-upgrade-v5): The `experimental_attachments` property has been replaced with the parts array. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#attachments--file-parts */
     await saveMessages({
       messages: [
         {
@@ -100,7 +97,6 @@ export async function POST(request: Request) {
           id: v4BotMessage.id,
           role: v4BotMessage.role,
           parts: v4BotMessage.parts,
-          attachments: v4BotMessage.experimental_attachments ?? [],
           createdAt: new Date(),
         },
       ],
