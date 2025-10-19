@@ -94,14 +94,14 @@ const PurePreviewMessage = ({
               className="flex flex-row justify-end gap-2 mb-2"
               data-testid={'message-attachments'}
             >
-              {attachmentsFromMessage.map((attachment) => (
+              {attachmentsFromMessage.map((attachment, index) => (
                 <PreviewAttachment
                   attachment={{
                     name: attachment.filename ?? 'file',
                     contentType: attachment.mediaType,
                     url: attachment.url,
                   }}
-                  key={attachment.url}
+                  key={`attachment-${message.id}-${index}`}
                 />
               ))}
             </div>

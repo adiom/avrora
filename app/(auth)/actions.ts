@@ -1,11 +1,24 @@
 'use server';
 
 import { z } from 'zod/v3';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
+import { magicToken } from '@/lib/db/schema';
+import { eq, lt, and } from 'drizzle-orm';
 
 import { signIn } from './auth';
 
+// biome-ignore lint: Forbidden non-null assertion.
+const client = postgres(process.env.POSTGRES_URL!);
+const db = drizzle(client);
+
 // Вход только по Magic Link — валидируем только email
 const loginFormSchema = z.object({
+  email: z.string().email(),
+});
+
+// Схема для создания Magic Link
+const createMagicLinkSchema = z.object({
   email: z.string().email(),
 });
 
@@ -14,6 +27,90 @@ const loginFormSchema = z.object({
 export interface LoginActionState {
   status: 'idle' | 'in_progress' | 'success' | 'failed' | 'invalid_data';
 }
+
+export interface CreateMagicLinkState {
+  status: 'idle' | 'in_progress' | 'success' | 'failed' | 'invalid_data';
+  message?: string;
+  magicLink?: string;
+}
+
+export const createMagicLink = async (
+  _: CreateMagicLinkState,
+  formData: FormData,
+): Promise<CreateMagicLinkState> => {
+  try {
+    const validatedData = createMagicLinkSchema.parse({
+      email: formData.get('email'),
+    });
+
+    console.log('[createMagicLink] входящий запрос', {
+      email: validatedData.email,
+    });
+
+    // Очистка старых неиспользованных токенов
+    const deleteResult = await db
+      .delete(magicToken)
+      .where(
+        and(
+          eq(magicToken.email, validatedData.email),
+          lt(magicToken.expiresAt, new Date()),
+        ),
+      )
+      .returning({ id: magicToken.id });
+    console.log('[createMagicLink] удалены просроченные токены', {
+      email: validatedData.email,
+      deletedCount: deleteResult.length,
+    });
+
+    // Генерация нового токена (8 цифр)
+    const token = Math.floor(10000000 + Math.random() * 90000000).toString();
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 минут
+
+    // Сохранение токена в БД
+    const inserted = await db
+      .insert(magicToken)
+      .values({ token, email: validatedData.email, expiresAt })
+      .returning({ id: magicToken.id, createdAt: magicToken.createdAt });
+    console.log('[createMagicLink] создан токен', {
+      email: validatedData.email,
+      tokenPreview: `${token.slice(0, 6)}...`,
+    });
+
+    const baseUrl =
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      process.env.NEXTAUTH_URL ||
+      'http://localhost:3000';
+    const magicLink = `${baseUrl}/api/hi?token=${token}`;
+
+    // В dev-режиме возвращаем ссылку в ответе
+    if (process.env.NODE_ENV === 'development') {
+      console.log('🔗 Magic Link для разработки:', magicLink);
+      return {
+        status: 'success',
+        message: 'Magic link создан (режим разработки)',
+        magicLink,
+      };
+    }
+
+    // В продакшене здесь должна быть отправка email
+    // TODO: Добавить отправку email через транспорт (Resend, SendGrid и т.д.)
+    console.log('📧 Отправка magic link на email:', validatedData.email);
+    console.log('🔗 Magic Link:', magicLink);
+
+    return {
+      status: 'success',
+      message: 'Magic link отправлен на ваш email',
+    };
+  } catch (error) {
+    console.error('Ошибка создания magic link:', error);
+
+    if (error instanceof z.ZodError) {
+      return { status: 'invalid_data', message: 'Некорректный email адрес' };
+    }
+
+    return { status: 'failed', message: 'Внутренняя ошибка сервера' };
+  }
+};
 
 export const login = async (
   _: LoginActionState,

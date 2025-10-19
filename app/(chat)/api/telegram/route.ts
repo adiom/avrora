@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import { myProvider } from '@/lib/ai/providers';
-import { generateText, convertToModelMessages } from 'ai';
+import { streamText, convertToCoreMessages } from 'ai';
 import type { UIMessage } from '@/lib/types/messages';
 import { formatTextForTelegram } from '../shared/message-utils';
 import { getSessionFromBotRequest } from '../shared/auth';
+import { saveMessages } from '@/lib/db/queries';
+import { convertV5MessageToV4 } from '@/lib/convert-messages';
+import { generateUUID } from '@/lib/utils';
 
 export const maxDuration = 60;
 
@@ -38,14 +41,70 @@ export async function POST(request: Request) {
 
     const model = myProvider.languageModel(selectedChatModel ?? 'chat-model');
 
-    // Преобразуем UI-сообщение в формат модели и выполняем однократную генерацию текста
-    const coreMessages = convertToModelMessages([message as UIMessage]);
-    const { text } = await generateText({
+    // Преобразуем UI-сообщение в формат модели с поддержкой файлов
+    const coreMessages = convertToCoreMessages([message as UIMessage]);
+
+    // Используем streamText для поддержки файлов
+    const result = streamText({
       model,
       messages: coreMessages,
     });
 
+    // Собираем весь текст ответа
+    let text = '';
+    for await (const chunk of result.textStream) {
+      text += chunk;
+    }
+
     const formatted = formatTextForTelegram(text);
+
+    // Сохраняем сообщение пользователя в БД
+    const v5UserMessage = {
+      id: message.id,
+      role: 'user' as const,
+      parts: message.parts,
+      createdAt: new Date(message.createdAt || new Date()),
+    } as any;
+
+    const v4UserMessage = convertV5MessageToV4(v5UserMessage);
+
+    await saveMessages({
+      messages: [
+        {
+          chatId: id,
+          id: v4UserMessage.id,
+          role: v4UserMessage.role,
+          parts: v4UserMessage.parts,
+          attachments: v4UserMessage.experimental_attachments ?? [],
+          createdAt: new Date(),
+        },
+      ],
+    });
+
+    // Сохраняем ответ бота в БД
+    const v5BotMessage = {
+      id: generateUUID(),
+      role: 'assistant' as const,
+      parts: [{ type: 'text' as const, text: formatted }],
+      createdAt: new Date(),
+    } as any;
+
+    const v4BotMessage = convertV5MessageToV4(v5BotMessage);
+
+    await saveMessages({
+      messages: [
+        {
+          chatId: id,
+          id: v4BotMessage.id,
+          role: v4BotMessage.role,
+          parts: v4BotMessage.parts,
+          attachments: v4BotMessage.experimental_attachments ?? [],
+          createdAt: new Date(),
+        },
+      ],
+    });
+
+    console.log(`💾 Telegram messages saved to chat ${id}`);
 
     // Единый JSON-ответ совместимый с текущим клиентом
     return NextResponse.json({

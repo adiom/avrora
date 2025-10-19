@@ -16,7 +16,7 @@ export type LanguageModelKey =
 
 // Конфигурация продакшн моделей - единственный источник истины
 const PROD_MODELS = {
-  'chat-model': 'deepseek/deepseek-r1',
+  'chat-model': 'openai/gpt-5-mini',
   'chat-model-reasoning': 'openai/o4-mini-high',
   'title-model': 'openai/gpt-5-nano',
   'artifact-model': 'openai/gpt-5-mini',

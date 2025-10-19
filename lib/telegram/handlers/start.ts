@@ -1,7 +1,7 @@
 // Обработчик команды /start
 // Аналог функций start и check_user_link_status из bot.py:112-186
 
-import { getUserByTelegramId } from '@/lib/db/queries';
+import { getUserByTelegramId, saveChat } from '@/lib/db/queries';
 import { sendMessage } from '../services/telegram-api';
 import { getUserState, updateUserState } from '../services/state';
 import { createChatLog } from '../services/chat-logger';
@@ -59,14 +59,42 @@ export async function handleStartCommand(
       parse_mode: 'Markdown',
     });
 
+    // Получаем пользователя для создания чата в Aurora
+    const user = await getUserByTelegramId(telegramId);
+    if (!user) {
+      console.error(`User not found for telegramId: ${telegramId}`);
+      return;
+    }
+
     // Создаем новый chat_id для Aurora API
     const newAuroraChatId = generateUUID();
     const chatLogFile = await createChatLog(telegramId, chatId);
 
-    await updateUserState(telegramId, {
-      current_chat_id: newAuroraChatId,
-      chat_log_file: chatLogFile,
-    });
+    try {
+      // Создаем чат в базе данных Aurora
+      await saveChat({
+        id: newAuroraChatId,
+        userId: user.id,
+        title: `Telegram Chat ${new Date().toLocaleDateString('ru-RU')}`,
+        visibility: 'private',
+      });
+
+      console.log(
+        `New Aurora chat created on start: ${newAuroraChatId} for user ${user.id}`,
+      );
+
+      await updateUserState(telegramId, {
+        current_chat_id: newAuroraChatId,
+        chat_log_file: chatLogFile,
+      });
+    } catch (error) {
+      console.error('Error creating Aurora chat on start:', error);
+      // Продолжаем работу даже если не удалось создать чат в Aurora
+      await updateUserState(telegramId, {
+        current_chat_id: newAuroraChatId,
+        chat_log_file: chatLogFile,
+      });
+    }
   } else {
     // Пользователь не привязан
     await sendMessage({

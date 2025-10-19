@@ -8,6 +8,8 @@ import {
   chatLogExists,
   readChatLog,
 } from '../services/chat-logger';
+import { getUserByTelegramId } from '@/lib/db/queries';
+import { saveChat } from '@/lib/db/queries';
 import type { TelegramMessage } from '../types';
 import { generateUUID } from '@/lib/utils';
 
@@ -48,19 +50,50 @@ export async function handleNewCommand(
     }
   }
 
-  // Создание нового чата
+  // Получаем пользователя для создания чата в Aurora
+  const user = await getUserByTelegramId(telegramId);
+  if (!user) {
+    await sendMessage({
+      chat_id: chatId,
+      text: '❌ Сначала нужно привязать аккаунт командой /link',
+    });
+    return;
+  }
+
+  // Создание нового чата в Aurora
   const newAuroraChatId = generateUUID();
   const newChatLogFile = await createChatLog(telegramId, chatId);
 
-  await updateUserState(telegramId, {
-    current_chat_id: newAuroraChatId,
-    chat_log_file: newChatLogFile,
-  });
+  try {
+    // Создаем чат в базе данных Aurora
+    await saveChat({
+      id: newAuroraChatId,
+      userId: user.id,
+      title: `Telegram Chat ${new Date().toLocaleDateString('ru-RU')}`,
+      visibility: 'private',
+    });
 
-  // Уведомляем пользователя о создании нового чата
-  await sendMessage({
-    chat_id: chatId,
-    text: `✨ Новый чат создан. Жду твоего сообщения\n\n💬 **Chat ID:** \`${newAuroraChatId}\``,
-    parse_mode: 'Markdown',
-  });
+    console.log(
+      `New Aurora chat created: ${newAuroraChatId} for user ${user.id}`,
+    );
+
+    // Обновляем состояние пользователя
+    await updateUserState(telegramId, {
+      current_chat_id: newAuroraChatId,
+      chat_log_file: newChatLogFile,
+    });
+
+    // Уведомляем пользователя о создании нового чата
+    await sendMessage({
+      chat_id: chatId,
+      text: `✨ Новый чат создан в Aurora!\n\n💬 **Chat ID:** \`${newAuroraChatId}\`\n📝 Жду твоего сообщения`,
+      parse_mode: 'Markdown',
+    });
+  } catch (error) {
+    console.error('Error creating Aurora chat:', error);
+    await sendMessage({
+      chat_id: chatId,
+      text: '❌ Ошибка создания чата в Aurora. Попробуйте позже.',
+    });
+  }
 }

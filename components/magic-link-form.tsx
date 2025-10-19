@@ -1,62 +1,47 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useActionState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/toast';
+import {
+  createMagicLink,
+  type CreateMagicLinkState,
+} from '@/app/(auth)/actions';
 
 export function MagicLinkForm() {
   const [email, setEmail] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [magicLink, setMagicLink] = useState<string | null>(null);
+  const [state, formAction] = useActionState<CreateMagicLinkState, FormData>(
+    createMagicLink,
+    {
+      status: 'idle',
+    },
+  );
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const isSuccess = state.status === 'success';
+  const isLoading = state.status === 'in_progress';
+  const magicLink = state.magicLink;
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!email || !email.includes('@')) {
-      toast({ type: 'error', description: 'Введите корректный email адрес' });
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      const response = await fetch('/api/magic/magic-link', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Ошибка отправки magic link');
-      }
-
-      setIsSuccess(true);
-      toast({
-        type: 'success',
-        description: data.message,
-      });
-
-      // В dev-режиме показываем magic link на странице
-      if (data.magicLink) {
-        setMagicLink(data.magicLink);
-      }
-    } catch (error) {
-      toast({
-        type: 'error',
-        description:
-          error instanceof Error ? error.message : 'Ошибка отправки magic link',
-      });
-    } finally {
-      setIsLoading(false);
-    }
+    const formData = new FormData();
+    formData.append('email', email);
+    formAction(formData);
   };
+
+  // Показываем toast при ошибках
+  if (state.status === 'failed' || state.status === 'invalid_data') {
+    toast({
+      type: 'error',
+      description: state.message || 'Ошибка создания Magic Link',
+    });
+  } else if (state.status === 'success') {
+    toast({
+      type: 'success',
+      description: state.message || 'Magic Link создан успешно',
+    });
+  }
 
   if (isSuccess) {
     return (
@@ -83,7 +68,9 @@ export function MagicLinkForm() {
             </div>
             <Button
               type="button"
-              onClick={() => (window.location.href = magicLink)}
+              onClick={() => {
+                window.location.href = magicLink;
+              }}
               className="w-full"
             >
               Войти через Magic Link
@@ -99,9 +86,9 @@ export function MagicLinkForm() {
           type="button"
           variant="outline"
           onClick={() => {
-            setIsSuccess(false);
-            setMagicLink(null);
             setEmail('');
+            // Сброс состояния через повторную инициализацию
+            window.location.reload();
           }}
           className="w-full"
         >

@@ -1,13 +1,22 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import { isDevelopmentEnvironment } from './lib/constants';
-import { loadRuntimeConfig } from './lib/runtime-config';
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // CORS заголовки обрабатываются в next.config.js
   const response = NextResponse.next();
+
+  // Принудительно очищаем все auth cookies при каждом запросе
+  // Это решает проблему с "no matching decryption secret"
+  response.cookies.delete('next-auth.session-token');
+  response.cookies.delete('__Secure-next-auth.session-token');
+  response.cookies.delete('next-auth.csrf-token');
+  response.cookies.delete('__Host-next-auth.csrf-token');
+  response.cookies.delete('next-auth.callback-url');
+  response.cookies.delete('__Secure-next-auth.callback-url');
+  response.cookies.delete('auth-secret');
 
   /*
    * Playwright starts the dev server and requires a 200 status to
@@ -65,9 +74,6 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Загружаем runtime конфигурацию из БД
-  await loadRuntimeConfig();
-
   // Проверяем конфигурацию через API endpoint
   try {
     const setupCheckUrl = new URL('/api/setup/check', request.url);
@@ -94,11 +100,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/setup', request.url));
   }
 
-  // AUTH_SECRET теперь загружается из БД через runtime-config
-  // Проверка AUTH_SECRET удалена, так как конфигурация загружается из БД
-
-  // Убираем логику очистки cookies при смене AUTH_SECRET
-  // Это предотвращает проблемы с авторизацией
+  // AUTH_SECRET загружается из .env.local
 
   const token = await getToken({
     req: request,

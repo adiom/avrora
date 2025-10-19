@@ -4,11 +4,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   useActionState,
   useEffect,
-  useRef,
+  useState,
   startTransition,
   Suspense,
 } from 'react';
-import { toast } from '@/components/toast';
 
 import { MagicLinkForm } from '@/components/magic-link-form';
 
@@ -27,39 +26,31 @@ function LoginContent() {
   );
 
   const { update: updateSession } = useSession();
-  const loginTriggeredRef = useRef(false);
-  const successHandledRef = useRef(false);
+  const [loginTriggered, setLoginTriggered] = useState(false);
+  const [successHandled, setSuccessHandled] = useState(false);
 
   // Автоматический вход через Magic Link
   useEffect(() => {
-    if (loginTriggeredRef.current) return;
+    if (loginTriggered) return;
     const magicEmail = searchParams.get('magic_email');
     if (!magicEmail) return;
 
-    loginTriggeredRef.current = true;
+    setLoginTriggered(true);
     // Автоматически выполняем вход (один раз)
     const formData = new FormData();
     formData.append('email', magicEmail);
     startTransition(() => {
       formAction(formData);
     });
-  }, [searchParams, formAction]);
+  }, [searchParams, formAction, loginTriggered]);
 
   useEffect(() => {
-    if (state.status === 'failed') {
-      toast({ type: 'error', description: 'Ошибка входа через Magic Link!' });
-    } else if (state.status === 'invalid_data') {
-      toast({
-        type: 'error',
-        description: 'Ошибка валидации данных!',
-      });
-    } else if (state.status === 'success' && !successHandledRef.current) {
-      successHandledRef.current = true;
-      toast({ type: 'success', description: 'Вход выполнен успешно!' });
+    if (state.status === 'success' && !successHandled) {
+      setSuccessHandled(true);
       updateSession();
       router.push('/');
     }
-  }, [state.status, updateSession, router]);
+  }, [state.status, updateSession, router, successHandled]);
 
   return (
     <div className="flex h-dvh w-screen items-start pt-12 md:pt-0 md:items-center justify-center bg-background">

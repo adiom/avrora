@@ -17,7 +17,6 @@ import {
   getMessagesByChatId,
   getStreamIdsByChatId,
   getUserById,
-  getUserByTelegramId,
   saveChat,
   saveMessages,
   getRoomContext,
@@ -93,7 +92,7 @@ function getStreamContext() {
 }
 
 export async function POST(request: Request) {
-  const startTime = performance.now();
+  const startTime = Date.now();
   console.log('🔍 Environment check:', {
     BOT_TOKEN: process.env.BOT_TOKEN ? 'SET' : 'NOT SET',
     BOT_USER_ID: process.env.BOT_USER_ID || 'NOT SET',
@@ -362,7 +361,7 @@ export async function POST(request: Request) {
     await createStreamId({ streamId, chatId: id });
 
     let saved = false;
-    const streamStartTime = performance.now();
+    const streamStartTime = Date.now();
     let firstTokenTime: number | null = null;
     const streamingLatency: number[] = [];
     let finalMergedUsage: any | undefined;
@@ -398,7 +397,7 @@ export async function POST(request: Request) {
           ],
           experimental_transform: smoothStream({ chunking: 'word' }),
           onChunk: () => {
-            const now = performance.now();
+            const now = Date.now();
             if (!firstTokenTime) firstTokenTime = now;
             streamingLatency.push(now - streamStartTime);
           },
@@ -477,23 +476,58 @@ export async function POST(request: Request) {
             })),
           });
 
-          // Сохраняем аналитику для последнего сообщения ассистента (минимальный набор)
+          // Сохраняем аналитику для последнего сообщения ассистента
           const assistant = messages
             .filter((m: any) => m.role === 'assistant')
             .at(-1);
           if (assistant?.id) {
-            const streamEndTime = performance.now();
+            const streamEndTime = Date.now();
+
+            // Логируем данные для отладки
+            console.log('🔍 Analytics data:', {
+              finalMergedUsage,
+              hasUsage: !!finalMergedUsage,
+              totalTokens: finalMergedUsage?.totalTokens,
+              promptTokens: finalMergedUsage?.promptTokens,
+              completionTokens: finalMergedUsage?.completionTokens,
+            });
+
+            // Fallback значения, если usage не определен
+            const totalTokens = Number(finalMergedUsage?.totalTokens ?? 0);
+            const inputTokens = Number(finalMergedUsage?.promptTokens ?? 0);
+            const outputTokens = Number(
+              finalMergedUsage?.completionTokens ?? 0,
+            );
+
+            // Если нет данных о токенах, попробуем оценить по длине текста
+            if (totalTokens === 0 && assistant.parts) {
+              const textContent = assistant.parts
+                .filter((p: any) => p.type === 'text')
+                .map((p: any) => p.text)
+                .join('');
+              const estimatedTokens = Math.ceil(textContent.length / 4); // Примерная оценка
+              console.log(
+                '⚠️ No usage data, estimating tokens:',
+                estimatedTokens,
+              );
+            }
+
             await saveMessageAnalytics({
               messageId: assistant.id,
               analytics: {
                 modelId: selectedChatModel,
                 resolvedModelId: getLanguageModelId(selectedChatModel),
                 usage: {
-                  promptTokens: Number(finalMergedUsage?.promptTokens ?? 0),
-                  completionTokens: Number(
-                    finalMergedUsage?.completionTokens ?? 0,
-                  ),
-                  totalTokens: Number(finalMergedUsage?.totalTokens ?? 0),
+                  promptTokens: inputTokens,
+                  completionTokens: outputTokens,
+                  totalTokens: totalTokens,
+                  reasoningTokens: 0, // TODO: добавить поддержку reasoning токенов
+                  cachedInputTokens: 0, // TODO: добавить поддержку кешированных токенов
+                },
+                contextWindow: {
+                  maxTokens: 128000, // TODO: получать из конфига модели
+                  usedTokens: totalTokens,
+                  utilizationPercent: Math.round((totalTokens / 128000) * 100),
                 },
                 timing: {
                   total: Math.round(streamEndTime - streamStartTime),
@@ -502,8 +536,14 @@ export async function POST(request: Request) {
                     : 0,
                   chunks: streamingLatency,
                 },
-                toolCalls: [],
+                toolCalls: [], // TODO: добавить сбор данных о tool calls
+                reasoningSteps: [], // TODO: добавить поддержку reasoning steps
                 finishReason: 'stop',
+                systemPrompt: systemPrompt, // TODO: добавить system prompt
+                params: {
+                  temperature: 0.7, // TODO: получать из запроса
+                  maxOutputTokens: undefined, // TODO: получать из запроса
+                },
               },
             });
           }
@@ -533,7 +573,7 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const startTime = performance.now();
+  const startTime = Date.now();
   console.log('📥 GET /api/chat request received');
 
   try {
@@ -610,7 +650,7 @@ export async function GET(request: Request) {
     });
 
     console.log('✅ Returning resumable stream');
-    const endTime = performance.now();
+    const endTime = Date.now();
     console.log('⏱️ GET request processing time:', endTime - startTime, 'ms');
 
     try {

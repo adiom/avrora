@@ -5,7 +5,7 @@ import { generateUUID } from '@/lib/utils';
 import { parseAuroraStreamResponse } from '../utils/format';
 import { convertV5MessageToV4 } from '@/lib/convert-messages';
 
-const MAX_RETRIES = 3;
+const MAX_RETRIES = 1;
 const RETRY_DELAY = 2000; // 2 секунды
 
 interface AuroraRequestData {
@@ -53,28 +53,55 @@ export async function sendToAuroraAPI(
         role: 'user' as const,
         parts: [{ type: 'text' as const, text: content }],
         createdAt: now,
+        experimental_attachments: imageUrl
+          ? [
+              {
+                url: imageUrl,
+                name: 'photo.jpg',
+                contentType: 'image/jpeg',
+              },
+            ]
+          : [],
       };
 
-      // Добавляем вложение с изображением в parts array
       if (imageUrl) {
-        v5Message.parts.push({
-          type: 'file' as const,
-          url: imageUrl,
-          mediaType: 'image/jpeg',
-        });
         console.log('Added photo attachment:', imageUrl);
       }
 
       // Конвертируем в v4 для отправки в API
       const v4Message = convertV5MessageToV4(v5Message);
 
+      // Собираем все части сообщения (текст + файлы)
+      const messageParts: Array<
+        | { type: 'text'; text: string }
+        | { type: 'file'; url: string; mediaType: string }
+      > = [
+        ...(v4Message.parts.filter(
+          (part) => part.type === 'text' || part.type === 'file',
+        ) as Array<
+          | { type: 'text'; text: string }
+          | { type: 'file'; url: string; mediaType: string }
+        >),
+      ];
+
+      // Добавляем фото как file part, если есть
+      if (imageUrl) {
+        messageParts.push({
+          type: 'file',
+          url: imageUrl,
+          mediaType: 'image/jpeg',
+        });
+        console.log('Added photo to message parts:', imageUrl);
+      }
+
       const requestData: AuroraRequestData = {
         id: chatId,
         message: {
           id: v4Message.id,
-          createdAt: v4Message.createdAt.toISOString(),
-          role: v4Message.role,
-          parts: v4Message.parts,
+          createdAt:
+            v4Message.createdAt?.toISOString() || new Date().toISOString(),
+          role: v4Message.role as 'user',
+          parts: messageParts,
         },
         selectedChatModel: 'chat-model',
         selectedVisibilityType: 'private',
