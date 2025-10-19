@@ -6,7 +6,6 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useSWRConfig } from 'swr';
 import { unstable_serialize } from 'swr/infinite';
-import { ChatHeader } from '@/components/chat-header';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,6 +43,7 @@ export function Chat({
   session,
   roomMeta,
   roomId,
+  hideHeader = false,
 }: {
   id: string;
   initialMessages: ChatMessage[];
@@ -55,6 +55,7 @@ export function Chat({
   session: Session;
   roomMeta?: RoomMeta | null;
   roomId?: string;
+  hideHeader?: boolean;
 }) {
   const { visibilityType } = useChatVisibility({
     chatId: id,
@@ -171,38 +172,7 @@ export function Chat({
   return (
     <>
       <div className="overscroll-behavior-contain flex h-dvh min-w-0 touch-pan-y flex-col bg-background">
-        <ChatHeader
-          chatId={id}
-          isReadonly={isReadonly}
-          selectedModelId={currentModelId}
-          selectedVisibilityType={initialVisibilityType}
-          session={session}
-          room={roomMeta ?? undefined}
-        />
-
-        <Messages
-          chatId={id}
-          isArtifactVisible={isArtifactVisible}
-          isReadonly={isReadonly}
-          messages={messages}
-          setMessages={setMessages}
-          status={status}
-          reload={reload}
-          selectedModelId={currentModelId}
-          // votes отключены
-          votes={votes}
-        />
-
-        {/* Отладочная информация */}
-        {process.env.NODE_ENV === 'development' && (
-          <div className="fixed bottom-4 right-4 bg-black text-white p-2 rounded text-xs max-w-xs">
-            <div>Messages count: {messages.length}</div>
-            <div>Status: {status}</div>
-            <div>Initial: {initialMessages.length}</div>
-          </div>
-        )}
-
-        <div className="sticky bottom-0 z-1 mx-auto flex w-full max-w-4xl gap-2 border-t-0 bg-background px-2 pb-3 md:px-4 md:pb-4">
+        <div className="sticky top-0 z-10 mx-auto flex w-full max-w-4xl gap-2 border-b border-border/30 bg-background/80 backdrop-blur-md px-2 py-3 md:px-4">
           {!isReadonly && (
             <MultimodalInput
               attachments={attachments}
@@ -219,6 +189,21 @@ export function Chat({
               roomId={roomId}
             />
           )}
+        </div>
+
+        <div className="flex-1 overflow-hidden">
+          <Messages
+            chatId={id}
+            isArtifactVisible={isArtifactVisible}
+            isReadonly={isReadonly}
+            messages={messages}
+            setMessages={setMessages}
+            status={status}
+            reload={reload}
+            selectedModelId={currentModelId}
+            // votes отключены
+            votes={votes}
+          />
         </div>
       </div>
 

@@ -54,6 +54,7 @@
     "@codemirror/theme-one-dark": "^6.1.2",
     "@codemirror/view": "^6.35.3",
     "@openrouter/ai-sdk-provider": "^1.2.0",
+    "@paper-design/shaders-react": "^0.0.60",
     "@radix-ui/react-alert-dialog": "^1.1.2",
     "@radix-ui/react-avatar": "^1.1.10",
     "@radix-ui/react-collapsible": "^1.1.12",

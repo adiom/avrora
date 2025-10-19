@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-import { type SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
+// import { type SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import {
   Tooltip,
   TooltipContent,
@@ -10,10 +10,9 @@ import {
 import { SidebarLeftIcon } from './icons';
 import { Button } from './ui/button';
 
-export function SidebarToggle({
-  className,
-}: ComponentProps<typeof SidebarTrigger>) {
-  const { toggleSidebar } = useSidebar();
+export function SidebarToggle({ className }: ComponentProps<any>) {
+  // const { toggleSidebar } = useSidebar();
+  const toggleSidebar = () => {}; // Заглушка без SidebarProvider
 
   return (
     <Tooltip>

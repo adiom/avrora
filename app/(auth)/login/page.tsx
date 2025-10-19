@@ -47,22 +47,49 @@ function LoginContent() {
 
   // Автологин при localhost с USER_LOGIN из env
   useEffect(() => {
-    if (loginTriggered || !isDevelopmentEnvironment) return;
+    console.log('Автологин useEffect запущен');
+    console.log('loginTriggered:', loginTriggered);
+
+    // Убираем проверку isDevelopmentEnvironment, проверяем localhost напрямую
+    if (loginTriggered) {
+      console.log('Автологин пропущен - loginTriggered true');
+      return;
+    }
 
     const userLogin = process.env.NEXT_PUBLIC_USER_LOGIN;
-    if (!userLogin) return;
+    console.log('NEXT_PUBLIC_USER_LOGIN:', userLogin);
+    if (!userLogin) {
+      console.log('USER_LOGIN не найден');
+      return;
+    }
 
     // Проверяем, что приложение запущено локально
-    if (typeof window !== 'undefined' && window.location.hostname === 'localhost') {
-      console.log('Автологин для localhost с email:', userLogin);
-      setLoginTriggered(true);
+    if (typeof window !== 'undefined') {
+      console.log('window.location.hostname:', window.location.hostname);
+      console.log('window.location.port:', window.location.port);
 
-      // Автоматически выполняем вход (один раз)
-      const formData = new FormData();
-      formData.append('email', userLogin);
-      startTransition(() => {
-        formAction(formData);
-      });
+      // Проверяем localhost или 127.0.0.1
+      const isLocalhost =
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1' ||
+        window.location.hostname.startsWith('localhost:') ||
+        window.location.hostname.startsWith('127.0.0.1:');
+
+      if (isLocalhost) {
+        console.log('Автологин для localhost с email:', userLogin);
+        setLoginTriggered(true);
+
+        // Автоматически выполняем вход (один раз)
+        const formData = new FormData();
+        formData.append('email', userLogin);
+        startTransition(() => {
+          formAction(formData);
+        });
+      } else {
+        console.log('Не localhost, автологин пропущен');
+      }
+    } else {
+      console.log('window не определен');
     }
   }, [formAction, loginTriggered]);
 

@@ -64,7 +64,7 @@ const nextConfig: NextConfig = {
               priority: 20,
             },
             animation: {
-              test: /[\\/]node_modules[\\/](framer-motion)/,
+              test: /[\\/]node_modules[\\/](framer-motion|motion)/,
               name: 'animation',
               priority: 15,
             },

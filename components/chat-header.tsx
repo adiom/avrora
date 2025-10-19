@@ -7,7 +7,7 @@ import { ModelSelector } from '@/components/model-selector';
 import { SidebarToggle } from '@/components/sidebar-toggle';
 import { Button } from '@/components/ui/button';
 import { PlusIcon } from './icons';
-import { useSidebar } from './ui/sidebar';
+// import { useSidebar } from './ui/sidebar';
 import { memo } from 'react';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { type VisibilityType, VisibilitySelector } from './visibility-selector';
@@ -31,7 +31,8 @@ function PureChatHeader({
   room?: RoomMeta | null;
 }) {
   const router = useRouter();
-  const { open } = useSidebar();
+  // const { open } = useSidebar();
+  const open = false; // Всегда скрыт без SidebarProvider
 
   const { width: windowWidth } = useWindowSize();
 

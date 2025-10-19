@@ -111,7 +111,13 @@ export async function POST(request: Request) {
     } catch (e) {
       // Fallback: поддержка формы v5 из useChat (id, messages[], trigger)
       console.log('ℹ️ Falling back to v5 body adapter');
-      const id = typeof json?.id === 'string' ? json.id : generateUUID();
+      const id =
+        typeof json?.id === 'string' &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          json.id,
+        )
+          ? json.id
+          : generateUUID();
       const messages = Array.isArray(json?.messages) ? json.messages : [];
       const lastUser = messages.length
         ? messages[messages.length - 1]
