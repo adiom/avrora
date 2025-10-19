@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { myProvider } from '@/lib/ai/providers';
-import { generateText, convertToCoreMessages } from 'ai';
+import { generateText, convertToModelMessages } from 'ai';
 import type { UIMessage } from '@/lib/types/messages';
 import { formatTextForTelegram } from '../shared/message-utils';
 import { getSessionFromBotRequest } from '../shared/auth';
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     const model = myProvider.languageModel(selectedChatModel ?? 'chat-model');
 
     // Преобразуем UI-сообщение в формат модели и выполняем однократную генерацию текста
-    const coreMessages = convertToCoreMessages([message as UIMessage]);
+    const coreMessages = convertToModelMessages([message as UIMessage]);
     const { text } = await generateText({
       model,
       messages: coreMessages,

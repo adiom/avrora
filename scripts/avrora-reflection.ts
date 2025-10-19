@@ -222,7 +222,7 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
       },
     });
 
-    const result = await streamText({
+    const result = streamText({
       model: openrouter.languageModel('openai/gpt-5-mini'),
       system: REFLECTION_SYSTEM_PROMPT,
 

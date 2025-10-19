@@ -155,15 +155,12 @@ async function migrateMessages() {
         const [firstAssistantMessage] = assistantMessages;
 
         try {
-          /* FIXME(@ai-sdk-upgrade-v5): The `appendResponseMessages` option has been removed. Please manually migrate following https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#message-persistence-changes */
-          const uiSection = appendResponseMessages({
-            messages: [userMessage],
-            // @ts-expect-error: message.content has different type
-            responseMessages: assistantMessages,
-            _internal: {
-              currentDate: () => firstAssistantMessage.createdAt ?? new Date(),
-            },
-          });
+          // В AI SDK v5 функция appendResponseMessages была удалена
+          // Вместо этого мы вручную создаем структуру сообщений
+          const uiSection = [
+            userMessage,
+            ...assistantMessages,
+          ];
 
           const projectedUISection = uiSection
             .map((message) => {

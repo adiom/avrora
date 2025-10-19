@@ -96,7 +96,7 @@ function PureSuggestedActions({
       >
         {[...Array(6)].map((_, index) => (
           <div
-            key={`loading-${index}`}
+            key={`loading-skeleton-${index}`}
             className={`animate-pulse bg-muted rounded-xl px-4 py-3.5 h-16 ${
               index > 1 ? 'hidden sm:block' : 'block'
             }`}
@@ -130,7 +130,7 @@ function PureSuggestedActions({
                 parts: [{ type: 'text', text: suggestedAction.action }],
               });
             }}
-            className="text-left border rounded-xl px-4 py-3.5 text-sm flex-1 gap-1 sm:flex-col w-full h-auto justify-start items-start"
+            className="text-left border rounded-xl px-4 py-3.5 text-sm flex-1 gap-1 sm:flex-col w-full h-auto justify-start items-start hover:bg-muted/50 transition-colors"
           >
             <span className="font-medium">{suggestedAction.title}</span>
             <span className="text-muted-foreground">

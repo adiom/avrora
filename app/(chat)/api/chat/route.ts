@@ -185,10 +185,15 @@ export async function POST(request: Request) {
       ]);
     console.log('📊 Message count:', messageCount);
 
-    if (messageCount > entitlementsByUserType[userType].maxMessagesPerDay) {
+    const userEntitlements = entitlementsByUserType[userType];
+    const messageCountNum = typeof messageCount === 'number' ? messageCount : 0;
+    if (
+      userEntitlements &&
+      messageCountNum > userEntitlements.maxMessagesPerDay
+    ) {
       console.error('❌ Rate limit exceeded:', {
         messageCount,
-        maxMessages: entitlementsByUserType[userType].maxMessagesPerDay,
+        maxMessages: userEntitlements.maxMessagesPerDay,
       });
       return new Response(
         'You have exceeded your maximum number of messages for the day! Please try again later.',
@@ -509,6 +514,8 @@ export async function POST(request: Request) {
       onError: () => {},
     });
 
+    // Используем новый метод toUIMessageStreamResponse для поддержки reasoning
+    // Временно возвращаем старый способ до полной миграции
     const streamContext = getStreamContext();
     const sse = uiStream.pipeThrough(new JsonToSseTransformStream());
     if (streamContext) {

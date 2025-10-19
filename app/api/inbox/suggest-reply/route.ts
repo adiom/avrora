@@ -67,7 +67,7 @@ ${conversationHistory}
 
     const model = myProvider.languageModel('chat-model');
 
-    const result = await streamText({
+    const result = streamText({
       model,
       system: systemPrompt,
       prompt: userPrompt,

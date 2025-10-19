@@ -408,6 +408,17 @@ export const messageAnalytics = pgTable('MessageAnalytics', {
   inputTokens: integer('promptTokens').notNull().default(0),
   outputTokens: integer('completionTokens').notNull().default(0),
   totalTokens: integer('totalTokens').notNull().default(0),
+  reasoningTokens: integer('reasoningTokens').default(0),
+  cachedInputTokens: integer('cachedInputTokens').default(0),
+  contextWindowMaxTokens: integer('contextWindowMaxTokens')
+    .notNull()
+    .default(128000),
+  contextWindowUsedTokens: integer('contextWindowUsedTokens')
+    .notNull()
+    .default(0),
+  contextWindowUtilizationPercent: integer('contextWindowUtilizationPercent')
+    .notNull()
+    .default(0),
   durationMs: integer('durationMs').notNull().default(0), // общее время генерации
   firstTokenMs: integer('firstTokenMs').notNull().default(0), // time to first token
   streamingLatency: json('streamingLatency')

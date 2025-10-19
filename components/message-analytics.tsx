@@ -13,6 +13,18 @@ import {
   Settings,
   AlertCircle,
 } from 'lucide-react';
+import {
+  Context,
+  ContextTrigger,
+  ContextContent,
+  ContextContentHeader,
+  ContextContentBody,
+  ContextContentFooter,
+  ContextInputUsage,
+  ContextOutputUsage,
+  ContextReasoningUsage,
+  ContextCacheUsage,
+} from '@/components/ai-elements/context';
 
 interface MessageAnalyticsProps {
   messageId: string;
@@ -31,7 +43,11 @@ export function MessageAnalytics({ messageId }: MessageAnalyticsProps) {
   }
 
   if (error || !analytics) {
-    return null; // Не показываем если нет данных
+    return (
+      <div className="mt-2 text-sm text-muted-foreground">
+        Аналитика недоступна
+      </div>
+    );
   }
 
   const formatDuration = (ms: number) => {
@@ -114,32 +130,44 @@ export function MessageAnalytics({ messageId }: MessageAnalyticsProps) {
             </div>
           </div>
 
-          {/* Токены */}
+          {/* Контекстное окно */}
           <div className="p-2 bg-muted/30 rounded-md">
             <div className="flex items-center gap-2 mb-2">
               <Hash className="h-4 w-4 text-purple-600" />
-              <span className="font-medium">Токены</span>
+              <span className="font-medium">Контекстное окно</span>
             </div>
-            <div className="grid grid-cols-3 gap-2 text-xs">
-              <div className="text-center">
-                <div className="text-muted-foreground">Prompt</div>
-                <div className="font-medium">
-                  {formatTokens(analytics.inputTokens)}
-                </div>
-              </div>
-              <div className="text-center">
-                <div className="text-muted-foreground">Completion</div>
-                <div className="font-medium">
-                  {formatTokens(analytics.outputTokens)}
-                </div>
-              </div>
-              <div className="text-center">
-                <div className="text-muted-foreground">Total</div>
-                <div className="font-medium">
-                  {formatTokens(analytics.totalTokens)}
-                </div>
-              </div>
-            </div>
+            <Context
+              maxTokens={analytics.contextWindowMaxTokens || 128000}
+              usedTokens={
+                analytics.contextWindowUsedTokens || analytics.totalTokens
+              }
+              usage={{
+                inputTokens: analytics.inputTokens,
+                outputTokens: analytics.outputTokens,
+                totalTokens: analytics.totalTokens,
+                reasoningTokens: analytics.reasoningTokens || undefined,
+                cachedInputTokens: analytics.cachedInputTokens || undefined,
+              }}
+              modelId={analytics.resolvedModelId}
+            >
+              <ContextTrigger />
+              <ContextContent>
+                <ContextContentHeader />
+                <ContextContentBody>
+                  <>
+                    <ContextInputUsage />
+                    <ContextOutputUsage />
+                    {analytics.reasoningTokens &&
+                      analytics.reasoningTokens > 0 && (
+                        <ContextReasoningUsage />
+                      )}
+                    {analytics.cachedInputTokens &&
+                      analytics.cachedInputTokens > 0 && <ContextCacheUsage />}
+                  </>
+                </ContextContentBody>
+                <ContextContentFooter />
+              </ContextContent>
+            </Context>
           </div>
 
           {/* Tool calls */}

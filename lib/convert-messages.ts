@@ -21,18 +21,14 @@ import type {
 
   // Type guards
   function isV4Message(msg: V4Message | MyUIMessage): msg is V4Message {
-    return (
-      'toolInvocations' in msg ||
-      (msg?.parts?.some(p => p.type === 'tool-invocation') ?? false) ||
-      msg?.role === 'data' ||
-      ('reasoning' in msg && typeof msg.reasoning === 'string') ||
-      (msg?.parts?.some(p => 'args' in p || 'result' in p) ?? false) ||
-      (msg?.parts?.some(p => 'reasoning' in p && 'details' in p) ?? false) ||
-      (msg?.parts?.some(
-        p => p.type === 'file' && 'mimeType' in p && 'data' in p,
-      ) ??
-        false)
-    );
+    return ('toolInvocations' in msg ||
+    (msg?.parts?.some(p => p.type === 'tool-invocation') ?? false) ||
+    msg?.role === 'data' ||
+    ('reasoning' in msg && typeof msg.reasoningText === 'string') ||
+    (msg?.parts?.some(p => 'args' in p || 'result' in p) ?? false) ||
+    (msg?.parts?.some(p => 'reasoning' in p && 'details' in p) ?? false) || (msg?.parts?.some(
+      p => p.type === 'file' && 'mimeType' in p && 'data' in p,
+    ) ?? false));
   }
 
   function isV4ToolInvocationPart(part: unknown): part is V4ToolInvocationPart {
@@ -109,7 +105,7 @@ import type {
   }
 
   function convertV4ReasoningPart(part: V4ReasoningPart): V5Part {
-    return { type: 'reasoning', text: part.reasoning };
+    return { type: 'reasoning', text: part.reasoningText };
   }
 
   function convertV4SourcePart(part: V4SourcePart): V5Part {
@@ -124,8 +120,8 @@ import type {
   function convertV4FilePart(part: V4FilePart): V5Part {
     return {
       type: 'file',
-      mediaType: part.mimeType,
-      url: part.data,
+      mediaType: part.file.mediaType,
+      url: part.file.data,
     };
   }
 
@@ -172,8 +168,8 @@ import type {
   function buildPartsFromTopLevelFields(msg: V4Message): MyUIMessage['parts'] {
     const parts: MyUIMessage['parts'] = [];
 
-    if (msg.reasoning) {
-      parts.push({ type: 'reasoning', text: msg.reasoning });
+    if (msg.reasoningText) {
+      parts.push({ type: 'reasoning', text: msg.reasoningText });
     }
 
     if (msg.toolInvocations) {
@@ -264,7 +260,7 @@ import type {
         reasoning = part.text;
         parts.push({
           type: 'reasoning',
-          reasoning: part.text,
+          reasoningText: part.text,
           details: [{ type: 'text', text: part.text }],
         });
       } else if (part.type.startsWith('tool-')) {
@@ -276,21 +272,22 @@ import type {
       } else if (part.type === 'source-url') {
         parts.push({
           type: 'source',
-          source: {
-            id: part.sourceId,
-            url: part.url,
-            title: part.title,
-            sourceType: 'url',
-          },
+          id: part.sourceId,
+          url: part.url,
+          title: part.title,
+          sourceType: 'url'
         });
       } else if (part.type === 'file') {
         parts.push({
           type: 'file',
-          mimeType: part.mediaType,
-          data: part.url,
+
+          file: {
+            mediaType: part.file.mediaType,
+            data: part.url
+          }
         });
       } else if (part.type === 'data-custom') {
-        base.data = part.data;
+        base.data = part.file.data;
       }
     }
 
@@ -299,7 +296,7 @@ import type {
     }
 
     if (reasoning) {
-      base.reasoning = reasoning;
+      base.reasoningText = reasoning;
     }
 
     if (toolInvocations.length > 0) {

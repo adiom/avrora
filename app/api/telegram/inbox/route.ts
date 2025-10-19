@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
         const userPrompt = `История переписки:\n${conversationHistory}\n\nОтветь на последнее сообщение клиента.`;
 
         const model = myProvider.languageModel('chat-model');
-        const result = await streamText({
+        const result = streamText({
           model,
           system: systemPrompt,
           prompt: userPrompt,

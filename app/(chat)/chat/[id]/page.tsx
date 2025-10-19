@@ -39,8 +39,13 @@ export default async function Page(props: {
   }
 
   // Диагностика доступа и видимости чата
-  console.log('[chat/page] chatId:', chat.id, 'visibility:', chat.visibility);
-  console.log('[chat/page] session user:', session.user?.id);
+  console.log(
+    '🏠 [chat/page.tsx] chatId:',
+    chat.id,
+    'visibility:',
+    chat.visibility,
+  );
+  console.log('🏠 [chat/page.tsx] session user:', session.user?.id);
 
   if (chat.visibility === 'private') {
     if (!session.user) {
@@ -49,7 +54,7 @@ export default async function Page(props: {
     }
 
     if (session.user.id !== chat.userId) {
-      console.warn('[chat/page] private chat, not owner → 403', {
+      console.warn('🚫 [chat/page.tsx] private chat, not owner → 403', {
         chatUserId: chat.userId,
         sessionUserId: session.user.id,
       });
@@ -95,10 +100,33 @@ export default async function Page(props: {
     id,
   });
 
-  console.log('[chat/page] messagesFromDb count:', messagesFromDb.length);
+  console.log(
+    '📊 [chat/page.tsx] messagesFromDb count:',
+    messagesFromDb.length,
+  );
+  console.log(
+    '📋 [chat/page.tsx] messagesFromDb sample:',
+    messagesFromDb.slice(0, 2),
+  );
 
   function convertToUIMessages(messages: Array<DBMessage>): Array<UIMessage> {
-    return messages.map((message, index) => {
+    console.log(
+      '🔄 [chat/page.tsx:convertToUIMessages] Начало конвертации, сообщений:',
+      messages.length,
+    );
+
+    const result = messages.map((message, index) => {
+      console.log(`🔄 [convertToUIMessages] Сообщение ${index}:`, {
+        id: message.id,
+        role: message.role,
+        hasParts: !!(message as any).parts,
+        partsLength: Array.isArray((message as any).parts)
+          ? (message as any).parts.length
+          : 0,
+        content: (message as any).content,
+        text: (message as any).text,
+      });
+
       // Fallback для старых рядов без parts
       const rawParts = (message as any).parts;
       let parts = Array.isArray(rawParts) ? rawParts : undefined;
@@ -107,42 +135,76 @@ export default async function Page(props: {
           (message as any).content ?? (message as any).text ?? '';
         if (legacyText && typeof legacyText === 'string') {
           parts = [{ type: 'text', text: legacyText } as any];
+          console.log(
+            `🔄 [convertToUIMessages] Создан legacy part для сообщения ${index}:`,
+            parts,
+          );
         } else {
           parts = [] as any[];
+          console.log(
+            `⚠️ [convertToUIMessages] Пустые parts для сообщения ${index}`,
+          );
         }
       }
 
       // Создаем v4 сообщение для конвертации
+      // В AI SDK v5 вложения представлены как части сообщения с типом 'file'
       const v4Message = {
         id: message.id,
         role: message.role,
         parts,
         createdAt: message.createdAt,
-        experimental_attachments: (message as any).attachments,
+        // В AI SDK v5 вложения представлены как части сообщения с типом 'file'
+        experimental_attachments: parts
+          .filter((part: any) => part.type === 'file')
+          .map((part: any) => ({
+            url: part.url,
+            name: part.name,
+            contentType: part.mediaType,
+          })),
       } as any;
 
       // Конвертируем в v5
       const ui = convertV4MessageToV5(v4Message, index);
+      console.log(`✅ [convertToUIMessages] Результат конвертации ${index}:`, {
+        id: ui.id,
+        role: ui.role,
+        partsCount: ui.parts?.length || 0,
+        parts: ui.parts,
+      });
       return ui as UIMessage;
     });
+
+    console.log(
+      '✅ [convertToUIMessages] Конвертация завершена, результат:',
+      result.length,
+    );
+    return result;
   }
 
   const cookieStore = await cookies();
   const chatModelFromCookie = cookieStore.get('chat-model');
+
+  const convertedMessages = convertToUIMessages(messagesFromDb);
+  console.log('📤 [chat/page.tsx] Передаем в Chat компонент:', {
+    chatId: chat.id,
+    messagesCount: convertedMessages.length,
+    messages: convertedMessages.slice(0, 2),
+  });
 
   if (!chatModelFromCookie) {
     return (
       <>
         <Chat
           id={chat.id}
-          initialMessages={convertToUIMessages(messagesFromDb)}
+          initialMessages={convertedMessages}
           initialChatModel={DEFAULT_CHAT_MODEL}
           initialVisibilityType={chat.visibility}
           isReadonly={!isOwner}
           session={session}
           autoResume={true}
           roomMeta={roomMeta}
-          // roomId убран: компонент Chat не принимает этот проп
+          roomId={resolvedRoomId}
         />
         <DataStreamHandler id={id} />
       </>
@@ -153,14 +215,14 @@ export default async function Page(props: {
     <>
       <Chat
         id={chat.id}
-        initialMessages={convertToUIMessages(messagesFromDb)}
+        initialMessages={convertedMessages}
         initialChatModel={chatModelFromCookie.value}
         initialVisibilityType={chat.visibility}
         isReadonly={!isOwner}
         session={session}
         autoResume={true}
         roomMeta={roomMeta}
-        // roomId убран: компонент Chat не принимает этот проп
+        roomId={resolvedRoomId}
       />
       <DataStreamHandler id={id} />
     </>

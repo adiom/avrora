@@ -42,6 +42,7 @@ export function Chat({
   initialLastContext,
   session,
   roomMeta,
+  roomId,
 }: {
   id: string;
   initialMessages: ChatMessage[];
@@ -52,6 +53,7 @@ export function Chat({
   initialLastContext?: AppUsage;
   session: Session;
   roomMeta?: RoomMeta | null;
+  roomId?: string;
 }) {
   const { visibilityType } = useChatVisibility({
     chatId: id,
@@ -70,9 +72,14 @@ export function Chat({
     currentModelIdRef.current = currentModelId;
   }, [currentModelId]);
 
+  console.log('🎯 [components/chat.tsx] initialMessages получены:', {
+    count: initialMessages.length,
+    messages: initialMessages.slice(0, 2),
+  });
+
   const chat = useChat({
     id,
-    experimental_throttle: 100,
+    experimental_throttle: 100, // v5: пока оставляем experimental_ для совместимости
     onFinish: () => {
       mutate(unstable_serialize(getChatHistoryPaginationKey));
     },
@@ -96,12 +103,37 @@ export function Chat({
   const {
     messages,
     setMessages,
-    sendMessage,
+    sendMessage: originalSendMessage,
     status,
     stop,
     regenerate,
-    resumeStream,
-  } = chat as any;
+    resumeStream, // v5: пока используем старое имя для совместимости
+  } = chat;
+
+  // Обертка для sendMessage с передачей roomId
+  const sendMessage = (message: any) => {
+    if (roomId) {
+      originalSendMessage(message, { body: { roomId } });
+    } else {
+      originalSendMessage(message);
+    }
+  };
+
+  // Устанавливаем initialMessages после инициализации useChat
+  useEffect(() => {
+    if (initialMessages.length > 0 && messages.length === 0) {
+      console.log(
+        '🔄 [components/chat.tsx] Устанавливаем initialMessages через setMessages',
+      );
+      setMessages(initialMessages);
+    }
+  }, [initialMessages, messages.length, setMessages]);
+
+  console.log('🎯 [components/chat.tsx] useChat результат:', {
+    messagesCount: messages.length,
+    status,
+    messages: messages.slice(0, 2),
+  });
 
   const searchParams = useSearchParams();
   const query = searchParams.get('query');
@@ -111,7 +143,8 @@ export function Chat({
   useEffect(() => {
     if (query && !hasAppendedQuery) {
       sendMessage({
-        role: 'user' as const,
+        id: crypto.randomUUID(),
+        role: 'user',
         parts: [{ type: 'text', text: query }],
       });
 
@@ -129,7 +162,7 @@ export function Chat({
   useAutoResume({
     autoResume,
     initialMessages,
-    resumeStream,
+    resumeStream, // v5: используем resumeStream
     setMessages,
     chatId: id,
   });
@@ -151,12 +184,22 @@ export function Chat({
           isArtifactVisible={isArtifactVisible}
           isReadonly={isReadonly}
           messages={messages}
-          reload={regenerate}
           setMessages={setMessages}
           status={status}
+          regenerate={regenerate}
+          selectedModelId={currentModelId}
           // votes отключены
           votes={votes}
         />
+
+        {/* Отладочная информация */}
+        {process.env.NODE_ENV === 'development' && (
+          <div className="fixed bottom-4 right-4 bg-black text-white p-2 rounded text-xs max-w-xs">
+            <div>Messages count: {messages.length}</div>
+            <div>Status: {status}</div>
+            <div>Initial: {initialMessages.length}</div>
+          </div>
+        )}
 
         <div className="sticky bottom-0 z-1 mx-auto flex w-full max-w-4xl gap-2 border-t-0 bg-background px-2 pb-3 md:px-4 md:pb-4">
           {!isReadonly && (
@@ -166,12 +209,13 @@ export function Chat({
               input={input}
               messages={messages}
               selectedVisibilityType={visibilityType}
-              sendMessage={sendMessage as any}
+              sendMessage={sendMessage}
               setAttachments={setAttachments}
               setInput={setInput}
               setMessages={setMessages}
               status={status}
               stop={stop}
+              roomId={roomId}
             />
           )}
         </div>
@@ -185,7 +229,7 @@ export function Chat({
         messages={messages}
         reload={regenerate}
         selectedVisibilityType={visibilityType}
-        append={sendMessage as any}
+        append={sendMessage}
         setAttachments={setAttachments}
         setInput={setInput}
         setMessages={setMessages}

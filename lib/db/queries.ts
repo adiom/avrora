@@ -335,16 +335,66 @@ export async function saveMessages({
 
 export async function getMessagesByChatId({ id }: { id: string }) {
   try {
+    console.log('🔍 [getMessagesByChatId] Запрос сообщений для chatId:', id);
+
     if (!db) {
       throw new Error('Нет подключения к базе данных');
     }
-    return await db
+
+    // Сначала проверим, есть ли вообще сообщения в таблице
+    const allMessages = await db.select().from(message).limit(5);
+    console.log(
+      '🔍 [getMessagesByChatId] Всего сообщений в БД:',
+      allMessages.length,
+    );
+    console.log(
+      '🔍 [getMessagesByChatId] Примеры сообщений:',
+      allMessages.map((m) => ({
+        id: m.id,
+        chatId: m.chatId,
+        role: m.role,
+        createdAt: m.createdAt,
+      })),
+    );
+
+    // Проверим, есть ли сообщения с нашим chatId
+    const messagesWithOurChatId = await db
+      .select()
+      .from(message)
+      .where(eq(message.chatId, id));
+
+    console.log(
+      '🔍 [getMessagesByChatId] Сообщения с нашим chatId:',
+      messagesWithOurChatId.length,
+    );
+    console.log(
+      '🔍 [getMessagesByChatId] Детали сообщений:',
+      messagesWithOurChatId.map((m) => ({
+        id: m.id,
+        chatId: m.chatId,
+        role: m.role,
+        createdAt: m.createdAt,
+      })),
+    );
+
+    const messages = await db
       .select()
       .from(message)
       .where(eq(message.chatId, id))
       .orderBy(asc(message.createdAt));
+
+    console.log('📊 [getMessagesByChatId] Найдено сообщений:', messages.length);
+    console.log(
+      '📋 [getMessagesByChatId] Первые 3 сообщения:',
+      messages.slice(0, 3),
+    );
+
+    return messages;
   } catch (error) {
-    console.error('Failed to get messages by chat id from database', error);
+    console.error(
+      '❌ [getMessagesByChatId] Ошибка при загрузке сообщений:',
+      error,
+    );
     throw error;
   }
 }
@@ -2441,9 +2491,15 @@ export async function saveMessageAnalytics({
       messageId,
       modelId: analytics.modelId,
       resolvedModelId: analytics.resolvedModelId,
-      inputTokens: analytics.usage.inputTokens,
-      outputTokens: analytics.usage.outputTokens,
+      inputTokens: analytics.usage.promptTokens,
+      outputTokens: analytics.usage.completionTokens,
       totalTokens: analytics.usage.totalTokens,
+      reasoningTokens: analytics.usage.reasoningTokens || 0,
+      cachedInputTokens: analytics.usage.cachedInputTokens || 0,
+      contextWindowMaxTokens: analytics.contextWindow.maxTokens,
+      contextWindowUsedTokens: analytics.contextWindow.usedTokens,
+      contextWindowUtilizationPercent:
+        analytics.contextWindow.utilizationPercent,
       durationMs: analytics.timing.total,
       firstTokenMs: analytics.timing.firstToken,
       streamingLatency: analytics.timing.chunks,
