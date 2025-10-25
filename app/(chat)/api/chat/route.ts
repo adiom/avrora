@@ -1,12 +1,11 @@
 import {
-  smoothStream,
   streamText,
   convertToModelMessages as convertToModelMessages,
 } from 'ai';
 import { fetchModels } from 'tokenlens/fetch';
 import { getUsage as getTokenlensUsage } from 'tokenlens/helpers';
-// UIMessage тип не нужен непосредственно в этом роуте
 import { convertV5MessageToV4 } from '@/lib/convert-messages';
+import type { UIMessage } from '@/lib/types/messages';
 import { auth, type UserType } from '@/app/(auth)/auth';
 import { buildSystemPrompt, type PromptContext } from '@/lib/ai/prompts';
 import {
@@ -103,7 +102,11 @@ export async function POST(request: Request) {
   let requestBody: PostRequestBody;
 
   try {
-    const json = await request.json();
+    const body = await request.text();
+    if (!body.trim()) {
+      throw new Error('Empty request body');
+    }
+    const json = JSON.parse(body);
     console.log('📥 Received request body:', json);
     try {
       // Пробуем стандартную схему
@@ -137,11 +140,7 @@ export async function POST(request: Request) {
             ? lastUser.parts.filter((p: any) => p?.type === 'text')
             : [{ type: 'text', text: String(lastUser.text ?? '') }],
         },
-        selectedChatModel:
-          json?.selectedChatModel === 'chat-model' ||
-          json?.selectedChatModel === 'chat-model-reasoning'
-            ? json.selectedChatModel
-            : 'chat-model',
+        selectedChatModel: json?.selectedChatModel || 'chat-model',
         selectedVisibilityType:
           json?.selectedVisibilityType === 'public' ||
           json?.selectedVisibilityType === 'private'
@@ -249,7 +248,7 @@ export async function POST(request: Request) {
           JSON.stringify(msg.parts, null, 2),
         );
 
-        // Собираем toolCallId всех завершенных tool-result/tool-invocation
+        // Собираем toolCallId всех завершенных tool-result/tool-{toolName}
         const completedToolCallIds = new Set(
           msg.parts
             .filter(
@@ -272,7 +271,7 @@ export async function POST(request: Request) {
           // Оставляем текстовые части
           if (typeof part === 'string') return true;
 
-          // Проверяем tool-invocation с state: "call" (незавершенный)
+          // Проверяем tool-{toolName} с state: "input-available" (незавершенный)
           if (
             part.type.startsWith('tool-') &&
             part.state === 'input-available'
@@ -282,7 +281,7 @@ export async function POST(request: Request) {
             const toolName = part.type.replace('tool-', '');
 
             console.log(
-              '🔍 Checking tool-invocation:',
+              '🔍 Checking tool-{toolName}:',
               toolName,
               'toolCallId:',
               toolCallId,
@@ -292,7 +291,7 @@ export async function POST(request: Request) {
 
             if (!hasResult) {
               console.log(
-                '🧹 Removing incomplete tool-invocation:',
+                '🧹 Removing incomplete tool-{toolName}:',
                 toolName,
                 toolCallId,
               );
@@ -314,18 +313,46 @@ export async function POST(request: Request) {
       return msg;
     });
 
-    // Создаем сообщения с parts array
-    const uiMessages: any[] = [
+    // Создаем правильный формат сообщений для AI SDK v5
+    const uiMessages: UIMessage[] = [
       ...cleanedPreviousMessages.map((msg) => ({
         id: msg.id,
-        role: msg.role as any,
-        parts: msg.parts as any,
+        role: msg.role as 'user' | 'assistant' | 'system',
+        parts: msg.parts.map(part => {
+          if (part.type === 'text') {
+            return { type: 'text' as const, text: part.text };
+          }
+          if (part.type === 'reasoning') {
+            return { type: 'reasoning' as const, text: part.reasoning || part.details?.[0]?.text || '' };
+          }
+          if (part.type === 'file') {
+            return { 
+              type: 'file' as const, 
+              url: part.file?.url || '',
+              mediaType: part.file?.mediaType || 'text/plain'
+            };
+          }
+          return part;
+        }),
         createdAt: msg.createdAt,
       })),
       {
         id: message.id,
         role: 'user' as const,
-        parts: message.parts,
+        parts: message.parts.map(part => {
+          if (part.type === 'text') {
+            return { type: 'text' as const, text: part.text };
+          }
+          if (part.type === 'file') {
+            return { 
+              type: 'file' as const, 
+              url: part.url || '',
+              mediaType: part.mediaType || 'text/plain'
+            };
+          }
+          return part;
+        }),
+        createdAt: message.createdAt,
       },
     ];
 
@@ -356,20 +383,7 @@ export async function POST(request: Request) {
       createdAt: new Date(),
     };
 
-    // Конвертируем в v4 для сохранения в БД
-    const v4Message = convertV5MessageToV4(v5Message);
-
-    await saveMessages({
-      messages: [
-        {
-          chatId: id,
-          id: v4Message.id,
-          role: v4Message.role,
-          parts: v4Message.parts,
-          createdAt: new Date(),
-        },
-      ],
-    });
+    // Сообщение уже сохранено в onFinish, не сохраняем повторно
 
     const streamId = generateUUID();
     console.log('🔄 Stream ID:', streamId);
@@ -380,6 +394,7 @@ export async function POST(request: Request) {
     let firstTokenTime: number | null = null;
     const streamingLatency: number[] = [];
     let finalMergedUsage: any | undefined;
+    let finalModelData: any | undefined;
 
     // Строим system prompt один раз
     const systemPrompt = buildSystemPrompt({
@@ -391,179 +406,331 @@ export async function POST(request: Request) {
       features,
     });
 
-    const aiAny: any = await import('ai');
-    const { createUIMessageStream, JsonToSseTransformStream } = aiAny;
-    const uiStream = createUIMessageStream({
-      execute: ({ writer: dataStream }: { writer: any }) => {
-        const result = streamText({
-          model: myProvider.languageModel(selectedChatModel),
-          system: systemPrompt,
-          messages: convertToModelMessages(uiMessages as any),
-          experimental_activeTools: [
-            'getWeather',
-            'createDocument',
-            'updateDocument',
-            'requestSuggestions',
-            'parseUrl',
-            'addToMemory',
-            'addToAvroraMemory',
-            'searchMemory',
-            'updateSuggestions',
-            'generateInterestsFromMemory',
-          ],
-          experimental_transform: smoothStream({ chunking: 'word' }),
-          onChunk: () => {
-            const now = Date.now();
-            if (!firstTokenTime) firstTokenTime = now;
-            streamingLatency.push(now - streamStartTime);
-          },
-          tools: {
-            getWeather,
-            parseUrl: parseUrl({ session, dataStream }),
-            mcpDeepresearch,
-            addToMemory: addToMemory({ userId: session.user.id }),
-            addToAvroraMemory: addToAvroraMemory(),
-            searchMemory: searchMemory({ userId: session.user.id }),
-            searchAvroraMemory: searchAvroraMemory(),
-            createDocument: createDocument({
-              session,
-              dataStream,
-              defaultBrief: buildArtifactBrief(
-                uiMessages
-                  .slice(-8)
-                  .map((m) => ({ role: m.role, parts: m.parts ?? [] })),
-              ),
-            }),
-            updateDocument: updateDocument({ session, dataStream }),
-            requestSuggestions: requestSuggestions({ session, dataStream }),
-            updateSuggestions: updateSuggestionsTool,
-            generateInterestsFromMemory,
-          },
-          experimental_telemetry: {
-            isEnabled: isProductionEnvironment,
-            functionId: 'stream-text',
-          },
-          onFinish: async ({ usage }: { usage: any }) => {
-            if (saved) return;
-            saved = true;
-            try {
-              // Обогащаем usage через tokenlens (v5 путь)
-              const providers = await fetchModels().catch(() => undefined);
-              const modelId = getLanguageModelId(selectedChatModel);
-              if (providers && modelId) {
-                const summary = getTokenlensUsage({
-                  modelId,
-                  usage,
-                  providers,
-                });
-                finalMergedUsage = { ...usage, ...summary, modelId };
-              } else {
-                finalMergedUsage = usage;
-              }
-              if (finalMergedUsage) {
-                dataStream.write({
-                  type: 'data',
-                  value: [
-                    { type: 'data-usage', content: finalMergedUsage },
-                    {
-                      type: 'data-appendMessage',
-                      content: `Модель: ${getLanguageModelId(selectedChatModel)} • Токены: ${Number(finalMergedUsage.totalTokens ?? 0)}`,
-                    },
-                  ],
-                });
-              }
-            } catch (err) {
-              console.error('❌ Error during onFinish (inner):', err);
-            }
-          },
-        });
-        console.log('🔄 Consuming result stream...');
-        result.consumeStream();
-        console.log('✅ Result stream consumed');
-        // Merge model stream into UI message stream
-        console.log('🔄 Merging UI message stream...');
-        dataStream.merge(result.toUIMessageStream({ sendReasoning: true }));
-        console.log('✅ UI message stream merged');
+    console.log('Using model:', selectedChatModel);
+    const result = streamText({
+      model: myProvider.languageModel(selectedChatModel),
+      system: systemPrompt,
+      messages: convertToModelMessages(uiMessages as any),
+      temperature: 0.7, // Добавляем температуру для более естественных ответов
+      onChunk: () => {
+        const now = Date.now();
+        if (!firstTokenTime) firstTokenTime = now;
+        streamingLatency.push(now - streamStartTime);
       },
-      generateId: generateUUID,
-      onFinish: async ({ messages }: { messages: any[] }) => {
-        console.log(
-          '🏁 UI Stream onFinish called with messages:',
-          messages.length,
-        );
-        messages.forEach((msg, i) => {
-          console.log(
-            `💬 Message ${i}: role=${msg.role}, parts=${msg.parts?.length || 0}`,
-          );
-          if (msg.parts) {
-            msg.parts.forEach((part: any, j: number) => {
-              console.log(
-                `   Part ${j}: type=${part.type}, ${part.type === 'text' ? `text="${part.text?.slice(0, 50)}..."` : `tool=${part.type}`}`,
-              );
+      tools: {
+        getWeather,
+        parseUrl: parseUrl({ session }),
+        mcpDeepresearch,
+        addToMemory: addToMemory({ userId: session.user.id }),
+        addToAvroraMemory: addToAvroraMemory(),
+        searchMemory: searchMemory({ userId: session.user.id }),
+        searchAvroraMemory: searchAvroraMemory(),
+        createDocument: createDocument({
+          session,
+          defaultBrief: buildArtifactBrief(
+            uiMessages
+              .slice(-8)
+              .map((m) => ({ role: m.role, parts: m.parts ?? [] })),
+          ),
+        }),
+        updateDocument: updateDocument({ session }),
+        requestSuggestions: requestSuggestions({ session }),
+        updateSuggestions: updateSuggestionsTool,
+        generateInterestsFromMemory,
+      },
+      experimental_telemetry: {
+        isEnabled: isProductionEnvironment,
+        functionId: 'stream-text',
+      },
+    });
+
+    // Используем новый метод toUIMessageStreamResponse для поддержки reasoning
+    const streamContext = getStreamContext();
+    if (streamContext) {
+      return new Response(
+        await streamContext.resumableStream(streamId, () => {
+          const response = result.toUIMessageStreamResponse({
+            originalMessages: uiMessages,
+            generateMessageId: generateUUID,
+            messageMetadata: ({ part }) => {
+              // Собираем данные модели при завершении
+              if (part.type === 'finish') {
+                finalMergedUsage = part.totalUsage;
+                finalModelData = {
+                  usage: part.totalUsage,
+                  text: part.text,
+                  reasoning: part.reasoning,
+                  sources: part.sources || [],
+                  files: part.files || [],
+                  toolCalls: part.toolCalls || [],
+                  toolResults: part.toolResults || [],
+                  finishReason: part.finishReason,
+                  response: part.response,
+                  warnings: part.warnings || [],
+                  providerMetadata: part.providerMetadata || {},
+                  modelId: selectedChatModel,
+                  resolvedModelId: getLanguageModelId(selectedChatModel),
+                };
+                
+                console.log('🔍 Full model data collected via messageMetadata:', {
+                  textLength: part.text?.length || 0,
+                  reasoningLength: part.reasoning?.length || 0,
+                  sourcesCount: part.sources?.length || 0,
+                  filesCount: part.files?.length || 0,
+                  toolCallsCount: part.toolCalls?.length || 0,
+                  toolResultsCount: part.toolResults?.length || 0,
+                  finishReason: part.finishReason,
+                  warningsCount: part.warnings?.length || 0,
+                  totalTokens: part.totalUsage?.totalTokens || 0,
+                });
+              }
+              return null; // Не возвращаем метаданные в UI
+            },
+            onFinish: async ({ messages, responseMessage }) => {
+              console.log('🏁 UI Stream onFinish called with messages:', messages.length);
+              
+              try {
+                // Сохраняем только новые сообщения (исключаем уже сохраненное сообщение пользователя)
+                const newMessages = messages.filter((m: any) => m.role === 'assistant');
+                if (newMessages.length > 0) {
+                  await saveMessages({
+                    messages: newMessages.map((m: any) => {
+                      const legacyMessage = convertV5MessageToV4(m);
+                      const attachments = Array.isArray(m.attachments)
+                        ? m.attachments
+                        : Array.isArray((legacyMessage as any).attachments)
+                          ? (legacyMessage as any).attachments
+                          : [];
+
+                      return {
+                        id: legacyMessage.id,
+                        chatId: id,
+                        role: legacyMessage.role,
+                        parts: legacyMessage.parts,
+                        createdAt: new Date(),
+                        attachments,
+                      };
+                    }),
+                  });
+                }
+
+                // Сохраняем аналитику для последнего сообщения ассистента
+                if (responseMessage?.id && responseMessage.role === 'assistant') {
+                  const streamEndTime = Date.now();
+                  const modelData = finalModelData || {};
+                  const usage = modelData.usage || finalMergedUsage || {};
+                  
+                  const totalTokens = Number(usage.totalTokens ?? 0);
+                  const promptTokens = Number(usage.promptTokens ?? usage.inputTokens ?? 0);
+                  const completionTokens = Number(usage.completionTokens ?? usage.outputTokens ?? 0);
+                  const reasoningTokens = Number(usage.reasoningTokens ?? 0);
+                  const cachedInputTokens = Number(usage.cachedInputTokens ?? 0);
+
+                  // Обрабатываем tool calls
+                  const processedToolCalls = (modelData.toolCalls || []).map((tc: any) => ({
+                    toolName: tc.toolName,
+                    toolCallId: tc.toolCallId,
+                    input: tc.input,
+                    timestamp: new Date(),
+                  }));
+
+                  // Обрабатываем reasoning steps
+                  const reasoningSteps = modelData.reasoning ? [{
+                    type: 'reasoning',
+                    text: modelData.reasoning,
+                    timestamp: new Date(),
+                  }] : [];
+
+                  // Обрабатываем sources
+                  const processedSources = (modelData.sources || []).map((source: any) => ({
+                    sourceType: source.sourceType || 'url',
+                    id: source.id,
+                    url: source.url,
+                    title: source.title,
+                    timestamp: new Date(),
+                  }));
+
+                  await saveMessageAnalytics({
+                    messageId: responseMessage.id,
+                    analytics: {
+                      modelId: selectedChatModel,
+                      resolvedModelId: getLanguageModelId(selectedChatModel),
+                      usage: {
+                        promptTokens,
+                        completionTokens,
+                        totalTokens,
+                        reasoningTokens,
+                        cachedInputTokens,
+                      },
+                      contextWindow: {
+                        maxOutputTokens: 128000,
+                        usedTokens: totalTokens,
+                        utilizationPercent: Math.round((totalTokens / 128000) * 100),
+                      },
+                      timing: {
+                        total: Math.round(streamEndTime - streamStartTime),
+                        firstToken: firstTokenTime
+                          ? Math.round(firstTokenTime - streamStartTime)
+                          : 0,
+                        chunks: streamingLatency,
+                      },
+                      toolCalls: processedToolCalls,
+                      reasoningSteps: reasoningSteps,
+                      finishReason: modelData.finishReason || 'stop',
+                      systemPrompt: systemPrompt,
+                      params: {
+                        temperature: 0,
+                        maxOutputTokens: undefined,
+                      },
+                      // Дополнительные данные
+                      textLength: modelData.text?.length || 0,
+                      reasoningLength: modelData.reasoning?.length || 0,
+                      sourcesCount: processedSources.length,
+                      filesCount: modelData.files?.length || 0,
+                      toolCallsCount: processedToolCalls.length,
+                      toolResultsCount: modelData.toolResults?.length || 0,
+                      warningsCount: modelData.warnings?.length || 0,
+                      sources: processedSources,
+                      files: modelData.files || [],
+                      warnings: modelData.warnings || [],
+                      providerMetadata: modelData.providerMetadata || {},
+                      response: modelData.response || {},
+                    },
+                  });
+
+                  console.log('💾 Analytics saved with full model data:', {
+                    messageId: responseMessage.id,
+                    totalTokens,
+                    toolCallsCount: processedToolCalls.length,
+                    reasoningStepsCount: reasoningSteps.length,
+                    sourcesCount: processedSources.length,
+                    filesCount: modelData.files?.length || 0,
+                  });
+                }
+              } catch (err) {
+                console.error('❌ Failed to save messages:', err);
+              }
+            },
+          });
+          return response.body!;
+        }),
+      );
+    }
+    return result.toUIMessageStreamResponse({
+      originalMessages: uiMessages,
+      generateMessageId: generateUUID,
+      messageMetadata: ({ part }) => {
+        // Собираем данные модели при завершении
+        if (part.type === 'finish') {
+          finalMergedUsage = part.totalUsage;
+          finalModelData = {
+            usage: part.totalUsage,
+            text: part.text,
+            reasoning: part.reasoning,
+            sources: part.sources || [],
+            files: part.files || [],
+            toolCalls: part.toolCalls || [],
+            toolResults: part.toolResults || [],
+            finishReason: part.finishReason,
+            response: part.response,
+            warnings: part.warnings || [],
+            providerMetadata: part.providerMetadata || {},
+            modelId: selectedChatModel,
+            resolvedModelId: getLanguageModelId(selectedChatModel),
+          };
+          
+          console.log('🔍 Full model data collected via messageMetadata:', {
+            textLength: part.text?.length || 0,
+            reasoningLength: part.reasoning?.length || 0,
+            sourcesCount: part.sources?.length || 0,
+            filesCount: part.files?.length || 0,
+            toolCallsCount: part.toolCalls?.length || 0,
+            toolResultsCount: part.toolResults?.length || 0,
+            finishReason: part.finishReason,
+            warningsCount: part.warnings?.length || 0,
+            totalTokens: part.totalUsage?.totalTokens || 0,
+          });
+        }
+        return null; // Не возвращаем метаданные в UI
+      },
+      onFinish: async ({ messages, responseMessage }) => {
+        console.log('🏁 UI Stream onFinish called with messages:', messages.length);
+        
+        try {
+          // Сохраняем только новые сообщения (исключаем уже сохраненное сообщение пользователя)
+          const newMessages = messages.filter((m: any) => m.role === 'assistant');
+          if (newMessages.length > 0) {
+            await saveMessages({
+              messages: newMessages.map((m: any) => {
+                const legacyMessage = convertV5MessageToV4(m);
+                const attachments = Array.isArray(m.attachments)
+                  ? m.attachments
+                  : Array.isArray((legacyMessage as any).attachments)
+                    ? (legacyMessage as any).attachments
+                    : [];
+
+                return {
+                  id: legacyMessage.id,
+                  chatId: id,
+                  role: legacyMessage.role,
+                  parts: legacyMessage.parts,
+                  createdAt: new Date(),
+                  attachments,
+                };
+              }),
             });
           }
-        });
-        try {
-          await saveMessages({
-            messages: messages.map((m: any) => ({
-              id: m.id,
-              chatId: id,
-              role: m.role,
-              parts: m.parts,
-              createdAt: new Date(),
-            })),
-          });
 
           // Сохраняем аналитику для последнего сообщения ассистента
-          const assistant = messages
-            .filter((m: any) => m.role === 'assistant')
-            .at(-1);
-          if (assistant?.id) {
+          if (responseMessage?.id && responseMessage.role === 'assistant') {
             const streamEndTime = Date.now();
+            const modelData = finalModelData || {};
+            const usage = modelData.usage || finalMergedUsage || {};
+            
+            const totalTokens = Number(usage.totalTokens ?? 0);
+            const promptTokens = Number(usage.promptTokens ?? usage.inputTokens ?? 0);
+            const completionTokens = Number(usage.completionTokens ?? usage.outputTokens ?? 0);
+            const reasoningTokens = Number(usage.reasoningTokens ?? 0);
+            const cachedInputTokens = Number(usage.cachedInputTokens ?? 0);
 
-            // Логируем данные для отладки
-            console.log('🔍 Analytics data:', {
-              finalMergedUsage,
-              hasUsage: !!finalMergedUsage,
-              totalTokens: finalMergedUsage?.totalTokens,
-              inputTokens: finalMergedUsage?.inputTokens,
-              outputTokens: finalMergedUsage?.outputTokens,
-            });
+            // Обрабатываем tool calls
+            const processedToolCalls = (modelData.toolCalls || []).map((tc: any) => ({
+              toolName: tc.toolName,
+              toolCallId: tc.toolCallId,
+              input: tc.input,
+              timestamp: new Date(),
+            }));
 
-            // Fallback значения, если usage не определен
-            const totalTokens = Number(finalMergedUsage?.totalTokens ?? 0);
-            const inputTokens = Number(finalMergedUsage?.inputTokens ?? 0);
-            const outputTokens = Number(finalMergedUsage?.outputTokens ?? 0);
+            // Обрабатываем reasoning steps
+            const reasoningSteps = modelData.reasoning ? [{
+              type: 'reasoning',
+              text: modelData.reasoning,
+              timestamp: new Date(),
+            }] : [];
 
-            // Если нет данных о токенах, попробуем оценить по длине текста
-            if (totalTokens === 0 && assistant.parts) {
-              const textContent = assistant.parts
-                .filter((p: any) => p.type === 'text')
-                .map((p: any) => p.text)
-                .join('');
-              const estimatedTokens = Math.ceil(textContent.length / 4); // Примерная оценка
-              console.log(
-                '⚠️ No usage data, estimating tokens:',
-                estimatedTokens,
-              );
-            }
-
-            // Используем уже созданный system prompt для аналитики
+            // Обрабатываем sources
+            const processedSources = (modelData.sources || []).map((source: any) => ({
+              sourceType: source.sourceType || 'url',
+              id: source.id,
+              url: source.url,
+              title: source.title,
+              timestamp: new Date(),
+            }));
 
             await saveMessageAnalytics({
-              messageId: assistant.id,
+              messageId: responseMessage.id,
               analytics: {
                 modelId: selectedChatModel,
                 resolvedModelId: getLanguageModelId(selectedChatModel),
                 usage: {
-                  inputTokens: inputTokens,
-                  outputTokens: outputTokens,
-                  totalTokens: totalTokens,
-                  reasoningTokens: 0, // TODO: добавить поддержку reasoning токенов
-                  cachedInputTokens: 0, // TODO: добавить поддержку кешированных токенов
+                  promptTokens,
+                  completionTokens,
+                  totalTokens,
+                  reasoningTokens,
+                  cachedInputTokens,
                 },
                 contextWindow: {
-                  maxOutputTokens: 128000, // TODO: получать из конфига модели
+                  maxOutputTokens: 128000,
                   usedTokens: totalTokens,
                   utilizationPercent: Math.round((totalTokens / 128000) * 100),
                 },
@@ -574,34 +741,44 @@ export async function POST(request: Request) {
                     : 0,
                   chunks: streamingLatency,
                 },
-                toolCalls: [], // TODO: добавить сбор данных о tool calls
-                reasoningSteps: [], // TODO: добавить поддержку reasoning steps
-                finishReason: 'stop',
+                toolCalls: processedToolCalls,
+                reasoningSteps: reasoningSteps,
+                finishReason: modelData.finishReason || 'stop',
                 systemPrompt: systemPrompt,
                 params: {
-                  temperature: 0.7, // TODO: получать из запроса
-                  maxOutputTokens: undefined, // TODO: получать из запроса
+                  temperature: 0,
+                  maxOutputTokens: undefined,
                 },
+                // Дополнительные данные
+                textLength: modelData.text?.length || 0,
+                reasoningLength: modelData.reasoning?.length || 0,
+                sourcesCount: processedSources.length,
+                filesCount: modelData.files?.length || 0,
+                toolCallsCount: processedToolCalls.length,
+                toolResultsCount: modelData.toolResults?.length || 0,
+                warningsCount: modelData.warnings?.length || 0,
+                sources: processedSources,
+                files: modelData.files || [],
+                warnings: modelData.warnings || [],
+                providerMetadata: modelData.providerMetadata || {},
+                response: modelData.response || {},
               },
+            });
+
+            console.log('💾 Analytics saved with full model data:', {
+              messageId: responseMessage.id,
+              totalTokens,
+              toolCallsCount: processedToolCalls.length,
+              reasoningStepsCount: reasoningSteps.length,
+              sourcesCount: processedSources.length,
+              filesCount: modelData.files?.length || 0,
             });
           }
         } catch (err) {
           console.error('❌ Failed to save messages:', err);
         }
       },
-      onError: () => {},
     });
-
-    // Используем новый метод toUIMessageStreamResponse для поддержки reasoning
-    // Временно возвращаем старый способ до полной миграции
-    const streamContext = getStreamContext();
-    const sse = uiStream.pipeThrough(new JsonToSseTransformStream());
-    if (streamContext) {
-      return new Response(
-        await streamContext.resumableStream(streamId, () => sse),
-      );
-    }
-    return new Response(sse);
   } catch (error) {
     console.error('❌ Unhandled error:', error);
     return new Response('An error occurred while processing your request!', {

@@ -7,6 +7,15 @@ import { eq, and, gt, isNull } from 'drizzle-orm';
 export async function POST(request: NextRequest) {
   try {
     const { token, telegramId } = await request.json();
+    const database = db;
+
+    if (!database) {
+      console.error('Database connection is not configured');
+      return NextResponse.json(
+        { error: 'Database is not configured' },
+        { status: 500 },
+      );
+    }
 
     if (!token || !telegramId) {
       return NextResponse.json(
@@ -16,7 +25,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Находим токен
-    const tokens = await db
+    const tokens = await database
       .select()
       .from(telegramLinkToken)
       .where(
@@ -37,7 +46,7 @@ export async function POST(request: NextRequest) {
     const linkToken = tokens[0];
 
     // Проверяем, не привязан ли уже этот пользователь к другому Telegram
-    const currentUser = await db
+    const currentUser = await database
       .select()
       .from(user)
       .where(eq(user.id, linkToken.userId));
@@ -50,7 +59,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Проверяем, не привязан ли уже этот Telegram ID к другому пользователю
-    const existingUser = await db
+    const existingUser = await database
       .select()
       .from(user)
       .where(eq(user.telegramId, telegramId));
@@ -63,13 +72,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Обновляем пользователя
-    await db
+    await database
       .update(user)
       .set({ telegramId })
       .where(eq(user.id, linkToken.userId));
 
     // Помечаем токен как использованный
-    await db
+    await database
       .update(telegramLinkToken)
       .set({ usedAt: new Date(), telegramId })
       .where(eq(telegramLinkToken.id, linkToken.id));

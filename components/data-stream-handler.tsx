@@ -24,11 +24,12 @@ export type DataStreamDelta = {
     | 'url_analysis'
     | 'url_analysis_error'
     | 'data-appendMessage'
-    | 'data-usage';
+    | 'data-usage'
+    | 'suggestion';
   content: any;
 };
 
-export function DataStreamHandler({ id }: { id: string }) {
+export default function DataStreamHandler({ id }: { id: string }) {
   const chatHelpers = useChat({ id });
   const { artifact, setArtifact, setMetadata } = useArtifact();
   const lastProcessedIndex = useRef(-1);

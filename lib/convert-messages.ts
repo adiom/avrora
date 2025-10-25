@@ -85,7 +85,7 @@ const V4_TO_V5_STATE_MAP = {
 
 function convertToolInvocationState(
   v4State: ToolInvocation['state'],
-): 'input-streaming' | 'input-available' | 'output-available' {
+): 'input-streaming' | 'input-available' | 'output-available' | 'output-error' {
   return V4_TO_V5_STATE_MAP[v4State] ?? 'output-available';
 }
 

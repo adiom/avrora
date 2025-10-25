@@ -35,7 +35,7 @@ export function ChatInterfaceDark() {
               y: isFocused ? 50 : 0,
               opacity: isFocused ? 0 : 100,
               filter: isFocused ? 'blur(4px)' : 'blur(0px)',
-              rotation: isFocused ? 180 : 0,
+              rotate: isFocused ? 180 : 0,
             }}
             transition={{
               duration: 0.5,
@@ -242,4 +242,3 @@ export function ChatInterfaceDark() {
     </div>
   );
 }
-

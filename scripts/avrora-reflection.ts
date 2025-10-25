@@ -244,6 +244,7 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
 
     const result = streamText({
       model: openai.languageModel('gpt-4o-mini'),
+      temperature: 0,
       system: REFLECTION_SYSTEM_PROMPT,
 
       messages: [

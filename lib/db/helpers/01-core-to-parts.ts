@@ -11,6 +11,7 @@ import {
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { inArray } from 'drizzle-orm';
 import type { UIMessage } from '@/lib/types/messages';
+import { convertV4MessageToV5 } from '@/lib/convert-messages';
 
 config({
   path: '.env.local',
@@ -87,10 +88,94 @@ function dedupeParts<T extends { type: string; [k: string]: any }>(
 function sanitizeParts<T extends { type: string; [k: string]: any }>(
   parts: T[],
 ): T[] {
-  return parts.filter(
-    (part) =>
-      !(part.type === 'reasoning' && part.reasoningText === 'undefined'),
-  );
+  const normalizedParts: Array<T> = [];
+
+  for (const rawPart of parts) {
+    if (!rawPart || typeof rawPart !== 'object') {
+      continue;
+    }
+
+    if (rawPart.type === 'reasoning') {
+      const text =
+        typeof rawPart.text === 'string'
+          ? rawPart.text
+          : typeof (rawPart as any).reasoningText === 'string'
+            ? (rawPart as any).reasoningText
+            : typeof (rawPart as any).reasoning === 'string'
+              ? (rawPart as any).reasoning
+              : '';
+
+      if (!text || text === 'undefined') {
+        continue;
+      }
+
+      normalizedParts.push({
+        ...(rawPart as Record<string, any>),
+        text,
+      } as T);
+      continue;
+    }
+
+    if (rawPart.type === 'data') {
+      const mediaType =
+        (rawPart as any).mediaType ??
+        (rawPart as any).mimeType ??
+        (rawPart as any).file?.mimeType ??
+        'application/octet-stream';
+      const url =
+        (rawPart as any).url ??
+        (rawPart as any).data ??
+        (rawPart as any).file?.data;
+
+      if (!url) {
+        continue;
+      }
+
+      normalizedParts.push({
+        type: 'file',
+        mediaType,
+        url,
+        filename:
+          (rawPart as any).filename ??
+          (rawPart as any).name ??
+          undefined,
+      } as T);
+      continue;
+    }
+
+    if (rawPart.type === 'file') {
+      const mediaType =
+        (rawPart as any).mediaType ??
+        (rawPart as any).mimeType ??
+        (rawPart as any).file?.mimeType ??
+        'application/octet-stream';
+      const url =
+        (rawPart as any).url ??
+        (rawPart as any).data ??
+        (rawPart as any).file?.data;
+
+      if (!url) {
+        continue;
+      }
+
+      const { file, mimeType, data, ...rest } = rawPart as Record<
+        string,
+        unknown
+      >;
+
+      normalizedParts.push({
+        ...(rest as Record<string, any>),
+        type: 'file',
+        mediaType,
+        url,
+      } as T);
+      continue;
+    }
+
+    normalizedParts.push(rawPart);
+  }
+
+  return dedupeParts(normalizedParts);
 }
 
 async function migrateMessages() {
@@ -153,47 +238,47 @@ async function migrateMessages() {
       for (const section of messageSections) {
         const [userMessage, ...assistantMessages] = section;
 
-        const [firstAssistantMessage] = assistantMessages;
-
         try {
-          // В AI SDK v5 функция appendResponseMessages была удалена
-          // Вместо этого мы вручную создаем структуру сообщений
           const uiSection = [userMessage, ...assistantMessages];
 
           const projectedUISection = uiSection
-            .map((message) => {
-              if (message.role === 'user') {
-                return {
-                  id: message.id,
-                  chatId: chat.id,
-                  parts:
-                    message.parts
-                      ?.filter((part) => part.type === 'text')
-                      .map((part) => ({
-                        type: 'text',
-                        text: (part as any).text,
-                      })) || [],
-                  role: message.role,
-                  createdAt: message.createdAt || new Date(),
-                  attachments: [],
-                } as NewMessageInsert;
-              } else if (message.role === 'assistant') {
-                const cleanParts = sanitizeParts(
-                  dedupeParts(message.parts || []),
-                );
+            .map((message, index) => {
+              const converted = convertV4MessageToV5(message as any, index);
 
-                return {
-                  id: message.id,
-                  chatId: chat.id,
-                  parts: cleanParts,
-                  role: message.role,
-                  createdAt: message.createdAt || new Date(),
-                  attachments: [],
-                } as NewMessageInsert;
-              }
-              return null;
+              const parts = sanitizeParts(
+                Array.isArray(converted.parts) ? converted.parts : [],
+              );
+
+              const originalCreatedAt =
+                message.createdAt instanceof Date
+                  ? message.createdAt
+                  : message.createdAt
+                    ? new Date(message.createdAt)
+                    : undefined;
+              const convertedCreatedAt =
+                converted.createdAt instanceof Date
+                  ? converted.createdAt
+                  : converted.createdAt
+                    ? new Date(converted.createdAt)
+                    : undefined;
+
+              return {
+                id: converted.id,
+                chatId: chat.id,
+                parts,
+                role: converted.role,
+                createdAt:
+                  convertedCreatedAt ??
+                  originalCreatedAt ??
+                  new Date(),
+                attachments: Array.isArray(
+                  (converted as any).attachments,
+                )
+                  ? ((converted as any).attachments as any[])
+                  : [],
+              } as NewMessageInsert;
             })
-            .filter((msg): msg is NewMessageInsert => msg !== null);
+            .filter((msg) => Array.isArray(msg.parts));
 
           for (const msg of projectedUISection) {
             newMessagesToInsert.push(msg);

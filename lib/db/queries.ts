@@ -326,7 +326,22 @@ export async function saveMessages({
   messages: Array<DBMessage>;
 }) {
   try {
-    return await db.insert(message).values(messages);
+    // Проверяем существующие сообщения по ID
+    const existingIds = await db
+      .select({ id: message.id })
+      .from(message)
+      .where(inArray(message.id, messages.map(m => m.id)));
+    
+    const existingIdSet = new Set(existingIds.map(row => row.id));
+    const newMessages = messages.filter(m => !existingIdSet.has(m.id));
+    
+    if (newMessages.length === 0) {
+      console.log('All messages already exist, skipping save');
+      return;
+    }
+    
+    console.log(`Saving ${newMessages.length} new messages out of ${messages.length} total`);
+    return await db.insert(message).values(newMessages);
   } catch (error) {
     console.error('Failed to save messages in database', error);
     throw error;
@@ -335,47 +350,9 @@ export async function saveMessages({
 
 export async function getMessagesByChatId({ id }: { id: string }) {
   try {
-    console.log('🔍 [getMessagesByChatId] Запрос сообщений для chatId:', id);
-
     if (!db) {
       throw new Error('Нет подключения к базе данных');
     }
-
-    // Сначала проверим, есть ли вообще сообщения в таблице
-    const allMessages = await db.select().from(message).limit(5);
-    console.log(
-      '🔍 [getMessagesByChatId] Всего сообщений в БД:',
-      allMessages.length,
-    );
-    console.log(
-      '🔍 [getMessagesByChatId] Примеры сообщений:',
-      allMessages.map((m) => ({
-        id: m.id,
-        chatId: m.chatId,
-        role: m.role,
-        createdAt: m.createdAt,
-      })),
-    );
-
-    // Проверим, есть ли сообщения с нашим chatId
-    const messagesWithOurChatId = await db
-      .select()
-      .from(message)
-      .where(eq(message.chatId, id));
-
-    console.log(
-      '🔍 [getMessagesByChatId] Сообщения с нашим chatId:',
-      messagesWithOurChatId.length,
-    );
-    console.log(
-      '🔍 [getMessagesByChatId] Детали сообщений:',
-      messagesWithOurChatId.map((m) => ({
-        id: m.id,
-        chatId: m.chatId,
-        role: m.role,
-        createdAt: m.createdAt,
-      })),
-    );
 
     const messages = await db
       .select()
@@ -383,18 +360,8 @@ export async function getMessagesByChatId({ id }: { id: string }) {
       .where(eq(message.chatId, id))
       .orderBy(asc(message.createdAt));
 
-    console.log('📊 [getMessagesByChatId] Найдено сообщений:', messages.length);
-    console.log(
-      '📋 [getMessagesByChatId] Первые 3 сообщения:',
-      messages.slice(0, 3),
-    );
-
     return messages;
   } catch (error) {
-    console.error(
-      '❌ [getMessagesByChatId] Ошибка при загрузке сообщений:',
-      error,
-    );
     throw error;
   }
 }
@@ -409,15 +376,6 @@ export async function getMessagesByChatIdPaginated({
   cursor?: string;
 }) {
   try {
-    console.log(
-      '🔍 [getMessagesByChatIdPaginated] Запрос сообщений для chatId:',
-      id,
-      'limit:',
-      limit,
-      'cursor:',
-      cursor,
-    );
-
     if (!db) {
       throw new Error('Нет подключения к базе данных');
     }
@@ -444,18 +402,9 @@ export async function getMessagesByChatIdPaginated({
 
     const messages = await query;
 
-    console.log(
-      '📊 [getMessagesByChatIdPaginated] Найдено сообщений:',
-      messages.length,
-    );
-
     // Возвращаем сообщения в правильном порядке (старые сверху)
     return messages.reverse();
   } catch (error) {
-    console.error(
-      '❌ [getMessagesByChatIdPaginated] Ошибка при загрузке сообщений:',
-      error,
-    );
     throw error;
   }
 }
@@ -487,7 +436,6 @@ export async function voteMessage({
       isUpvoted: type === 'up',
     });
   } catch (error) {
-    console.error('Failed to upvote message in database', error);
     throw error;
   }
 }

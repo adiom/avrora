@@ -32,7 +32,7 @@ export async function sendToAuroraAPI(
   telegramId: string,
   imageUrl?: string,
 ): Promise<{ text: string; status: number }> {
-  const baseUrl = process.env.AURORA_BASE_URL || 'http://localhost:3000';
+  const baseUrl = process.env.AURORA_BASE_URL || 'http://192.168.199.15:3000';
   const botToken = process.env.BOT_TOKEN;
 
   if (!botToken) {

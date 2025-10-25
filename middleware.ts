@@ -8,16 +8,6 @@ export async function middleware(request: NextRequest) {
   // CORS заголовки обрабатываются в next.config.js
   const response = NextResponse.next();
 
-  // Принудительно очищаем все auth cookies при каждом запросе
-  // Это решает проблему с "no matching decryption secret"
-  response.cookies.delete('next-auth.session-token');
-  response.cookies.delete('__Secure-next-auth.session-token');
-  response.cookies.delete('next-auth.csrf-token');
-  response.cookies.delete('__Host-next-auth.csrf-token');
-  response.cookies.delete('next-auth.callback-url');
-  response.cookies.delete('__Secure-next-auth.callback-url');
-  response.cookies.delete('auth-secret');
-
   /*
    * Playwright starts the dev server and requires a 200 status to
    * begin the tests, so this ensures that the tests can start
@@ -36,8 +26,18 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Пропускаем запросы к верификации кода
+  if (pathname === '/api/auth/verify-code') {
+    return response;
+  }
+
+  // Пропускаем прямую верификацию кода
+  if (pathname === '/api/auth/verify-code-direct') {
+    return response;
+  }
+
   // Пропускаем запросы к коротким Magic Link
-  if (pathname.startsWith('/api/hi')) {
+  if (pathname.startsWith('/api/hi') || pathname.startsWith('/hi/')) {
     return response;
   }
 
@@ -73,8 +73,6 @@ export async function middleware(request: NextRequest) {
   ) {
     return response;
   }
-
-
 
   // AUTH_SECRET загружается из .env.local
 

@@ -103,7 +103,6 @@ export async function POST(request: Request) {
       context: context || {},
       embedding,
       embeddingModel: model,
-      userId: null, // Собственная память Avrora
     });
 
     return NextResponse.json({ success: true, memory });

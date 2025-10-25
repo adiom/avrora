@@ -838,12 +838,13 @@ export const ChevronDownIcon = ({
   </svg>
 );
 
-export const SparklesIcon = ({ size = 16 }: { size?: number }) => (
+export const SparklesIcon = ({ size = 16, className }: { size?: number; className?: string }) => (
   <svg
     height={size}
     strokeLinejoin="round"
     viewBox="0 0 16 16"
     width={size}
+    className={className}
     style={{ color: 'currentcolor' }}
   >
     <path

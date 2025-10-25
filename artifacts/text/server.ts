@@ -11,6 +11,7 @@ export const textDocumentHandler = createDocumentHandler<'text'>({
 
     const { fullStream } = streamText({
       model: myProvider.languageModel('artifact-model'),
+      temperature: 0,
       system: `${makeSystemFromBrief(brief, 'text')}\n\nWrite about the given topic. Markdown is supported. Use headings wherever appropriate.`,
       experimental_transform: smoothStream({ chunking: 'word' }),
       prompt: title,
@@ -24,7 +25,7 @@ export const textDocumentHandler = createDocumentHandler<'text'>({
 
         draftContent += textDelta;
 
-        dataStream.write({
+        (dataStream as any).write({
           'type': 'data',
 
           'value': [{
@@ -42,6 +43,7 @@ export const textDocumentHandler = createDocumentHandler<'text'>({
 
     const { fullStream } = streamText({
       model: myProvider.languageModel('artifact-model'),
+      temperature: 0,
       system: updateDocumentPrompt(document.content, 'text'),
       experimental_transform: smoothStream({ chunking: 'word' }),
       prompt: description,
@@ -62,7 +64,7 @@ export const textDocumentHandler = createDocumentHandler<'text'>({
         const { text: textDelta } = delta;
 
         draftContent += textDelta;
-        dataStream.write({
+        (dataStream as any).write({
           'type': 'data',
 
           'value': [{

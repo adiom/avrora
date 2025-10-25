@@ -43,10 +43,10 @@ interface TelegramUpdate {
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ userId: string }> },
+  { params }: { params: { userId: string } },
 ) {
   try {
-    const { userId } = await params;
+    const { userId } = params;
 
     // Получаем пользователя - владельца бота
     const botOwner = await getUserById(userId);
@@ -112,6 +112,7 @@ export async function POST(
       const model = myProvider.languageModel('chat-model');
       const result = streamText({
         model,
+        temperature: 0,
         system: systemPrompt,
         prompt: userPrompt,
       });

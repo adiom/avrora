@@ -15,7 +15,7 @@ export async function generateMetadata(
   { params }: PageProps,
   parent: ResolvingMetadata,
 ): Promise<Metadata> {
-  const { id } = await params;
+  const { id } = params;
   const document = await getDocumentById({ id });
 
   if (!document) {
@@ -91,7 +91,7 @@ export async function generateMetadata(
 }
 
 export default async function DocumentPage({ params }: PageProps) {
-  const { id } = await params;
+  const { id } = params;
   const document = await getDocumentById({ id });
 
   if (!document) {

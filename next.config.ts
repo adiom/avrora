@@ -5,7 +5,13 @@ const nextConfig: NextConfig = {
     ppr: true,
     // Настройки Server Actions
     serverActions: {
-      allowedOrigins: ['canfly.org', 'www.canfly.org', '*.canfly.org'],
+      allowedOrigins: [
+        'canfly.org',
+        'www.canfly.org',
+        '*.canfly.org',
+        '192.168.199.15',
+      ],
+      allowedDevOrigins: ['192.168.199.15', 'gold.local'],
       bodySizeLimit: '2mb',
     },
     // Включаем оптимизацию сборки
@@ -39,8 +45,6 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  // SWC минификация
-  swcMinify: true,
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',
   },

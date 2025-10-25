@@ -69,6 +69,7 @@ ${conversationHistory}
 
     const result = streamText({
       model,
+      temperature: 0,
       system: systemPrompt,
       prompt: userPrompt,
     });

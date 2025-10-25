@@ -2,14 +2,14 @@ import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 
 import { auth } from '@/app/(auth)/auth';
-import { Chat } from '@/components/chat';
+import Chat from '@/components/chat';
 import {
   getChatById,
   getMessagesByChatIdPaginated,
   getRoomIdForChat,
   getRoomMeta,
 } from '@/lib/db/queries';
-import { DataStreamHandler } from '@/components/data-stream-handler';
+import DataStreamHandler from '@/components/data-stream-handler';
 import { DEFAULT_CHAT_MODEL } from '@/lib/ai/models';
 import type { DBMessage } from '@/lib/db/schema';
 // import type { Attachment } from 'ai';
@@ -17,15 +17,14 @@ import type { UIMessage } from '@/lib/types/messages';
 import { convertV4MessageToV5 } from '@/lib/convert-messages';
 import type { RoomMeta } from '@/lib/types/room';
 
-export default async function Page(props: {
+export default async function Page({
+  params,
+  searchParams,
+}: {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [params, searchParams] = await Promise.all([
-    props.params,
-    props.searchParams,
-  ]);
-  const { id } = params;
+  const { id } = await params;
   const chat = await getChatById({ id });
 
   if (!chat) {
@@ -51,8 +50,9 @@ export default async function Page(props: {
   const ownerId = session.user?.id;
   const isOwner = ownerId === chat.userId;
 
-  const rawRoomId =
-    typeof searchParams?.roomId === 'string' ? searchParams.roomId : undefined;
+  const resolvedSearchParams = await searchParams;
+  const roomIdParam = resolvedSearchParams?.roomId;
+  const rawRoomId = Array.isArray(roomIdParam) ? roomIdParam[0] : roomIdParam;
 
   let resolvedRoomId: string | undefined;
 
@@ -85,7 +85,7 @@ export default async function Page(props: {
   // Загружаем только последние 50 сообщений для бесконечного скролла
   const messagesFromDb = await getMessagesByChatIdPaginated({
     id,
-    limit: 50,
+    limit: 10,
   });
 
   function convertToUIMessages(messages: Array<DBMessage>): Array<UIMessage> {

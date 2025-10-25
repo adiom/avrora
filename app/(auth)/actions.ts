@@ -7,6 +7,8 @@ import { magicToken } from '@/lib/db/schema';
 import { eq, lt, and } from 'drizzle-orm';
 
 import { signIn } from './auth';
+import { checkRateLimit, getClientIP } from '@/lib/rate-limit';
+import { validateCSRFToken } from '@/lib/csrf';
 
 // biome-ignore lint: Forbidden non-null assertion.
 const client = postgres(process.env.POSTGRES_URL!);
@@ -37,15 +39,33 @@ export interface CreateMagicLinkState {
 export const createMagicLink = async (
   _: CreateMagicLinkState,
   formData: FormData,
+  request?: Request,
 ): Promise<CreateMagicLinkState> => {
   try {
+    // CSRF защита
+    if (request && !(await validateCSRFToken(request))) {
+      return {
+        status: 'failed',
+        message: 'Неверный CSRF токен',
+      };
+    }
+
     const validatedData = createMagicLinkSchema.parse({
       email: formData.get('email'),
     });
 
-    console.log('[createMagicLink] входящий запрос', {
-      email: validatedData.email,
-    });
+    // Rate limiting по email
+    const emailKey = `magic:${validatedData.email}`;
+    const rateLimit = checkRateLimit(emailKey, 3, 15 * 60 * 1000); // 3 попытки за 15 мин
+
+    if (!rateLimit.allowed) {
+      return {
+        status: 'failed',
+        message: `Слишком много запросов. Попробуйте через ${Math.ceil((rateLimit.resetTime - Date.now()) / 60000)} мин`,
+      };
+    }
+
+    console.log('[createMagicLink] входящий запрос');
 
     // Очистка старых неиспользованных токенов
     const deleteResult = await db
@@ -57,12 +77,12 @@ export const createMagicLink = async (
         ),
       )
       .returning({ id: magicToken.id });
-    console.log('[createMagicLink] удалены просроченные токены', {
-      email: validatedData.email,
-      deletedCount: deleteResult.length,
-    });
+    console.log(
+      '[createMagicLink] удалены просроченные токены:',
+      deleteResult.length,
+    );
 
-    // Генерация нового токена (8 цифр)
+    // Генерация 8-значного кода для ручного ввода
     const token = Math.floor(10000000 + Math.random() * 90000000).toString();
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 минут
 
@@ -71,31 +91,28 @@ export const createMagicLink = async (
       .insert(magicToken)
       .values({ token, email: validatedData.email, expiresAt })
       .returning({ id: magicToken.id, createdAt: magicToken.createdAt });
-    console.log('[createMagicLink] создан токен', {
-      email: validatedData.email,
-      tokenPreview: `${token.slice(0, 6)}...`,
-    });
+    console.log('[createMagicLink] создан токен');
 
     const baseUrl =
       process.env.NEXT_PUBLIC_SITE_URL ||
       process.env.NEXTAUTH_URL ||
-      'http://localhost:3000';
-    const magicLink = `${baseUrl}/api/hi?token=${token}`;
+      'http://192.168.199.15:3000';
+    const magicLink = `${baseUrl}/hi/${token}`;
 
-    // В dev-режиме возвращаем ссылку в ответе
+    // В dev-режиме показываем код вместо отправки email
     if (process.env.NODE_ENV === 'development') {
-      console.log('🔗 Magic Link для разработки:', magicLink);
+      console.log('🔥 DEV MODE - Код для входа:', token);
       return {
         status: 'success',
-        message: 'Magic link создан (режим разработки)',
-        magicLink,
+        message: 'Код создан (проверьте консоль сервера)',
+        magicLink: token, // Возвращаем код для формы
       };
     }
 
     // В продакшене здесь должна быть отправка email
     // TODO: Добавить отправку email через транспорт (Resend, SendGrid и т.д.)
-    console.log('📧 Отправка magic link на email:', validatedData.email);
-    console.log('🔗 Magic Link:', magicLink);
+    console.log('📧 Отправка кода на email:', validatedData.email);
+    console.log('🔥 Код для отправки:', token);
 
     return {
       status: 'success',
@@ -138,6 +155,41 @@ export const login = async (
     return { status: 'success' };
   } catch (error) {
     console.log('Ошибка в login:', error);
+
+    if (error instanceof z.ZodError) {
+      return { status: 'invalid_data' };
+    }
+
+    return { status: 'failed' };
+  }
+};
+
+export const loginWithMagicLink = async (
+  _: LoginActionState,
+  formData: FormData,
+): Promise<LoginActionState> => {
+  try {
+    const validatedData = loginFormSchema.parse({
+      email: formData.get('email'),
+    });
+
+    console.log('Magic Link вход для email:', validatedData.email);
+
+    const result = await signIn('credentials', {
+      email: validatedData.email,
+      redirect: false,
+    });
+
+    console.log('Результат Magic Link signIn:', result);
+
+    if (result?.error) {
+      console.log('Ошибка Magic Link аутентификации:', result.error);
+      return { status: 'failed' };
+    }
+
+    return { status: 'success' };
+  } catch (error) {
+    console.log('Ошибка в Magic Link login:', error);
 
     if (error instanceof z.ZodError) {
       return { status: 'invalid_data' };

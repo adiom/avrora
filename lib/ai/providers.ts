@@ -5,6 +5,7 @@ import {
 } from 'ai';
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { createOllama } from 'ollama-ai-provider-v2';
 import { isTestEnvironment } from '../constants';
 
 // Публичные типы
@@ -23,7 +24,7 @@ const PROD_MODELS = {
   'title-model': 'openai/gpt-5-nano',
   'artifact-model': 'openai/gpt-5-mini',
   'small-model': 'google/gemini-2.5-flash-image-preview',
-  'lmstudio-model': 'ibm/granite-4-h-tiny',
+  'lmstudio-model': 'granite4:micro-h',
 } as const satisfies Record<LanguageModelKey, string>;
 
 // Провайдер OpenRouter (AI SDK v5)
@@ -35,10 +36,9 @@ const openrouter = createOpenRouter({
   apiKey: openrouterApiKey,
 });
 
-// LM Studio провайдер
-const lmstudio = createOpenAICompatible({
-  name: 'lmstudio',
-  baseURL: 'http://192.168.199.11:1234/v1',
+// Ollama провайдер (официальный)
+const ollama = createOllama({
+  baseURL: 'http://192.168.199.11:11434/api',
 });
 
 // В продакшне не подтягиваем тестовые зависимости. Для тестов используем динамический импорт.
@@ -52,7 +52,17 @@ export const myProvider = customProvider({
     'title-model': openrouter.chat(PROD_MODELS['title-model']),
     'artifact-model': openrouter.chat(PROD_MODELS['artifact-model']),
     'small-model': openrouter.chat(PROD_MODELS['small-model']),
-    'lmstudio-model': lmstudio(PROD_MODELS['lmstudio-model']),
+    'lmstudio-model': ollama(PROD_MODELS['lmstudio-model'], {
+      onRequest: (request) => {
+        console.log('🔄 Ollama request:', request);
+      },
+      onResponse: (response) => {
+        console.log('✅ Ollama response:', response);
+      },
+      onError: (error) => {
+        console.error('❌ Ollama error:', error);
+      },
+    }),
   },
 });
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useActionState } from 'react';
+import { useState, useActionState, startTransition } from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -9,9 +9,13 @@ import {
   createMagicLink,
   type CreateMagicLinkState,
 } from '@/app/(auth)/actions';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Key, Loader2 } from 'lucide-react';
 
 export function MagicLinkForm() {
   const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [showCodeInput, setShowCodeInput] = useState(false);
   const [state, formAction] = useActionState<CreateMagicLinkState, FormData>(
     createMagicLink,
     {
@@ -22,25 +26,115 @@ export function MagicLinkForm() {
   const isSuccess = state.status === 'success';
   const isLoading = state.status === 'in_progress';
   const magicLink = state.magicLink;
+  const isDev = process.env.NODE_ENV === 'development';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const formData = new FormData();
     formData.append('email', email);
-    formAction(formData);
+    startTransition(() => {
+      formAction(formData);
+    });
   };
 
-  // Показываем toast при ошибках
-  if (state.status === 'failed' || state.status === 'invalid_data') {
-    toast({
-      type: 'error',
-      description: state.message || 'Ошибка создания Magic Link',
-    });
-  } else if (state.status === 'success') {
-    toast({
-      type: 'success',
-      description: state.message || 'Magic Link создан успешно',
-    });
+  const handleCodeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!code.trim()) return;
+
+    try {
+      const response = await fetch('/api/auth/verify-code-direct', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, code }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        toast.success('Успешный вход!');
+        window.location.href = '/';
+      } else {
+        toast.error(data.error || 'Неверный код');
+      }
+    } catch (error) {
+      toast.error('Ошибка верификации кода');
+    }
+  };
+
+  // Показываем ввод кода в dev режиме
+  if (isSuccess && isDev && magicLink && !showCodeInput) {
+    return (
+      <div className="space-y-4 text-center px-4 sm:px-16">
+        <Alert className="border-green-200 bg-green-50 dark:bg-green-900/20">
+          <Key className="h-4 w-4" />
+          <AlertDescription className="text-green-700 dark:text-green-200">
+            ✅ Код создан: <strong>{magicLink}</strong>
+          </AlertDescription>
+        </Alert>
+
+        <div className="space-y-3">
+          <Button onClick={() => setShowCodeInput(true)} className="w-full">
+            Ввести код вручную
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setEmail('');
+              setShowCodeInput(false);
+              window.location.reload();
+            }}
+            className="w-full"
+          >
+            Создать новый код
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Форма ввода кода в dev режиме
+  if (showCodeInput && isDev) {
+    return (
+      <div className="space-y-4 px-4 sm:px-16">
+        <form onSubmit={handleCodeSubmit} className="space-y-4">
+          <div className="space-y-1">
+            <Label htmlFor="code" className="text-sm font-medium">
+              Код из консоли сервера
+            </Label>
+            <Input
+              id="code"
+              type="text"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="12345678"
+              maxLength={8}
+              required
+              className="text-center text-lg tracking-widest"
+            />
+          </div>
+
+          <Button type="submit" className="w-full">
+            <Loader2
+              className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
+            />
+            Войти по коду
+          </Button>
+        </form>
+
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setShowCodeInput(false)}
+          className="w-full"
+        >
+          Назад
+        </Button>
+      </div>
+    );
   }
 
   if (isSuccess) {
@@ -52,34 +146,34 @@ export function MagicLinkForm() {
           </div>
         </div>
 
-        {magicLink ? (
+        {isDev && magicLink ? (
           <div className="space-y-3">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              Режим разработки - перейдите по ссылке:
-            </p>
-            <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md">
-              <a
-                href={magicLink}
-                className="text-sm text-blue-600 dark:text-blue-400 hover:underline break-all"
-                target="_self"
-              >
-                {magicLink}
-              </a>
-            </div>
-            <Button
-              type="button"
-              onClick={() => {
-                window.location.href = magicLink;
-              }}
-              className="w-full"
-            >
-              Войти через Magic Link
+            <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-900/20">
+              <AlertDescription className="text-blue-700 dark:text-blue-200">
+                💡 В режиме разработки используйте код:{' '}
+                <strong>{magicLink}</strong>
+              </AlertDescription>
+            </Alert>
+            <Button onClick={() => setShowCodeInput(true)} className="w-full">
+              Ввести код вручную
             </Button>
           </div>
         ) : (
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            Проверьте почту и перейдите по ссылке для входа
-          </p>
+          <div className="space-y-3">
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Проверьте почту и перейдите по ссылке для входа
+            </p>
+            <Button
+              type="button"
+              onClick={() => {
+                window.location.href = magicLink || '#';
+              }}
+              className="w-full"
+              disabled={!magicLink}
+            >
+              Открыть Magic Link
+            </Button>
+          </div>
         )}
 
         <Button
@@ -87,7 +181,7 @@ export function MagicLinkForm() {
           variant="outline"
           onClick={() => {
             setEmail('');
-            // Сброс состояния через повторную инициализацию
+            setShowCodeInput(false);
             window.location.reload();
           }}
           className="w-full"

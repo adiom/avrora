@@ -39,7 +39,7 @@ export async function createAuthenticatedContext({
   // Регистрация через пароль удалена — создаем Magic Link и логинимся
   const email = `test-${name}@playwright.com`;
 
-  await page.goto('http://localhost:3000/login');
+  await page.goto('http://192.168.199.15:3000/login');
   await page.getByLabel('Email').click();
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Создать Magic Link' }).click();

@@ -9,7 +9,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const chatId = searchParams.get('chatId');
     const limit = Number.parseInt(searchParams.get('limit') || '50');
-    const cursor = searchParams.get('cursor');
+    const cursorParam = searchParams.get('cursor');
+    const cursor = cursorParam ?? undefined;
 
     if (!chatId) {
       return NextResponse.json(

@@ -29,6 +29,7 @@ export function PureMessageActions({
 }) {
   // const { mutate } = useSWRConfig(); // Голосование отключено
   const [_, copyToClipboard] = useCopyToClipboard();
+  const messageData = message as any;
 
   if (isLoading) return null;
   if (message.role === 'user') return null;
@@ -42,7 +43,7 @@ export function PureMessageActions({
               className="py-1 px-2 h-fit text-muted-foreground"
               variant="outline"
               onClick={async () => {
-                const textFromParts = message.parts
+                const textFromParts = (messageData.parts as Array<any> | undefined)
                   ?.filter((part) => part.type === 'text')
                   .map((part) => part.text)
                   .join('\n')

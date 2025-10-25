@@ -53,7 +53,7 @@ export const imageDocumentHandler = createDocumentHandler<'image'>({
 
     draftContent = base64Data;
 
-    dataStream.write({
+    (dataStream as any).write({
       'type': 'data',
 
       'value': [{
@@ -115,7 +115,7 @@ export const imageDocumentHandler = createDocumentHandler<'image'>({
 
     draftContent = base64Data;
 
-    dataStream.write({
+    (dataStream as any).write({
       'type': 'data',
 
       'value': [{

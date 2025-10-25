@@ -27,7 +27,7 @@ export const codeDocumentHandler = createDocumentHandler<'code'>({
         const { code } = object;
 
         if (code) {
-          dataStream.write({
+          (dataStream as any).write({
             'type': 'data',
 
             'value': [{
@@ -63,7 +63,7 @@ export const codeDocumentHandler = createDocumentHandler<'code'>({
         const { code } = object;
 
         if (code) {
-          dataStream.write({
+          (dataStream as any).write({
             'type': 'data',
 
             'value': [{

@@ -84,6 +84,7 @@ export function ModelSelector({
                   setOpen(false);
 
                   startTransition(() => {
+                    console.log('Selected model:', id);
                     setOptimisticModelId(id);
                     setSelectedModelId(id);
                     saveChatModelAsCookie(id);

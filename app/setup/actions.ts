@@ -43,14 +43,7 @@ export async function checkPostgresConnection(
   }
 
   try {
-    // Временно устанавливаем POSTGRES_URL для проверки
-    const originalUrl = process.env.POSTGRES_URL;
-    process.env.POSTGRES_URL = postgresUrl;
-
-    const isConnected = await checkDatabaseConnection();
-
-    // Восстанавливаем оригинальный URL
-    process.env.POSTGRES_URL = originalUrl;
+    const isConnected = await checkDatabaseConnectionWithUrl(postgresUrl);
 
     if (isConnected) {
       return {

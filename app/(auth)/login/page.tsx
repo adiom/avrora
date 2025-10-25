@@ -11,7 +11,7 @@ import {
 
 import { MagicLinkForm } from '@/components/magic-link-form';
 
-import { login, type LoginActionState } from '../actions';
+import { login, loginWithMagicLink, type LoginActionState } from '../actions';
 import { useSession } from 'next-auth/react';
 import { isDevelopmentEnvironment } from '@/lib/constants';
 
@@ -26,6 +26,13 @@ function LoginContent() {
     },
   );
 
+  const [magicState, magicFormAction] = useActionState<
+    LoginActionState,
+    FormData
+  >(loginWithMagicLink, {
+    status: 'idle',
+  });
+
   const { update: updateSession } = useSession();
   const [loginTriggered, setLoginTriggered] = useState(false);
   const [successHandled, setSuccessHandled] = useState(false);
@@ -37,13 +44,13 @@ function LoginContent() {
     if (!magicEmail) return;
 
     setLoginTriggered(true);
-    // Автоматически выполняем вход (один раз)
+    // Автоматически выполняем вход через Magic Link (один раз)
     const formData = new FormData();
     formData.append('email', magicEmail);
     startTransition(() => {
-      formAction(formData);
+      magicFormAction(formData);
     });
-  }, [searchParams, formAction, loginTriggered]);
+  }, [searchParams, magicFormAction, loginTriggered]);
 
   // Автологин при localhost с USER_LOGIN из env
   useEffect(() => {
@@ -68,25 +75,62 @@ function LoginContent() {
       console.log('window.location.hostname:', window.location.hostname);
       console.log('window.location.port:', window.location.port);
 
-      // Проверяем localhost или 127.0.0.1
+      // Проверяем localhost, 127.0.0.1 или *.local домены
       const isLocalhost =
         window.location.hostname === 'localhost' ||
         window.location.hostname === '127.0.0.1' ||
         window.location.hostname.startsWith('localhost:') ||
-        window.location.hostname.startsWith('127.0.0.1:');
+        window.location.hostname.startsWith('127.0.0.1:') ||
+        window.location.hostname.endsWith('.local');
 
       if (isLocalhost) {
-        console.log('Автологин для localhost с email:', userLogin);
-        setLoginTriggered(true);
+        // Проверяем User-Agent для доверенных устройств
+        const userAgent = navigator.userAgent;
+        console.log('User-Agent:', userAgent);
 
-        // Автоматически выполняем вход (один раз)
-        const formData = new FormData();
-        formData.append('email', userLogin);
-        startTransition(() => {
-          formAction(formData);
-        });
+        // Список доверенных устройств (можно расширить)
+        const trustedDevices = [
+          'iPhone', // iPhone
+          'iPad', // iPad
+          'Macintosh', // Mac
+          'Windows', // Windows PC
+          'Android', // Android
+          'Chrome', // Chrome браузер
+          'Safari', // Safari браузер
+          'Firefox', // Firefox браузер
+          // Специфичные устройства (добавь свои)
+          'iPhone15,2', // iPhone 14 Pro
+          'iPhone15,3', // iPhone 14 Pro Max
+          'SM-G998B', // Samsung Galaxy S21 Ultra
+          'Pixel 7', // Google Pixel 7
+        ];
+
+        const isTrustedDevice = trustedDevices.some((device) =>
+          userAgent.includes(device),
+        );
+
+        if (isTrustedDevice) {
+          console.log(
+            'Автологин для доверенного устройства',
+            window.location.hostname,
+            'с email:',
+            userLogin,
+            'User-Agent:',
+            userAgent,
+          );
+          setLoginTriggered(true);
+
+          // Автоматически выполняем вход (один раз)
+          const formData = new FormData();
+          formData.append('email', userLogin);
+          startTransition(() => {
+            formAction(formData);
+          });
+        } else {
+          console.log('Устройство не в списке доверенных, автологин пропущен');
+        }
       } else {
-        console.log('Не localhost, автологин пропущен');
+        console.log('Не localhost или *.local, автологин пропущен');
       }
     } else {
       console.log('window не определен');
@@ -100,6 +144,14 @@ function LoginContent() {
       router.push('/');
     }
   }, [state.status, updateSession, router, successHandled]);
+
+  useEffect(() => {
+    if (magicState.status === 'success' && !successHandled) {
+      setSuccessHandled(true);
+      updateSession();
+      router.push('/');
+    }
+  }, [magicState.status, updateSession, router, successHandled]);
 
   return (
     <div className="flex h-dvh w-screen items-start pt-12 md:pt-0 md:items-center justify-center bg-background">

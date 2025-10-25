@@ -13,7 +13,7 @@ export const postRequestBodySchema = z.object({
     role: z.enum(['user']),
     parts: z.array(textPartSchema),
   }),
-  selectedChatModel: z.enum(['chat-model', 'chat-model-reasoning']),
+  selectedChatModel: z.string(),
   selectedVisibilityType: z.enum(['public', 'private']),
   roomId: z.string().uuid().optional(),
 });

@@ -157,8 +157,12 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
       onClick: ({ appendMessage }) => {
         appendMessage({
           role: 'user',
-          content:
-            'Пожалуйста, Аврора, добавь финальную отделку и проверь грамматику, добавь заголовки разделов для лучшей структуры и убедитесь, что все читается плавно.',
+          parts: [
+            {
+              type: 'text',
+              text: 'Пожалуйста, Аврора, добавь финальную отделку и проверь грамматику, добавь заголовки разделов для лучшей структуры и убедитесь, что все читается плавно.',
+            },
+          ],
         });
       },
     },
@@ -168,8 +172,12 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
       onClick: ({ appendMessage }) => {
         appendMessage({
           role: 'user',
-          content:
-            'Пожалуйста, Аврора, добавь предложения, которые могут улучшить написание.',
+          parts: [
+            {
+              type: 'text',
+              text: 'Пожалуйста, Аврора, добавь предложения, которые могут улучшить написание.',
+            },
+          ],
         });
       },
     },

@@ -32,7 +32,7 @@ if not TELEGRAM_BOT_TOKEN:
     raise RuntimeError("TELEGRAM_BOT_TOKEN is not set. Please check your .env file.")
 
 # Aurora API настройки
-AURORA_BASE_URL = os.getenv('AURORA_BASE_URL', 'http://localhost:3000')
+AURORA_BASE_URL = os.getenv('AURORA_BASE_URL', 'http://192.168.199.15:3000')
 BOT_TOKEN = os.getenv('BOT_TOKEN')
 if not BOT_TOKEN:
     raise RuntimeError("BOT_TOKEN is not set. Please check your .env file.")

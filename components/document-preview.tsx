@@ -90,6 +90,7 @@ export function DocumentPreview({
           id: artifact.documentId,
           createdAt: new Date(),
           userId: 'noop',
+          visibility: 'private',
         }
       : null;
 

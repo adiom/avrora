@@ -41,12 +41,31 @@ export async function POST(request: Request) {
 
     const model = myProvider.languageModel(selectedChatModel ?? 'chat-model');
 
+    const normalizedMessage: UIMessage = (
+      'parts' in message
+        ? {
+            ...message,
+            parts: Array.isArray((message as any).parts)
+              ? (message as any).parts
+              : [],
+          }
+        : {
+            id: (message as any).id,
+            role: 'user',
+            createdAt: new Date((message as any).createdAt || new Date()),
+            parts: Array.isArray((message as any).parts)
+              ? (message as any).parts
+              : [],
+          }
+    ) as UIMessage;
+
     // Преобразуем UI-сообщение в формат модели с поддержкой файлов
-    const coreMessages = convertToModelMessages([message as UIMessage]);
+    const coreMessages = convertToModelMessages([normalizedMessage]);
 
     // Используем streamText для поддержки файлов
     const result = streamText({
       model,
+      temperature: 0,
       messages: coreMessages,
     });
 
@@ -59,11 +78,22 @@ export async function POST(request: Request) {
     const formatted = formatTextForTelegram(text);
 
     // Сохраняем сообщение пользователя в БД
+    const userCreatedAt =
+      normalizedMessage.createdAt instanceof Date
+        ? normalizedMessage.createdAt
+        : normalizedMessage.createdAt
+          ? new Date(normalizedMessage.createdAt)
+          : new Date();
+    const normalizedAttachments = Array.isArray(normalizedMessage.attachments)
+      ? normalizedMessage.attachments
+      : [];
+
     const v5UserMessage = {
-      id: message.id,
+      id: normalizedMessage.id,
       role: 'user' as const,
-      parts: message.parts,
-      createdAt: new Date(message.createdAt || new Date()),
+      parts: normalizedMessage.parts,
+      createdAt: userCreatedAt,
+      attachments: normalizedAttachments,
     } as any;
 
     const v4UserMessage = convertV5MessageToV4(v5UserMessage);
@@ -76,6 +106,11 @@ export async function POST(request: Request) {
           role: v4UserMessage.role,
           parts: v4UserMessage.parts,
           createdAt: new Date(),
+          attachments: Array.isArray((v4UserMessage as any).attachments)
+            ? (v4UserMessage as any).attachments
+            : Array.isArray(normalizedAttachments)
+              ? normalizedAttachments
+              : [],
         },
       ],
     });
@@ -98,6 +133,11 @@ export async function POST(request: Request) {
           role: v4BotMessage.role,
           parts: v4BotMessage.parts,
           createdAt: new Date(),
+          attachments: Array.isArray((v4BotMessage as any).attachments)
+            ? (v4BotMessage as any).attachments
+            : Array.isArray(v5BotMessage.attachments)
+              ? v5BotMessage.attachments
+              : [],
         },
       ],
     });

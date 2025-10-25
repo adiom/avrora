@@ -10,11 +10,11 @@ import { useMessages } from '@/hooks/use-messages';
 
 interface ArtifactMessagesProps {
   chatId: string;
-  status: UseChatHelpers['status'];
+  status: UseChatHelpers<UIMessage>['status'];
   votes: Array<Vote> | undefined;
   messages: Array<UIMessage>;
-  setMessages: UseChatHelpers['setMessages'];
-  reload: UseChatHelpers['regenerate'];
+  setMessages: UseChatHelpers<UIMessage>['setMessages'];
+  regenerate: UseChatHelpers<UIMessage>['regenerate'];
   isReadonly: boolean;
   artifactStatus: UIArtifact['status'];
 }
@@ -25,7 +25,7 @@ function PureArtifactMessages({
   votes,
   messages,
   setMessages,
-  reload,
+  regenerate,
   isReadonly,
 }: ArtifactMessagesProps) {
   const {
@@ -64,15 +64,13 @@ function PureArtifactMessages({
                   : undefined
               }
               setMessages={setMessages}
-              reload={reload}
+              regenerate={regenerate}
               isReadonly={isReadonly}
               requiresScrollPadding={
                 hasSentMessage && index === messages.length - 1
               }
             />
-            {isLastUserMessage && (
-              <ThinkingMessage status={status} messages={messages} />
-            )}
+            {isLastUserMessage && <ThinkingMessage />}
           </div>
         );
       })}

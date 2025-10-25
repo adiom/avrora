@@ -62,6 +62,17 @@ export const {
       async authorize({ email }: any) {
         console.log('Авторизация по email (без пароля):', email);
 
+        // Обрабатываем гостевые email адреса
+        if (email && email.includes('@guest.local')) {
+          console.log('Создание гостевого пользователя');
+          return {
+            id: `guest-${Date.now()}`,
+            email,
+            name: 'Гость',
+            type: 'guest' as UserType,
+          };
+        }
+
         const users = await getUser(email);
         console.log('Найдено пользователей:', users.length);
 
@@ -77,9 +88,6 @@ export const {
   ],
   session: {
     strategy: 'jwt',
-  },
-  jwt: {
-    secret: process.env.AUTH_SECRET,
   },
   callbacks: {
     async jwt({ token, user }) {

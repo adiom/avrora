@@ -14,7 +14,7 @@ import useSWR, { useSWRConfig } from 'swr';
 import { useDebounceCallback, useWindowSize } from 'usehooks-ts';
 import type { Document, Vote } from '@/lib/db/schema';
 import { fetcher } from '@/lib/utils';
-import { MultimodalInput } from './multimodal-input';
+import { MultimodalInputV2 } from './multimodal-input-v2';
 // import { Toolbar } from './toolbar'; // Временно отключен
 import { VersionFooter } from './version-footer';
 import { ArtifactActions } from './artifact-actions';
@@ -31,13 +31,14 @@ import type { UseChatHelpers } from '@ai-sdk/react';
 import type { VisibilityType } from './visibility-selector';
 import Link from 'next/link';
 
+export type ArtifactKind = 'text' | 'code' | 'image' | 'sheet';
+
 export const artifactDefinitions = [
   textArtifact,
   // codeArtifact, // Временно отключен
   imageArtifact,
   // sheetArtifact, // Временно отключен
-];
-export type ArtifactKind = (typeof artifactDefinitions)[number]['kind'];
+] satisfies Array<{ kind: ArtifactKind }>;
 
 export interface UIArtifact {
   title: string;
@@ -63,27 +64,27 @@ function PureArtifact({
   stop,
   attachments,
   setAttachments,
-  append,
+  sendMessage,
   messages,
   setMessages,
-  reload,
+  regenerate,
   votes,
   isReadonly,
   selectedVisibilityType,
 }: {
   chatId: string;
   input: string;
-  setInput: UseChatHelpers['setInput'];
-  status: UseChatHelpers['status'];
-  stop: UseChatHelpers['stop'];
+  setInput: (input: string) => void;
+  status: UseChatHelpers<UIMessage>['status'];
+  stop: UseChatHelpers<UIMessage>['stop'];
   attachments: Array<Attachment>;
   setAttachments: Dispatch<SetStateAction<Array<Attachment>>>;
   messages: Array<UIMessage>;
-  setMessages: UseChatHelpers['setMessages'];
+  setMessages: UseChatHelpers<UIMessage>['setMessages'];
   votes: Array<Vote> | undefined;
-  append: UseChatHelpers['sendMessage'];
+  sendMessage: UseChatHelpers<UIMessage>['sendMessage'];
   handleSubmit?: any;
-  reload: UseChatHelpers['regenerate'];
+  regenerate: UseChatHelpers<UIMessage>['regenerate'];
   isReadonly: boolean;
   selectedVisibilityType: VisibilityType;
 }) {
@@ -322,13 +323,13 @@ function PureArtifact({
                   votes={votes}
                   messages={messages}
                   setMessages={setMessages}
-                  reload={reload}
+                  regenerate={regenerate}
                   isReadonly={isReadonly}
                   artifactStatus={artifact.status}
                 />
 
                 <form className="flex flex-row gap-2 relative items-end w-full px-4 pb-4">
-                  <MultimodalInput
+                  <MultimodalInputV2
                     chatId={chatId}
                     input={input}
                     setInput={setInput}
@@ -337,10 +338,13 @@ function PureArtifact({
                     attachments={attachments}
                     setAttachments={setAttachments}
                     messages={messages}
-                    sendMessage={append}
+                    sendMessage={sendMessage}
                     className="bg-background dark:bg-muted"
                     setMessages={setMessages}
                     selectedVisibilityType={selectedVisibilityType}
+                    selectedModelId="gpt-4o-mini"
+                    setSelectedModelId={() => {}}
+                    session={{} as any}
                   />
                 </form>
               </div>

@@ -22,6 +22,7 @@ function PureChatHeader({
   isReadonly,
   session,
   room,
+  onModelChange,
 }: {
   chatId: string;
   selectedModelId: string;
@@ -29,6 +30,7 @@ function PureChatHeader({
   isReadonly: boolean;
   session: Session;
   room?: RoomMeta | null;
+  onModelChange?: (modelId: string) => void;
 }) {
   const router = useRouter();
   // const { open } = useSidebar();
@@ -84,6 +86,7 @@ function PureChatHeader({
         <ModelSelector
           session={session}
           selectedModelId={selectedModelId}
+          setSelectedModelId={onModelChange ?? (() => undefined)}
           className="order-1 md:order-2"
         />
       )}
@@ -102,6 +105,7 @@ export const ChatHeader = memo(PureChatHeader, (prevProps, nextProps) => {
     prevProps.selectedModelId === nextProps.selectedModelId &&
     prevProps.selectedVisibilityType === nextProps.selectedVisibilityType &&
     prevProps.isReadonly === nextProps.isReadonly &&
+    prevProps.onModelChange === nextProps.onModelChange &&
     sameRoom
   );
 });

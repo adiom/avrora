@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import SetupPage from '@/app/setup/page';
@@ -119,6 +120,11 @@ describe('SetupPage', () => {
       redisUrl: 'existing-redis',
       authSecret: 'existing-secret',
       openrouterApiKey: 'existing-key',
+      embeddingApiUrl: null,
+      embeddingModel: null,
+      embeddingDimensions: null,
+      telegramBotToken: null,
+      botToken: null,
     });
 
     render(<SetupPage />);

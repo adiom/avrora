@@ -1,6 +1,7 @@
 'use client';
 
 import type { UIMessage } from '@/lib/types/messages';
+import type { UseChatHelpers } from '@ai-sdk/react';
 import { Button } from './ui/button';
 import {
   type Dispatch,
@@ -11,20 +12,19 @@ import {
 } from 'react';
 import { Textarea } from './ui/textarea';
 import { deleteTrailingMessages } from '@/app/(chat)/actions';
-import type { UseChatHelpers } from '@ai-sdk/react';
 
 export type MessageEditorProps = {
   message: UIMessage;
   setMode: Dispatch<SetStateAction<'view' | 'edit'>>;
-  setMessages: UseChatHelpers['setMessages'];
-  reload: () => void;
+  setMessages: UseChatHelpers<UIMessage>['setMessages'];
+  regenerate: UseChatHelpers<UIMessage>['regenerate'];
 };
 
 export function MessageEditor({
   message,
   setMode,
   setMessages,
-  reload,
+  regenerate,
 }: MessageEditorProps) {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
@@ -85,25 +85,27 @@ export function MessageEditor({
               id: message.id,
             });
 
-            // @ts-expect-error todo: support UIMessage in setMessages
             setMessages((messages) => {
               const index = messages.findIndex((m) => m.id === message.id);
 
               if (index !== -1) {
-                const updatedMessage = {
+                const updatedMessage: UIMessage = {
                   ...message,
-                  content: draftContent,
                   parts: [{ type: 'text', text: draftContent }],
                 };
 
-                return [...messages.slice(0, index), updatedMessage];
+                return [
+                  ...messages.slice(0, index),
+                  updatedMessage,
+                  ...messages.slice(index + 1),
+                ];
               }
 
               return messages;
             });
 
             setMode('view');
-            reload();
+            await regenerate({ messageId: message.id });
           }}
         >
           {isSubmitting ? 'Sending...' : 'Send'}

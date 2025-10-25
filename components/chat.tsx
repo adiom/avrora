@@ -1,6 +1,7 @@
 'use client';
 
 import { useChat } from '@ai-sdk/react';
+import type { UseChatHelpers } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -24,14 +25,13 @@ import type { Attachment, ChatMessage, AppUsage } from '@/lib/types/index';
 import type { Session } from 'next-auth';
 import type { RoomMeta } from '@/lib/types/room';
 import { Artifact } from './artifact';
-import { ModelSelector } from './model-selector';
 import { Messages } from './messages';
 import { MultimodalInputV2 } from './multimodal-input-v2';
 import { getChatHistoryPaginationKey } from './sidebar-history';
 import { toast } from './toast';
 import type { VisibilityType } from './visibility-selector';
 
-export function Chat({
+export default function Chat({
   id,
   initialMessages,
   initialChatModel,
@@ -69,6 +69,13 @@ export function Chat({
   const [currentModelId, setCurrentModelId] = useState(initialChatModel);
   const currentModelIdRef = useRef(currentModelId);
 
+  // Отладка
+  console.log('Chat Debug:', {
+    currentModelId,
+    setCurrentModelId: typeof setCurrentModelId,
+    initialChatModel,
+  });
+
   useEffect(() => {
     currentModelIdRef.current = currentModelId;
   }, [currentModelId]);
@@ -102,17 +109,28 @@ export function Chat({
     sendMessage: originalSendMessage,
     status,
     stop,
-    reload,
-  } = chat as any; // Временный any для совместимости с v5
+    regenerate,
+  } = chat as UseChatHelpers<ChatMessage>;
 
   // Обертка для sendMessage с передачей roomId
-  const sendMessage = (message: any) => {
-    if (roomId) {
-      // В v5 sendMessage принимает только text и опции запроса
-      originalSendMessage(message, { body: { roomId } });
-    } else {
-      originalSendMessage(message);
+  const sendMessage: UseChatHelpers<ChatMessage>['sendMessage'] = async (
+    message,
+    options,
+  ) => {
+    if (!message) {
+      return originalSendMessage(message, options);
     }
+
+    const mergedOptions = {
+      ...options,
+      body: {
+        ...(options?.body as Record<string, unknown> | undefined),
+        roomId,
+        selectedChatModel: (options?.body as any)?.selectedChatModel || currentModelIdRef.current,
+      },
+    };
+
+    return originalSendMessage(message, mergedOptions);
   };
 
   // Устанавливаем initialMessages после инициализации useChat
@@ -149,7 +167,7 @@ export function Chat({
   useAutoResume({
     autoResume,
     initialMessages,
-    resumeStream: () => {
+    resumeStream: async () => {
       // Временная реализация для совместимости с v5
     },
     setMessages,
@@ -158,21 +176,9 @@ export function Chat({
 
   return (
     <>
-      <div className="overscroll-behavior-contain flex h-dvh min-w-0 touch-pan-y flex-col bg-background">
-        <div className="sticky top-0 z-10 mx-auto flex flex-col w-full max-w-4xl border-b border-border/30 bg-background/80 backdrop-blur-md px-2 py-3 md:px-4">
-          {!hideHeader && (
-            <div className="flex items-center justify-between w-full mb-2">
-              <ModelSelector
-                selectedModelId={currentModelId}
-                setSelectedModelId={setCurrentModelId}
-                chatId={id}
-                disabled={isReadonly || status === 'in_progress'}
-                session={session}
-              />
-            </div>
-          )}
-
-          {!isReadonly && (
+      <div className="flex h-dvh min-w-0 flex-col ">
+        {!isReadonly && (
+          <div className="sticky bg-transparent top-0 z-20 mx-auto w-full max-w-4xl border-b border-border/30 backdrop-blur-md px-2 py-3 md:px-4">
             <MultimodalInputV2
               attachments={attachments}
               chatId={id}
@@ -186,11 +192,17 @@ export function Chat({
               status={status}
               stop={stop}
               roomId={roomId}
+              selectedModelId={currentModelId}
+              setSelectedModelId={(modelId: string) => {
+                console.log('Chat setCurrentModelId called:', modelId);
+                setCurrentModelId(modelId);
+              }}
+              session={session}
             />
-          )}
-        </div>
+          </div>
+        )}
 
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 overflow-y-auto">
           <Messages
             chatId={id}
             isArtifactVisible={isArtifactVisible}
@@ -199,9 +211,7 @@ export function Chat({
             setMessages={setMessages}
             status={status}
             selectedModelId={currentModelId}
-            regenerate={async (message) => {
-              // Временная реализация для совместимости
-            }}
+            regenerate={regenerate}
             // votes отключены
             votes={votes}
           />
@@ -214,9 +224,9 @@ export function Chat({
         input={input}
         isReadonly={isReadonly}
         messages={messages}
-        reload={reload}
+        regenerate={regenerate}
         selectedVisibilityType={visibilityType}
-        append={sendMessage}
+        sendMessage={sendMessage}
         setAttachments={setAttachments}
         setInput={setInput}
         setMessages={setMessages}

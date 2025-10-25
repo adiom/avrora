@@ -1,6 +1,66 @@
+'use client';
+
+import { useState } from 'react';
 import { MultimodalInputV2 } from '@/components/multimodal-input-v2';
+import type { UIMessage } from '@/lib/types/messages';
+import type { UseChatHelpers } from '@ai-sdk/react';
 
 export default function DemoMultimodalInputV2Page() {
-  return <MultimodalInputV2 />;
-}
+  const [input, setInput] = useState<string>('');
+  const [attachments, setAttachments] = useState<
+    Array<{ url: string; name: string; contentType: string }>
+  >([]);
+  const [messages, setMessages] = useState<Array<UIMessage>>([]);
+  const readyStatus: UseChatHelpers<UIMessage>['status'] =
+    'idle' as UseChatHelpers<UIMessage>['status'];
 
+  const handleSendMessage: UseChatHelpers<UIMessage>['sendMessage'] = async (
+    message,
+  ) => {
+    if (!message) {
+      return;
+    }
+
+    const normalized: UIMessage = (
+      'parts' in message
+        ? message
+        : {
+            id: message.id ?? crypto.randomUUID(),
+            role: message.role ?? 'user',
+            parts: Array.isArray(message.parts)
+              ? message.parts
+              : message.text
+                ? [{ type: 'text', text: message.text }]
+                : [],
+          }
+    ) as UIMessage;
+
+    setMessages((prev) => [...prev, normalized]);
+  };
+
+  const handleSetMessages: UseChatHelpers<UIMessage>['setMessages'] = (
+    updater,
+  ) => {
+    setMessages((prev) =>
+      typeof updater === 'function' ? updater(prev) : updater,
+    );
+  };
+
+  return (
+    <div className="flex w-full justify-center py-10">
+      <MultimodalInputV2
+        attachments={attachments}
+        chatId="demo-chat"
+        input={input}
+        messages={messages}
+        selectedVisibilityType="private"
+        sendMessage={handleSendMessage}
+        setAttachments={setAttachments}
+        setInput={setInput}
+        setMessages={handleSetMessages}
+        status={readyStatus}
+        stop={async () => {}}
+      />
+    </div>
+  );
+}

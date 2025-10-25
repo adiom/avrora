@@ -243,11 +243,11 @@ curl -s "https://ai-sdk-5-migration-mcp-server.vercel.app/api/conversion-functio
 
 ### 6.1 Core Breaking Changes
 
-- [ ] **Reasoning**: Update `reasoning` field → `text` field
-- [ ] **Provider options**: Replace `providerMetadata` input → `providerOptions`
-- [ ] **Temperature**: Explicitly set `temperature: 0` if needed (no longer defaults to 0)
-- [ ] **Tool errors**: Check errors in result steps (not exceptions)
-- [ ] **File attachments**: Update to parts array, rename `mimeType` → `mediaType`, `data` → `url`
+- [x] **Reasoning**: Update `reasoning` field → `text` field (нормализация в `lib/db/helpers/01-core-to-parts.ts`)
+- [x] **Provider options**: Replace `providerMetadata` input → `providerOptions` (используем `providerOptions` в артефактах, `providerMetadata` отсутствует)
+- [x] **Temperature**: Explicitly set `temperature: 0` if needed (no longer defaults to 0) (температура задана во всех вызовах `streamText` и `generateText`)
+- [x] **Tool errors**: Check errors in result steps (not exceptions) (рендер `output-error` в `components/message.tsx`)
+- [x] **File attachments**: Update to parts array, rename `mimeType` → `mediaType`, `data` → `url` (конвертация вложений в `lib/db/helpers/01-core-to-parts.ts`)
 
 **📖 SEARCH**: `search-guide "[specific topic]"` for each change
 

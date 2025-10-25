@@ -101,10 +101,8 @@ export function MemorySearchResult({ output }: { output: string }) {
                 )}
               </div>
 
-              <Response>
-                <p className="text-sm text-gray-700 dark:text-gray-300 mb-2">
-                  {content}
-                </p>
+              <Response className="text-sm text-gray-700 dark:text-gray-300 mb-2">
+                {content}
               </Response>
 
               <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">

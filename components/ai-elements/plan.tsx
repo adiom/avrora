@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -104,10 +103,14 @@ export const PlanDescription = ({
   );
 };
 
-export type PlanActionProps = ComponentProps<typeof CardAction>;
+export type PlanActionProps = ComponentProps<'div'>;
 
-export const PlanAction = (props: PlanActionProps) => (
-  <CardAction data-slot="plan-action" {...props} />
+export const PlanAction = ({ className, ...props }: PlanActionProps) => (
+  <div
+    className={cn('flex items-center justify-end gap-2 px-6 pb-4 pt-0', className)}
+    data-slot="plan-action"
+    {...props}
+  />
 );
 
 export type PlanContentProps = ComponentProps<typeof CardContent>;

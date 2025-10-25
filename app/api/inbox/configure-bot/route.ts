@@ -33,10 +33,19 @@ export async function POST(request: NextRequest) {
   try {
     console.log('🤖 Configure bot request received');
     const session = await auth();
+    const database = db;
 
     if (!session?.user?.id) {
       console.error('❌ No user session');
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (!database) {
+      console.error('❌ Database connection is not configured');
+      return Response.json(
+        { error: 'Database is not configured' },
+        { status: 500 },
+      );
     }
 
     console.log('✅ User authenticated:', session.user.id);
@@ -81,7 +90,7 @@ export async function POST(request: NextRequest) {
     const botUsername = botInfo.result.username;
 
     // Устанавливаем webhook для бота
-    const webhookUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/telegram/inbox/${session.user.id}`;
+    const webhookUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://192.168.199.15:3000'}/api/telegram/inbox/${session.user.id}`;
 
     console.log('🔗 Setting webhook:', webhookUrl);
 
@@ -116,7 +125,7 @@ export async function POST(request: NextRequest) {
 
     // Сохраняем токен в БД
     console.log('💾 Saving bot config to database...');
-    await db
+    await database
       .update(user)
       .set({
         telegramBotToken: botToken,

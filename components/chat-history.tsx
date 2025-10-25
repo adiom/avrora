@@ -37,25 +37,6 @@ export function ChatHistory({ chats, className, limit = 5 }: ChatHistoryProps) {
 
   return (
     <div className={cn('w-full max-w-5xl mx-auto', className)}>
-      {/* Заголовок истории чатов */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2, duration: 0.6 }}
-        className="mb-6"
-      >
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-            <MessageSquare className="h-4 w-4 text-white" />
-          </div>
-          <h2 className="text-xl font-semibold text-foreground">
-            История чатов
-          </h2>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Ваши последние разговоры
-        </p>
-      </motion.div>
 
       {/* Сетка истории чатов */}
       <motion.div

@@ -8,13 +8,22 @@ import { eq } from 'drizzle-orm';
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
+    const database = db;
 
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Не авторизован' }, { status: 401 });
     }
 
+    if (!database) {
+      console.error('Database connection is not configured');
+      return NextResponse.json(
+        { error: 'Database is not configured' },
+        { status: 500 },
+      );
+    }
+
     // Отвязываем Telegram от пользователя
-    await db
+    await database
       .update(user)
       .set({ telegramId: null })
       .where(eq(user.id, session.user.id));

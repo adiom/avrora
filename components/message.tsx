@@ -49,9 +49,9 @@ const PurePreviewMessage = ({
 }) => {
   const [mode, setMode] = useState<'view' | 'edit'>('view');
 
-  const attachmentsFromMessage = message.parts.filter(
-    (part) => part.type === 'file',
-  );
+  const attachmentsFromMessage = (message.parts ?? []).filter(
+    (part: any) => part.type === 'file',
+  ) as Array<any>;
 
   useDataStream();
 
@@ -109,16 +109,17 @@ const PurePreviewMessage = ({
             </div>
           )}
 
-          {message.parts?.map((part, index) => {
-            const { type } = part;
+          {message.parts?.map((part: any, index: number) => {
+            const partAny = part as any;
+            const { type } = partAny;
             const key = `message-${message.id}-part-${index}`;
 
-            if (type === 'reasoning' && part.text?.trim().length > 0) {
+            if (type === 'reasoning' && partAny.text?.trim().length > 0) {
               return (
                 <MessageReasoning
                   isLoading={isLoading}
                   key={key}
-                  reasoningText={part.text}
+                  reasoningText={partAny.text}
                 />
               );
             }
@@ -137,7 +138,7 @@ const PurePreviewMessage = ({
                       })}
                       data-testid="message-content"
                     >
-                      <Response>{sanitizeText(part.text)}</Response>
+                      <Response>{sanitizeText(partAny.text)}</Response>
                     </MessageContent>
                   </div>
                 );
@@ -165,19 +166,21 @@ const PurePreviewMessage = ({
             }
 
             if (type === 'tool-getWeather') {
-              const { toolCallId, state } = part;
+              const { toolCallId, state } = partAny;
 
               return (
                 <Tool defaultOpen={true} key={toolCallId}>
                   <ToolHeader state={state} type="tool-getWeather" />
                   <ToolContent>
                     {state === 'input-available' && (
-                      <ToolInput input={part.input} />
+                      <ToolInput input={partAny.input} />
                     )}
                     {state === 'output-available' && (
                       <ToolOutput
                         errorText={undefined}
-                        output={<Weather weatherAtLocation={part.output} />}
+                        output={
+                          <Weather weatherAtLocation={partAny.output as any} />
+                        }
                       />
                     )}
                   </ToolContent>
@@ -186,15 +189,15 @@ const PurePreviewMessage = ({
             }
 
             if (type === 'tool-createDocument') {
-              const { toolCallId } = part;
+              const { toolCallId } = partAny;
 
-              if (part.output && 'error' in part.output) {
+              if (partAny.output && 'error' in partAny.output) {
                 return (
                   <div
                     className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-500 dark:bg-red-950/50"
                     key={toolCallId}
                   >
-                    Error creating document: {String(part.output.error)}
+                    Error creating document: {String(partAny.output.error)}
                   </div>
                 );
               }
@@ -203,21 +206,21 @@ const PurePreviewMessage = ({
                 <DocumentPreview
                   isReadonly={isReadonly}
                   key={toolCallId}
-                  result={part.output}
+                  result={partAny.output as any}
                 />
               );
             }
 
             if (type === 'tool-updateDocument') {
-              const { toolCallId } = part;
+              const { toolCallId } = partAny;
 
-              if (part.output && 'error' in part.output) {
+              if (partAny.output && 'error' in partAny.output) {
                 return (
                   <div
                     className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-500 dark:bg-red-950/50"
                     key={toolCallId}
                   >
-                    Error updating document: {String(part.output.error)}
+                    Error updating document: {String(partAny.output.error)}
                   </div>
                 );
               }
@@ -225,9 +228,9 @@ const PurePreviewMessage = ({
               return (
                 <div className="relative" key={toolCallId}>
                   <DocumentPreview
-                    args={{ ...part.output, isUpdate: true }}
+                    args={{ ...((partAny.output as any) || {}), isUpdate: true }}
                     isReadonly={isReadonly}
-                    result={part.output}
+                    result={partAny.output as any}
                   />
                 </div>
               );
@@ -241,20 +244,20 @@ const PurePreviewMessage = ({
                   <ToolHeader state={state} type="tool-requestSuggestions" />
                   <ToolContent>
                     {state === 'input-available' && (
-                      <ToolInput input={part.input} />
+                      <ToolInput input={partAny.input} />
                     )}
                     {state === 'output-available' && (
                       <ToolOutput
                         errorText={undefined}
                         output={
-                          'error' in part.output ? (
+                          'error' in partAny.output ? (
                             <div className="rounded border p-2 text-red-500">
-                              Error: {String(part.output.error)}
+                              Error: {String(partAny.output.error)}
                             </div>
                           ) : (
                             <DocumentToolResult
                               isReadonly={isReadonly}
-                              result={part.output}
+                              result={partAny.output}
                               type="request-suggestions"
                             />
                           )
@@ -271,7 +274,7 @@ const PurePreviewMessage = ({
               type === 'tool-addToMemory' ||
               type === 'tool-addToAvroraMemory'
             ) {
-              const { toolCallId, state } = part;
+              const { toolCallId, state } = partAny;
               const title =
                 type === 'tool-addToMemory'
                   ? 'Сохранение в память'
@@ -288,19 +291,19 @@ const PurePreviewMessage = ({
                   <ToolContent>
                     {(state === 'input-streaming' ||
                       state === 'input-available') && (
-                      <ToolInput input={part.input} />
+                      <ToolInput input={partAny.input} />
                     )}
                     {state === 'output-available' && (
                       <ToolOutput
                         errorText={undefined}
                         output={
-                          <MemorySaveResult output={String(part.output)} />
+                          <MemorySaveResult output={String(partAny.output)} />
                         }
                       />
                     )}
                     {state === 'output-error' && (
                       <ToolOutput
-                        errorText={part.errorText}
+                        errorText={partAny.errorText}
                         output={undefined}
                       />
                     )}
@@ -310,7 +313,7 @@ const PurePreviewMessage = ({
             }
 
             if (type === 'tool-searchMemory') {
-              const { toolCallId, state } = part;
+              const { toolCallId, state } = partAny;
 
               return (
                 <Tool defaultOpen={true} key={toolCallId}>
@@ -322,19 +325,19 @@ const PurePreviewMessage = ({
                   <ToolContent>
                     {(state === 'input-streaming' ||
                       state === 'input-available') && (
-                      <ToolInput input={part.input} />
+                      <ToolInput input={partAny.input} />
                     )}
                     {state === 'output-available' && (
                       <ToolOutput
                         errorText={undefined}
                         output={
-                          <MemorySearchResult output={String(part.output)} />
+                          <MemorySearchResult output={String(partAny.output)} />
                         }
                       />
                     )}
                     {state === 'output-error' && (
                       <ToolOutput
-                        errorText={part.errorText}
+                        errorText={partAny.errorText}
                         output={undefined}
                       />
                     )}
@@ -345,7 +348,7 @@ const PurePreviewMessage = ({
 
             // Обработка инструмента обновления предложений Авроры
             if (type === 'tool-updateSuggestions') {
-              const { toolCallId, state } = part;
+              const { toolCallId, state } = partAny;
 
               return (
                 <Tool defaultOpen={true} key={toolCallId}>
@@ -357,7 +360,7 @@ const PurePreviewMessage = ({
                   <ToolContent>
                     {(state === 'input-streaming' ||
                       state === 'input-available') && (
-                      <ToolInput input={part.input} />
+                      <ToolInput input={partAny.input} />
                     )}
                     {state === 'output-available' && (
                       <ToolOutput
@@ -375,7 +378,7 @@ const PurePreviewMessage = ({
                     )}
                     {state === 'output-error' && (
                       <ToolOutput
-                        errorText={part.errorText}
+                        errorText={partAny.errorText}
                         output={undefined}
                       />
                     )}
