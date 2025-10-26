@@ -4,7 +4,7 @@ import { streamText, convertToModelMessages } from 'ai';
 import type { UIMessage } from '@/lib/types/messages';
 import { formatTextForTelegram } from '../shared/message-utils';
 import { getSessionFromBotRequest } from '../shared/auth';
-import { saveMessages } from '@/lib/db/queries';
+import { saveMessages, getChatById, saveChat } from '@/lib/db/queries';
 import { convertV5MessageToV4 } from '@/lib/convert-messages';
 import { generateUUID } from '@/lib/utils';
 
@@ -76,6 +76,17 @@ export async function POST(request: Request) {
     }
 
     const formatted = formatTextForTelegram(text);
+
+    // Проверяем существование чата и создаем если нужно
+    const existingChat = await getChatById({ id });
+    if (!existingChat) {
+      await saveChat({
+        id,
+        userId: session.user.id,
+        title: 'Telegram Chat',
+        visibility: 'private',
+      });
+    }
 
     // Сохраняем сообщение пользователя в БД
     const userCreatedAt =

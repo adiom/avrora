@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { AvroraMessage } from '@/components/AvroraMessage';
 import type { InboxContact, InboxMessage } from '@/lib/db/schema';
-import { cn } from '@/lib/utils';
 import { Send, Sparkles } from 'lucide-react';
 
 interface MessageThreadProps {

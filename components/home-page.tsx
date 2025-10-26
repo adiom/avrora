@@ -11,10 +11,7 @@ import type { VisibilityType } from '@/components/visibility-selector';
 import type { UIMessage } from '@/lib/types/messages';
 import type { Attachment } from '@/lib/types/index';
 import type { UseChatHelpers } from '@ai-sdk/react';
-import { ChatHistory } from '@/components/chat-history';
 import { generateUUID } from '@/lib/utils';
-import { formatDistanceToNow } from 'date-fns';
-import { ru } from 'date-fns/locale';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/utils';
 

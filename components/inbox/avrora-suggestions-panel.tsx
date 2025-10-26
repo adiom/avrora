@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Sparkles, ChevronRight, Folder, Tag, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
 
 interface AvroraSuggestion {
   id: string;

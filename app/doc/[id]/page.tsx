@@ -4,9 +4,9 @@ import DocumentView from './document-view';
 import type { Metadata, ResolvingMetadata } from 'next';
 
 interface PageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 // Генерация метаданных для страницы
@@ -14,7 +14,7 @@ export async function generateMetadata(
   { params }: PageProps,
   parent: ResolvingMetadata,
 ): Promise<Metadata> {
-  const { id } = params;
+  const { id } = await params;
   const document = await getDocumentById({ id });
 
   if (!document) {
@@ -90,7 +90,7 @@ export async function generateMetadata(
 }
 
 export default async function DocumentPage({ params }: PageProps) {
-  const { id } = params;
+  const { id } = await params;
   const document = await getDocumentById({ id });
 
   if (!document) {

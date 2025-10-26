@@ -4,7 +4,7 @@ import { useCopyToClipboard } from 'usehooks-ts';
 
 import type { Vote } from '@/lib/db/schema';
 
-import { CopyIcon, ShareIcon, BoxIcon, FileIcon, HomeIcon, InfoIcon } from './icons';
+import { CopyIcon, ShareIcon, HomeIcon, InfoIcon } from './icons';
 import { Button } from './ui/button';
 import {
   Tooltip,
