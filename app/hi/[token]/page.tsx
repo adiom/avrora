@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { validateMagicToken } from './actions';
+import { ClientMagicLinkSection } from './client-magic-link-section';
 
 interface MagicLinkPageProps {
   params: { token: string };
@@ -49,24 +50,3 @@ export default async function MagicLinkPage({ params }: MagicLinkPageProps) {
   );
 }
 
-// Клиентский компонент для обработки браузерных API
-'use client';
-
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { IPDisplay } from '@/components/ip-display';
-
-function ClientMagicLinkSection({ token, email }: { token: string; email: string }) {
-  const router = useRouter();
-
-  useEffect(() => {
-    // Автоматический редирект через 3 секунды
-    const timer = setTimeout(() => {
-      router.push(`/login?magic_token=${token}&magic_email=${encodeURIComponent(email)}`);
-    }, 3000);
-
-    return () => clearTimeout(timer);
-  }, [token, email, router]);
-
-  return <IPDisplay />;
-}

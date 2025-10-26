@@ -12,7 +12,6 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { updateProfile, type ProfileActionState } from '@/app/profile/actions';
-import { toast } from '@/components/toast';
 
 interface ProfileFormProps {
   initialName?: string;

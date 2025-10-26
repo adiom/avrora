@@ -5,7 +5,6 @@ import { useEffect, useRef } from 'react';
 import { artifactDefinitions } from './artifact';
 import { initialArtifactData, useArtifact } from '@/hooks/use-artifact';
 import { useDataStream } from './data-stream-provider';
-import { toast } from './toast';
 
 export type DataStreamDelta = {
   type:

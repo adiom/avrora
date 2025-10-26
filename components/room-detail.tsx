@@ -28,7 +28,6 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { toast } from '@/components/toast';
 import type { Room, RoomItem } from '@/lib/db/schema';
 import type { RoomItemDetails } from '@/lib/types/room';
 import { fetcher } from '@/lib/utils';

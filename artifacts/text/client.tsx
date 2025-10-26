@@ -11,7 +11,6 @@ import {
   UndoIcon,
 } from '@/components/icons';
 import type { Suggestion } from '@/lib/db/schema';
-import { toast } from 'sonner';
 import { getSuggestions } from '../actions';
 
 interface TextArtifactMetadata {
@@ -146,7 +145,7 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
       description: 'Копировать в буфер обмена',
       onClick: ({ content }) => {
         navigator.clipboard.writeText(content);
-        toast.success('Скопировано в буфер обмена!');
+        console.log('Скопировано в буфер обмена!');
       },
     },
   ],

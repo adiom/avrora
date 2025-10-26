@@ -23,7 +23,6 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { removeMcpModule, toggleMcpModule } from '@/app/profile/actions';
-import { toast } from '@/components/toast';
 import type { McpModule } from '@/lib/types/profile';
 import { Trash2 } from 'lucide-react';
 

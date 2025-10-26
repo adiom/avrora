@@ -4,18 +4,21 @@ import { useState, useActionState, startTransition } from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { toast } from '@/components/toast';
 import {
   createMagicLink,
   type CreateMagicLinkState,
 } from '@/app/(auth)/actions';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Key, Loader2 } from 'lucide-react';
+import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 
 export function MagicLinkForm() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [showCodeInput, setShowCodeInput] = useState(false);
+  const { update: updateSession } = useSession();
+  const router = useRouter();
   const [state, formAction] = useActionState<CreateMagicLinkState, FormData>(
     createMagicLink,
     {
@@ -53,13 +56,14 @@ export function MagicLinkForm() {
       const data = await response.json();
 
       if (response.ok) {
-        toast.success('Успешный вход!');
-        window.location.href = '/';
+        console.log('Успешный вход!');
+        await updateSession();
+        router.push('/');
       } else {
-        toast.error(data.error || 'Неверный код');
+        console.error(data.error || 'Неверный код');
       }
     } catch (error) {
-      toast.error('Ошибка верификации кода');
+      console.error('Ошибка верификации кода');
     }
   };
 

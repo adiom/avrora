@@ -66,6 +66,11 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Пропускаем запросы к API чата с API ключом (проверяем заголовок x-api-key)
+  if (pathname.startsWith('/api/chat') && request.headers.get('x-api-key')) {
+    return response;
+  }
+
   // Пропускаем запросы к API загрузки файлов с ботом (проверяем заголовок x-bot-token)
   if (
     pathname.startsWith('/api/files/upload') &&

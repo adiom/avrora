@@ -58,9 +58,23 @@ let globalStreamContext: ResumableStreamContext | null = null;
 // Telegram-специфика вынесена в app/(chat)/api/telegram
 
 async function getSessionFromRequest(
-  _request: Request,
+  request: Request,
 ): Promise<Session | null> {
-  // Веб-роут использует только аутентификацию NextAuth
+  // Проверяем API KEY из заголовка
+  const apiKey = request.headers.get('x-api-key');
+  if (apiKey && apiKey === "YOUR_API_KEY") {
+    // Возвращаем фиктивную сессию для API KEY
+    return {
+      user: {
+        id: '207997d7-836b-4691-960a-e13b8fed5eb6',
+        type: 'premium' as UserType,
+        email: 'adiom@canfly.org',
+        name: 'API User',
+      },
+    } as Session;
+  }
+  
+  // Fallback на NextAuth
   return await auth();
 }
 
@@ -79,6 +93,8 @@ function getStreamContext() {
         console.log(
           '⚠️ Resumable streams are disabled due to missing REDIS_URL',
         );
+      } else if (error.code === 'ECONNREFUSED' || error.message.includes('ECONNREFUSED')) {
+        console.log('⚠️ Redis connection refused, falling back to regular streaming');
       } else {
         console.error('❌ Error creating resumable stream context:', error);
         console.error('❌ Error details:', {
@@ -87,6 +103,7 @@ function getStreamContext() {
           stack: error.stack,
         });
       }
+      globalStreamContext = null;
     }
   }
 
@@ -167,13 +184,21 @@ export async function POST(request: Request) {
 
     const session = await getSessionFromRequest(request);
     console.log('👤 Session:', session?.user?.id);
+    
+    // Логируем тип аутентификации
+    const apiKey = request.headers.get('x-api-key');
+    if (apiKey) {
+      console.log('🔑 API Key authentication used');
+    } else {
+      console.log('🔐 NextAuth session authentication used');
+    }
 
     // Запросы телеграм-бота перенесены в /api/telegram
     const isBotRequest = false;
 
     if (!session?.user) {
-      console.error('❌ Unauthorized: No user session');
-      return new Response('Unauthorized: No user session found', {
+      console.error('❌ Unauthorized: No user session or API key');
+      return new Response('Unauthorized: No user session or API key found', {
         status: 401,
       });
     }
@@ -635,8 +660,10 @@ export async function POST(request: Request) {
           return response.body!;
         }),
       );
-    }
-    return result.toUIMessageStreamResponse({
+    } else {
+      // Fallback: обычный стриминг без resumable streams
+      console.log('⚠️ Using fallback streaming without resumable streams');
+      return result.toUIMessageStreamResponse({
       originalMessages: uiMessages,
       generateMessageId: generateUUID,
       messageMetadata: ({ part }) => {
@@ -799,6 +826,7 @@ export async function POST(request: Request) {
         }
       },
     });
+    }
   } catch (error) {
     console.error('❌ Unhandled error:', error);
     return new Response('An error occurred while processing your request!', {
@@ -819,7 +847,7 @@ export async function GET(request: Request) {
     );
 
     if (!streamContext) {
-      console.log('⚠️ No stream context available, returning 204');
+      console.log('⚠️ No stream context available (Redis unavailable), returning 204');
       return new Response(null, { status: 204 });
     }
 

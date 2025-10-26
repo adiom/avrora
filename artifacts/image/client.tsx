@@ -1,7 +1,6 @@
 import { Artifact } from '@/components/create-artifact';
 import { CopyIcon, RedoIcon, UndoIcon } from '@/components/icons';
 import { ImageEditor } from '@/components/image-editor';
-import { toast } from 'sonner';
 
 export const imageArtifact = new Artifact({
   kind: 'image',
@@ -68,7 +67,7 @@ export const imageArtifact = new Artifact({
           }, 'image/png');
         };
 
-        toast.success('Copied image to clipboard!');
+        console.log('Copied image to clipboard!');
       },
     },
   ],

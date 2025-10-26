@@ -14,7 +14,6 @@ import {
 } from './ui/tooltip';
 import { memo } from 'react';
 import equal from 'fast-deep-equal';
-import { toast } from 'sonner';
 
 export function PureMessageActions({
   chatId,
@@ -50,12 +49,12 @@ export function PureMessageActions({
                   .trim();
 
                 if (!textFromParts) {
-                  toast.error("There's no text to copy!");
+                  console.error("There's no text to copy!");
                   return;
                 }
 
                 await copyToClipboard(textFromParts);
-                toast.success('Copied to clipboard!');
+                console.log('Copied to clipboard!');
               }}
             >
               <CopyIcon />

@@ -9,7 +9,6 @@ import {
   RedoIcon,
   UndoIcon,
 } from '@/components/icons';
-import { toast } from 'sonner';
 import { generateUUID } from '@/lib/utils';
 import type { ConsoleOutputContent, ConsoleOutput } from '@/components/console';
 import { Console } from '@/components/console';
@@ -247,7 +246,7 @@ export const codeArtifact = new Artifact<'code', Metadata>({
       description: 'Toggle auto preview',
       onClick: ({ setMetadata }) => {
         setMetadata((m) => ({ ...m, autoPreview: !m.autoPreview }));
-        toast.success('Toggled auto preview');
+        console.log('Toggled auto preview');
       },
     },
     {
@@ -283,7 +282,7 @@ export const codeArtifact = new Artifact<'code', Metadata>({
       description: 'Copy code to clipboard',
       onClick: ({ content }) => {
         navigator.clipboard.writeText(content);
-        toast.success('Copied to clipboard!');
+        console.log('Copied to clipboard!');
       },
     },
   ],

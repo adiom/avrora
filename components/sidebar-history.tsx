@@ -4,7 +4,6 @@ import { isToday, isYesterday, subMonths, subWeeks } from 'date-fns';
 import { useParams, useRouter } from 'next/navigation';
 import type { User } from 'next-auth';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { motion } from 'motion/react';
 import {
   AlertDialog,
@@ -120,22 +119,22 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
       method: 'DELETE',
     });
 
-    toast.promise(deletePromise, {
-      loading: 'Deleting chat...',
-      success: () => {
-        mutate((chatHistories) => {
-          if (chatHistories) {
-            return chatHistories.map((chatHistory) => ({
-              ...chatHistory,
-              chats: chatHistory.chats.filter((chat) => chat.id !== deleteId),
-            }));
-          }
-        });
-
-        return 'Chat deleted successfully';
-      },
-      error: 'Failed to delete chat',
-    });
+    console.log('Deleting chat...');
+    
+    try {
+      await deletePromise;
+      mutate((chatHistories) => {
+        if (chatHistories) {
+          return chatHistories.map((chatHistory) => ({
+            ...chatHistory,
+            chats: chatHistory.chats.filter((chat) => chat.id !== deleteId),
+          }));
+        }
+      });
+      console.log('Chat deleted successfully');
+    } catch (error) {
+      console.error('Failed to delete chat');
+    }
 
     setShowDeleteDialog(false);
 
