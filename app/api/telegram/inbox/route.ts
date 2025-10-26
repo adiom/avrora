@@ -43,9 +43,16 @@ export async function POST(request: NextRequest) {
     }
 
     const { from, text } = body.message;
+    const ADMIN_USER_ID = process.env.ADMIN_USER_ID;
+
+    if (!ADMIN_USER_ID) {
+      console.error('ADMIN_USER_ID is not configured');
+      return new Response('Bot owner is not configured', { status: 500 });
+    }
 
     // Создаём или получаем контакт
     const contact = await getOrCreateInboxContact({
+      userId: ADMIN_USER_ID,
       telegramId: String(from.id),
       username: from.username,
       firstName: from.first_name,
@@ -68,8 +75,6 @@ export async function POST(request: NextRequest) {
 
     // Проверяем автоответчик (пока что для первого админа, потом можно настроить)
     // TODO: добавить настройку владельца inbox в User
-    const ADMIN_USER_ID = process.env.ADMIN_USER_ID;
-
     if (ADMIN_USER_ID) {
       const adminUser = await getUserById(ADMIN_USER_ID);
 
@@ -95,8 +100,9 @@ export async function POST(request: NextRequest) {
         const userPrompt = `История переписки:\n${conversationHistory}\n\nОтветь на последнее сообщение клиента.`;
 
         const model = myProvider.languageModel('chat-model');
-        const result = await streamText({
+        const result = streamText({
           model,
+          temperature: 0,
           system: systemPrompt,
           prompt: userPrompt,
         });

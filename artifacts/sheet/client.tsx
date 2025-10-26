@@ -8,7 +8,6 @@ import {
 } from '@/components/icons';
 import { SpreadsheetEditor } from '@/components/sheet-editor';
 import { parse, unparse } from 'papaparse';
-import { toast } from 'sonner';
 
 type Metadata = any;
 
@@ -85,18 +84,23 @@ export const sheetArtifact = new Artifact<'sheet', Metadata>({
         const cleanedCsv = unparse(nonEmptyRows);
 
         navigator.clipboard.writeText(cleanedCsv);
-        toast.success('Copied csv to clipboard!');
+        console.log('Copied csv to clipboard!');
       },
     },
   ],
   toolbar: [
     {
       description: 'Format and clean data',
-      icon: <SparklesIcon />,
+      icon: <SparklesIcon />, 
       onClick: ({ appendMessage }) => {
         appendMessage({
           role: 'user',
-          content: 'Can you please format and clean the data?',
+          parts: [
+            {
+              type: 'text',
+              text: 'Can you please format and clean the data?',
+            },
+          ],
         });
       },
     },
@@ -106,8 +110,12 @@ export const sheetArtifact = new Artifact<'sheet', Metadata>({
       onClick: ({ appendMessage }) => {
         appendMessage({
           role: 'user',
-          content:
-            'Can you please analyze and visualize the data by creating a new code artifact in python?',
+          parts: [
+            {
+              type: 'text',
+              text: 'Can you please analyze and visualize the data by creating a new code artifact in python?',
+            },
+          ],
         });
       },
     },

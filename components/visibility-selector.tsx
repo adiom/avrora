@@ -71,7 +71,7 @@ export function VisibilitySelector({
         <Button
           data-testid="visibility-selector"
           variant="outline"
-          className="hidden md:flex md:px-2 md:h-[34px]"
+          className="hidden md:flex h-9 px-4 bg-white/60 backdrop-blur-sm border-orange-200/50 hover:bg-orange-50/50 hover:border-orange-300/70 transition-all duration-300"
         >
           {selectedVisibility?.icon}
           {selectedVisibility?.label}
@@ -79,7 +79,10 @@ export function VisibilitySelector({
         </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="start" className="min-w-[300px]">
+      <DropdownMenuContent
+        align="start"
+        className="min-w-[300px] bg-white/95 backdrop-blur-md border-orange-200/50 shadow-xl"
+      >
         {visibilities.map((visibility) => (
           <DropdownMenuItem
             data-testid={`visibility-selector-item-${visibility.id}`}
@@ -88,7 +91,7 @@ export function VisibilitySelector({
               setVisibilityType(visibility.id);
               setOpen(false);
             }}
-            className="gap-4 group/item flex flex-row justify-between items-center"
+            className="gap-4 group/item flex flex-row justify-between items-center hover:bg-orange-50/50 rounded-lg p-2 transition-colors duration-200"
             data-active={visibility.id === visibilityType}
           >
             <div className="flex flex-col gap-1 items-start">

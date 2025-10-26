@@ -3,15 +3,15 @@ import type { NextRequest } from 'next/server';
 import { removeItemFromRoom } from '@/lib/db/queries';
 
 type Params = {
-  params: Promise<{
+  params: {
     id: string;
     itemId: string;
-  }>;
+  };
 };
 
 export async function DELETE(_request: NextRequest, context: Params) {
   try {
-    const params = await context.params;
+    const params = context.params;
     const session = await auth();
 
     if (!session?.user?.id) {

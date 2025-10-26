@@ -1,4 +1,4 @@
-import { NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { auth } from '@/app/(auth)/auth';
 import { db } from '@/lib/db/queries';
 import { roomItem, inboxMessage } from '@/lib/db/schema';
@@ -13,9 +13,15 @@ interface SaveToRoomBody {
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
+    const database = db;
 
     if (!session?.user) {
       return new Response('Unauthorized', { status: 401 });
+    }
+
+    if (!database) {
+      console.error('Database connection is not configured');
+      return new Response('Database is not configured', { status: 500 });
     }
 
     const body: SaveToRoomBody = await request.json();
@@ -26,7 +32,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Проверяем существование сообщения
-    const [message] = await db
+    const [message] = await database
       .select()
       .from(inboxMessage)
       .where(eq(inboxMessage.id, messageId))
@@ -37,7 +43,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Добавляем в room
-    const [newItem] = await db
+    const [newItem] = await database
       .insert(roomItem)
       .values({
         roomId,

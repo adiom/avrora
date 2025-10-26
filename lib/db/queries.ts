@@ -44,7 +44,6 @@ import {
   avroraInterests,
   type AvroraInterest,
   messageAnalytics,
-  type MessageAnalytics,
 } from './schema';
 import type { McpModule, BillingInfo } from '../types/profile';
 import type { MessageAnalyticsData } from '../types/analytics';
@@ -53,10 +52,8 @@ import type {
   RoomItemDetails,
   RoomMeta,
   RoomResourceType,
-} from '../types/project';
+} from '../types/room';
 import type { ArtifactKind } from '@/components/artifact';
-import { generateUUID } from '../utils';
-import { generateHashedPassword } from './utils';
 import type { VisibilityType } from '@/components/visibility-selector';
 
 // Optionally, if not using email/pass login, you can
@@ -93,7 +90,7 @@ function ensureDbConnected() {
 export async function getUser(email: string): Promise<Array<User>> {
   ensureDbConnected();
   try {
-    return await db!.select().from(user).where(eq(user.email, email));
+    return await db?.select().from(user).where(eq(user.email, email));
   } catch (error) {
     console.error('Failed to get user from database');
     throw error;
@@ -103,8 +100,7 @@ export async function getUser(email: string): Promise<Array<User>> {
 export async function getUserById(id: string): Promise<User | null> {
   ensureDbConnected();
   try {
-    const [userData] = await db!
-      .select()
+    const [userData] = await db?.select()
       .from(user)
       .where(eq(user.id, id))
       .limit(1);
@@ -120,8 +116,7 @@ export async function getUserByTelegramId(
 ): Promise<User | null> {
   ensureDbConnected();
   try {
-    const [userData] = await db!
-      .select()
+    const [userData] = await db?.select()
       .from(user)
       .where(eq(user.telegramId, telegramId))
       .limit(1);
@@ -132,28 +127,13 @@ export async function getUserByTelegramId(
   }
 }
 
-export async function createUser(email: string, password: string) {
-  const hashedPassword = generateHashedPassword(password);
-
-  try {
-    return await db.insert(user).values({
-      email,
-      password: hashedPassword,
-      billingPlan: 'free',
-      billingStatus: 'active',
-    });
-  } catch (error) {
-    console.error('Failed to create user in database');
-    throw error;
-  }
-}
+// Регистрация через пароль удалена — создание пользователя выполняется в Magic Link верификаторе
 
 export async function createGuestUser() {
   const email = `guest-${Date.now()}`;
-  const password = generateHashedPassword(generateUUID());
 
   try {
-    return await db.insert(user).values({ email, password }).returning({
+    return await db.insert(user).values({ email }).returning({
       id: user.id,
       email: user.email,
     });
@@ -343,7 +323,22 @@ export async function saveMessages({
   messages: Array<DBMessage>;
 }) {
   try {
-    return await db.insert(message).values(messages);
+    // Проверяем существующие сообщения по ID
+    const existingIds = await db
+      .select({ id: message.id })
+      .from(message)
+      .where(inArray(message.id, messages.map(m => m.id)));
+    
+    const existingIdSet = new Set(existingIds.map(row => row.id));
+    const newMessages = messages.filter(m => !existingIdSet.has(m.id));
+    
+    if (newMessages.length === 0) {
+      console.log('All messages already exist, skipping save');
+      return;
+    }
+    
+    console.log(`Saving ${newMessages.length} new messages out of ${messages.length} total`);
+    return await db.insert(message).values(newMessages);
   } catch (error) {
     console.error('Failed to save messages in database', error);
     throw error;
@@ -351,16 +346,56 @@ export async function saveMessages({
 }
 
 export async function getMessagesByChatId({ id }: { id: string }) {
-  try {
-    return await db
+    if (!db) {
+      throw new Error('Нет подключения к базе данных');
+    }
+
+    const messages = await db
       .select()
       .from(message)
       .where(eq(message.chatId, id))
       .orderBy(asc(message.createdAt));
-  } catch (error) {
-    console.error('Failed to get messages by chat id from database', error);
-    throw error;
-  }
+
+    return messages;
+}
+
+export async function getMessagesByChatIdPaginated({
+  id,
+  limit = 50,
+  cursor,
+}: {
+  id: string;
+  limit?: number;
+  cursor?: string;
+}) {
+    if (!db) {
+      throw new Error('Нет подключения к базе данных');
+    }
+
+    let query = db
+      .select()
+      .from(message)
+      .where(eq(message.chatId, id))
+      .orderBy(desc(message.createdAt))
+      .limit(limit);
+
+    if (cursor) {
+      // Загружаем сообщения старше курсора (по дате создания)
+      const cursorMessage = await db
+        .select()
+        .from(message)
+        .where(eq(message.id, cursor))
+        .limit(1);
+
+      if (cursorMessage.length > 0) {
+        query = query.where(lt(message.createdAt, cursorMessage[0].createdAt));
+      }
+    }
+
+    const messages = await query;
+
+    // Возвращаем сообщения в правильном порядке (старые сверху)
+    return messages.reverse();
 }
 
 export async function voteMessage({
@@ -372,7 +407,6 @@ export async function voteMessage({
   messageId: string;
   type: 'up' | 'down';
 }) {
-  try {
     const [existingVote] = await db
       .select()
       .from(vote)
@@ -389,10 +423,6 @@ export async function voteMessage({
       messageId,
       isUpvoted: type === 'up',
     });
-  } catch (error) {
-    console.error('Failed to upvote message in database', error);
-    throw error;
-  }
 }
 
 export async function getVotesByChatId({ id }: { id: string }) {
@@ -981,7 +1011,7 @@ export async function addItemToRoom({
   resourceType: RoomResourceType;
 }): Promise<RoomItem | null> {
   try {
-    return await db!.transaction(async (tx) => {
+    return await db?.transaction(async (tx) => {
       const [folder] = await tx
         .select({ id: room.id })
         .from(room)
@@ -1052,7 +1082,7 @@ export async function removeItemFromRoom({
 }): Promise<boolean> {
   ensureDbConnected();
   try {
-    return await db!.transaction(async (tx) => {
+    return await db?.transaction(async (tx) => {
       const [item] = await tx
         .select()
         .from(roomItem)
@@ -2455,9 +2485,15 @@ export async function saveMessageAnalytics({
       messageId,
       modelId: analytics.modelId,
       resolvedModelId: analytics.resolvedModelId,
-      promptTokens: analytics.usage.promptTokens,
-      completionTokens: analytics.usage.completionTokens,
+      inputTokens: analytics.usage.inputTokens,
+      outputTokens: analytics.usage.outputTokens,
       totalTokens: analytics.usage.totalTokens,
+      reasoningTokens: analytics.usage.reasoningTokens || 0,
+      cachedInputTokens: analytics.usage.cachedInputTokens || 0,
+      contextWindowMaxTokens: analytics.contextWindow.maxOutputTokens,
+      contextWindowUsedTokens: analytics.contextWindow.usedTokens,
+      contextWindowUtilizationPercent:
+        analytics.contextWindow.utilizationPercent,
       durationMs: analytics.timing.total,
       firstTokenMs: analytics.timing.firstToken,
       streamingLatency: analytics.timing.chunks,
@@ -2468,7 +2504,7 @@ export async function saveMessageAnalytics({
       temperature: analytics.params?.temperature
         ? Math.round(analytics.params.temperature * 100)
         : null,
-      maxTokens: analytics.params?.maxTokens || null,
+      maxOutputTokens: analytics.params?.maxOutputTokens || null,
       errorMessage: analytics.error,
     });
   } catch (error) {
@@ -2520,8 +2556,8 @@ export async function getChatAnalytics({
           id: messageAnalytics.id,
           modelId: messageAnalytics.modelId,
           resolvedModelId: messageAnalytics.resolvedModelId,
-          promptTokens: messageAnalytics.promptTokens,
-          completionTokens: messageAnalytics.completionTokens,
+          inputTokens: messageAnalytics.inputTokens,
+          outputTokens: messageAnalytics.outputTokens,
           totalTokens: messageAnalytics.totalTokens,
           durationMs: messageAnalytics.durationMs,
           firstTokenMs: messageAnalytics.firstTokenMs,
@@ -2529,7 +2565,7 @@ export async function getChatAnalytics({
           reasoningSteps: messageAnalytics.reasoningSteps,
           finishReason: messageAnalytics.finishReason,
           temperature: messageAnalytics.temperature,
-          maxTokens: messageAnalytics.maxTokens,
+          maxOutputTokens: messageAnalytics.maxOutputTokens,
           errorMessage: messageAnalytics.errorMessage,
         },
       })

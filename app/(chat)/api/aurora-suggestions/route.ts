@@ -5,8 +5,17 @@ import { eq, and, desc } from 'drizzle-orm';
 
 // Получить активные предложения
 export async function GET() {
+  const database = db;
+  if (!database) {
+    console.error('Database connection is not configured');
+    return NextResponse.json(
+      { error: 'Database is not configured' },
+      { status: 500 },
+    );
+  }
+
   try {
-    const suggestions = await db
+    const suggestions = await database
       .select()
       .from(auroraSuggestion)
       .where(and(eq(auroraSuggestion.isActive, true)))
@@ -25,6 +34,15 @@ export async function GET() {
 
 // Создать новое предложение (для Авроры)
 export async function POST(request: NextRequest) {
+  const database = db;
+  if (!database) {
+    console.error('Database connection is not configured');
+    return NextResponse.json(
+      { error: 'Database is not configured' },
+      { status: 500 },
+    );
+  }
+
   try {
     const { title, label, action, order = 0 } = await request.json();
 
@@ -35,7 +53,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const [suggestion] = await db
+    const [suggestion] = await database
       .insert(auroraSuggestion)
       .values({
         title,
@@ -58,6 +76,15 @@ export async function POST(request: NextRequest) {
 
 // Обновить предложение
 export async function PUT(request: NextRequest) {
+  const database = db;
+  if (!database) {
+    console.error('Database connection is not configured');
+    return NextResponse.json(
+      { error: 'Database is not configured' },
+      { status: 500 },
+    );
+  }
+
   try {
     const { id, title, label, action, order, isActive } = await request.json();
 
@@ -68,7 +95,7 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    const [suggestion] = await db
+    const [suggestion] = await database
       .update(auroraSuggestion)
       .set({
         title,
@@ -93,8 +120,17 @@ export async function PUT(request: NextRequest) {
 
 // Деактивировать все предложения (для обновления)
 export async function DELETE() {
+  const database = db;
+  if (!database) {
+    console.error('Database connection is not configured');
+    return NextResponse.json(
+      { error: 'Database is not configured' },
+      { status: 500 },
+    );
+  }
+
   try {
-    await db
+    await database
       .update(auroraSuggestion)
       .set({ isActive: false, updatedAt: new Date() })
       .where(eq(auroraSuggestion.isActive, true));

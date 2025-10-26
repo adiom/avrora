@@ -9,12 +9,13 @@ export interface ChatModel {
 export const chatModels: Array<ChatModel> = [
   {
     id: 'chat-model',
-    name: 'avrora-2',
-    description: 'Основная модель для всех целей',
+    name: 'Avrora',
+    description: 'из Canfly',
   },
   {
-    id: 'chat-model-reasoning',
-    name: 'avrora-di',
-    description: 'Вы увидите размышления и понимание Авроры',
+    id: 'lmstudio-model',
+    name: 'Ингрия',
+    description: 'Будущее впереди',
   },
+
 ];

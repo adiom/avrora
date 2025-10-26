@@ -172,7 +172,7 @@ export function MessageThread({
                 {message.generatedByAurora && (
                   <div className="flex items-center gap-1 mt-1 text-xs opacity-70">
                     <Sparkles className="w-3 h-3" />
-                    <span>Аврора</span>
+                    <span>Avrora</span>
                   </div>
                 )}
                 <p className="text-xs mt-1 opacity-70">

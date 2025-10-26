@@ -22,6 +22,7 @@ export async function generateTitleFromUserMessage({
 }) {
   const { text: title } = await generateText({
     model: myProvider.languageModel('title-model'),
+    temperature: 0,
     system: `Ты - помощник по генерации заголовков для чатов.
 Твоя задача - создать краткий и информативный заголовок на основе первого сообщения пользователя.
 

@@ -1,7 +1,7 @@
 import { config } from 'dotenv';
 import { Telegraf, session } from 'telegraf';
 import { sendMessageViaAurora2 } from '@/lib/bot/api';
-import { randomUUID } from 'crypto';
+import { randomUUID } from 'node:crypto';
 
 // Загружаем переменные окружения из .env.local
 config({ path: '.env.local' });
@@ -42,7 +42,8 @@ function requireEnv(name: string): string {
 
 async function main() {
   const telegramToken = requireEnv('TELEGRAM_BOT_TOKEN');
-  const auroraBaseUrl = process.env.AURORA_BASE_URL || 'http://localhost:3000';
+  const auroraBaseUrl =
+    process.env.AURORA_BASE_URL || 'http://192.168.199.15:3000';
   const botToken = requireEnv('BOT_TOKEN');
 
   log('info', 'Инициализация Telegram-бота', {

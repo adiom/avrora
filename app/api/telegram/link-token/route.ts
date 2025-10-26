@@ -9,13 +9,22 @@ import { generateUUID } from '@/lib/utils';
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
+    const database = db;
 
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Не авторизован' }, { status: 401 });
     }
 
+    if (!database) {
+      console.error('Database connection is not configured');
+      return NextResponse.json(
+        { error: 'Database is not configured' },
+        { status: 500 },
+      );
+    }
+
     // Проверяем, не привязан ли уже этот пользователь к Telegram
-    const existingUser = await db
+    const existingUser = await database
       .select()
       .from(user)
       .where(eq(user.id, session.user.id));
@@ -31,7 +40,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Проверяем, есть ли уже активный токен для этого пользователя
-    const existingTokens = await db
+    const existingTokens = await database
       .select()
       .from(telegramLinkToken)
       .where(
@@ -53,7 +62,7 @@ export async function POST(request: NextRequest) {
     const token = generateUUID();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 минут
 
-    await db.insert(telegramLinkToken).values({
+    await database.insert(telegramLinkToken).values({
       token,
       userId: session.user.id,
       expiresAt,

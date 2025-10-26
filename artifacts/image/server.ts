@@ -14,7 +14,7 @@ export const imageDocumentHandler = createDocumentHandler<'image'>({
           Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
           'Content-Type': 'application/json',
           'X-Title': 'Aurora',
-          'HTTP-Referer': 'https://canfly.org',
+          'HTTP-Referer': 'https://avrora.click',
         },
         body: JSON.stringify({
           model: 'google/gemini-2.5-flash-image-preview',
@@ -53,9 +53,15 @@ export const imageDocumentHandler = createDocumentHandler<'image'>({
 
     draftContent = base64Data;
 
-    dataStream.writeData({
-      type: 'image-delta',
-      content: base64Data,
+    (dataStream as any).write({
+      type: 'data',
+
+      value: [
+        {
+          type: 'image-delta',
+          content: base64Data,
+        },
+      ],
     });
 
     return draftContent;
@@ -72,7 +78,7 @@ export const imageDocumentHandler = createDocumentHandler<'image'>({
           Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
           'Content-Type': 'application/json',
           'X-Title': 'Aurora',
-          'HTTP-Referer': 'https://canfly.org',
+          'HTTP-Referer': 'https://avrora.click',
         },
         body: JSON.stringify({
           model: 'google/gemini-2.5-flash-image-preview',
@@ -111,9 +117,15 @@ export const imageDocumentHandler = createDocumentHandler<'image'>({
 
     draftContent = base64Data;
 
-    dataStream.writeData({
-      type: 'image-delta',
-      content: base64Data,
+    (dataStream as any).write({
+      type: 'data',
+
+      value: [
+        {
+          type: 'image-delta',
+          content: base64Data,
+        },
+      ],
     });
 
     return draftContent;

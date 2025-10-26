@@ -15,7 +15,7 @@ export async function sendMessageViaAurora2({
   messageText,
   telegramId,
 }: SendMessageArgs): Promise<string> {
-  const url = new URL('/api/chat', baseUrl);
+  const url = new URL('/api/telegram', baseUrl);
 
   const now = new Date();
   const body = {

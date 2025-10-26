@@ -11,7 +11,6 @@ import {
   UndoIcon,
 } from '@/components/icons';
 import type { Suggestion } from '@/lib/db/schema';
-import { toast } from 'sonner';
 import { getSuggestions } from '../actions';
 
 interface TextArtifactMetadata {
@@ -146,7 +145,7 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
       description: 'Копировать в буфер обмена',
       onClick: ({ content }) => {
         navigator.clipboard.writeText(content);
-        toast.success('Скопировано в буфер обмена!');
+        console.log('Скопировано в буфер обмена!');
       },
     },
   ],
@@ -157,8 +156,12 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
       onClick: ({ appendMessage }) => {
         appendMessage({
           role: 'user',
-          content:
-            'Пожалуйста, Аврора, добавь финальную отделку и проверь грамматику, добавь заголовки разделов для лучшей структуры и убедитесь, что все читается плавно.',
+          parts: [
+            {
+              type: 'text',
+              text: 'Пожалуйста, Avrora, добавь финальную отделку и проверь грамматику, добавь заголовки разделов для лучшей структуры и убедитесь, что все читается плавно.',
+            },
+          ],
         });
       },
     },
@@ -168,8 +171,12 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
       onClick: ({ appendMessage }) => {
         appendMessage({
           role: 'user',
-          content:
-            'Пожалуйста, Аврора, добавь предложения, которые могут улучшить написание.',
+          parts: [
+            {
+              type: 'text',
+              text: 'Пожалуйста, Avrora, добавь предложения, которые могут улучшить написание.',
+            },
+          ],
         });
       },
     },

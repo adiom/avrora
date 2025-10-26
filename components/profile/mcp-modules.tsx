@@ -23,7 +23,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { McpModuleCard } from './mcp-module-card';
 import { addMcpModule, getMcpModules } from '@/app/profile/actions';
-import { toast } from '@/components/toast';
 import type { McpModule } from '@/lib/types/profile';
 import { Plus } from 'lucide-react';
 

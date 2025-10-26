@@ -7,7 +7,7 @@
 
 import { chromium } from 'playwright';
 
-const BASE_URL = 'http://localhost:3000';
+const BASE_URL = 'http://192.168.199.15:3000';
 
 async function testSetup() {
   console.log('🚀 Запуск автоматического тестирования setup...');

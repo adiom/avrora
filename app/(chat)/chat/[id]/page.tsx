@@ -2,28 +2,39 @@ import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 
 import { auth } from '@/app/(auth)/auth';
-import { Chat } from '@/components/chat';
+import Chat from '@/components/chat';
 import {
   getChatById,
-  getMessagesByChatId,
+  getMessagesByChatIdPaginated,
   getRoomIdForChat,
   getRoomMeta,
 } from '@/lib/db/queries';
-import { DataStreamHandler } from '@/components/data-stream-handler';
+import DataStreamHandler from '@/components/data-stream-handler';
 import { DEFAULT_CHAT_MODEL } from '@/lib/ai/models';
 import type { DBMessage } from '@/lib/db/schema';
-import type { Attachment, UIMessage } from 'ai';
-import type { RoomMeta } from '@/lib/types/project';
+// import type { Attachment } from 'ai';
+import type { UIMessage } from '@/lib/types/messages';
+import { convertV4MessageToV5 } from '@/lib/convert-messages';
+import type { RoomMeta } from '@/lib/types/room';
 
-export default async function Page(props: {
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isValidUUID(value: string) {
+  return UUID_REGEX.test(value);
+}
+
+export default async function Page({
+  params,
+  searchParams,
+}: {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [params, searchParams] = await Promise.all([
-    props.params,
-    props.searchParams,
-  ]);
-  const { id } = params;
+  const { id } = await params;
+
+  if (!isValidUUID(id)) {
+    notFound();
+  }
   const chat = await getChatById({ id });
 
   if (!chat) {
@@ -38,19 +49,20 @@ export default async function Page(props: {
 
   if (chat.visibility === 'private') {
     if (!session.user) {
-      return notFound();
+      redirect('/403');
     }
 
     if (session.user.id !== chat.userId) {
-      return notFound();
+      redirect('/403');
     }
   }
 
   const ownerId = session.user?.id;
   const isOwner = ownerId === chat.userId;
 
-  const rawRoomId =
-    typeof searchParams?.roomId === 'string' ? searchParams.roomId : undefined;
+  const resolvedSearchParams = await searchParams;
+  const roomIdParam = resolvedSearchParams?.roomId;
+  const rawRoomId = Array.isArray(roomIdParam) ? roomIdParam[0] : roomIdParam;
 
   let resolvedRoomId: string | undefined;
 
@@ -80,32 +92,47 @@ export default async function Page(props: {
     }
   }
 
-  const messagesFromDb = await getMessagesByChatId({
+  // Загружаем только последние 50 сообщений для бесконечного скролла
+  const messagesFromDb = await getMessagesByChatIdPaginated({
     id,
+    limit: 10,
   });
 
   function convertToUIMessages(messages: Array<DBMessage>): Array<UIMessage> {
-    return messages.map((message) => ({
-      id: message.id,
-      parts: message.parts as UIMessage['parts'],
-      role: message.role as UIMessage['role'],
-      // Note: content will soon be deprecated in @ai-sdk/react
-      content: '',
-      createdAt: message.createdAt,
-      experimental_attachments:
-        (message.attachments as Array<Attachment>) ?? [],
-    }));
+    return messages.map((message, index) => {
+      // Fallback для старых рядов без parts
+      const rawParts = (message as any).parts;
+      let parts = Array.isArray(rawParts) ? rawParts : undefined;
+
+      if (!parts || parts.length === 0) {
+        const legacyText =
+          (message as any).content ?? (message as any).text ?? '';
+        parts = legacyText ? [{ type: 'text', text: legacyText }] : [];
+      }
+
+      // Создаем v4 сообщение для конвертации
+      const v4Message = {
+        id: message.id,
+        role: message.role,
+        parts,
+        createdAt: message.createdAt,
+      } as any;
+
+      return convertV4MessageToV5(v4Message, index) as UIMessage;
+    });
   }
 
   const cookieStore = await cookies();
   const chatModelFromCookie = cookieStore.get('chat-model');
+
+  const convertedMessages = convertToUIMessages(messagesFromDb);
 
   if (!chatModelFromCookie) {
     return (
       <>
         <Chat
           id={chat.id}
-          initialMessages={convertToUIMessages(messagesFromDb)}
+          initialMessages={convertedMessages}
           initialChatModel={DEFAULT_CHAT_MODEL}
           initialVisibilityType={chat.visibility}
           isReadonly={!isOwner}
@@ -123,7 +150,7 @@ export default async function Page(props: {
     <>
       <Chat
         id={chat.id}
-        initialMessages={convertToUIMessages(messagesFromDb)}
+        initialMessages={convertedMessages}
         initialChatModel={chatModelFromCookie.value}
         initialVisibilityType={chat.visibility}
         isReadonly={!isOwner}

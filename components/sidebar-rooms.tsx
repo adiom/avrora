@@ -12,7 +12,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { fetcher } from '@/lib/utils';
-import type { RoomSummary } from '@/lib/types/project';
+import type { RoomSummary } from '@/lib/types/room';
 import { FolderIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 

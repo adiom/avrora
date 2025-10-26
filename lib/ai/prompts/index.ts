@@ -6,7 +6,7 @@ import type { Geo } from '@vercel/functions';
 import { corePersonality, ceoGreeting } from './core';
 import { memoryPrompt } from './memory';
 import { artifactsPrompt } from './artifacts';
-import { parseUrlPrompt, weatherPrompt } from './tools';
+import { parseUrlPrompt, } from './tools';
 import { telegramPrompt } from './telegram';
 import { messengerPrompt } from './messenger';
 

@@ -45,7 +45,7 @@ export function InterestsClient({ interests, stats }: InterestsClientProps) {
   >('interestLevel');
 
   const filteredAndSortedInterests = useMemo(() => {
-    let filtered = selectedCategory
+    const filtered = selectedCategory
       ? interests.filter((i) => i.category === selectedCategory)
       : interests;
 

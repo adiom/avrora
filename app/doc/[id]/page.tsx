@@ -2,7 +2,6 @@ import { getDocumentById } from '@/lib/db/queries';
 import { redirect } from 'next/navigation';
 import DocumentView from './document-view';
 import type { Metadata, ResolvingMetadata } from 'next';
-import { auth } from '@/app/(auth)/auth';
 
 interface PageProps {
   params: {
@@ -15,7 +14,7 @@ export async function generateMetadata(
   { params }: PageProps,
   parent: ResolvingMetadata,
 ): Promise<Metadata> {
-  const { id } = await params;
+  const { id } = params;
   const document = await getDocumentById({ id });
 
   if (!document) {
@@ -30,13 +29,13 @@ export async function generateMetadata(
 
   const description =
     document.content?.slice(0, 160) || 'Документ без описания';
-  const fullTitle = `${document.title} | Canfly Avrora`;
+  const fullTitle = `${document.title} | Avrora`;
 
   return {
     title: fullTitle,
-    description: `${description} - Создано с помощью Canfly Avrora - умного помощника для работы с документами и кодом.`,
+    description: `${description} - Создано с помощью Avrora - умного помощника для работы с документами и кодом.`,
     keywords: [
-      'Аврора',
+      'Avrora',
       'Canfly',
       'AI',
       'искусственный интеллект',
@@ -46,22 +45,22 @@ export async function generateMetadata(
     ],
     authors: [{ name: 'Canfly AI' }],
     creator: 'Canfly AI',
-    publisher: 'canfly.org',
+    publisher: 'avrora.click',
     openGraph: {
       title: fullTitle,
-      description: `${description} - Создано с помощью Canfly Avrora`,
+      description: `${description} - Создано с помощью Avrora`,
       type: 'article',
       publishedTime: document.createdAt.toISOString(),
       modifiedTime: document.createdAt.toISOString(),
       authors: ['Canfly AI'],
-      siteName: 'Canfly Avrora',
-      url: `https://canfly.org/doc/${id}`,
+      siteName: 'Avrora',
+      url: `https://avrora.click/doc/${id}`,
       images: [
         {
-          url: 'https://canfly.org/og-image.png',
+          url: 'https://avrora.click/og-image.png',
           width: 1200,
           height: 630,
-          alt: 'Canfly Avrora - Умный помощник для работы с документами',
+          alt: 'Avrora - Умный помощник для работы с документами',
         },
         ...previousImages,
       ],
@@ -69,9 +68,9 @@ export async function generateMetadata(
     twitter: {
       card: 'summary_large_image',
       title: fullTitle,
-      description: `${description} - Создано с помощью Canfly Avrora`,
+      description: `${description} - Создано с помощью Avrora`,
       creator: '@canfly_ai',
-      images: ['https://canfly.org/og-image.png'],
+      images: ['https://avrora.click/og-image.png'],
     },
     robots: {
       index: true,
@@ -85,13 +84,13 @@ export async function generateMetadata(
       },
     },
     alternates: {
-      canonical: `https://canfly.org/doc/${id}`,
+      canonical: `https://avrora.click/doc/${id}`,
     },
   };
 }
 
 export default async function DocumentPage({ params }: PageProps) {
-  const { id } = await params;
+  const { id } = params;
   const document = await getDocumentById({ id });
 
   if (!document) {

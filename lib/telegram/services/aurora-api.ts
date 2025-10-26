@@ -3,8 +3,9 @@
 
 import { generateUUID } from '@/lib/utils';
 import { parseAuroraStreamResponse } from '../utils/format';
+import { convertV5MessageToV4 } from '@/lib/convert-messages';
 
-const MAX_RETRIES = 3;
+const MAX_RETRIES = 1;
 const RETRY_DELAY = 2000; // 2 секунды
 
 interface AuroraRequestData {
@@ -13,13 +14,10 @@ interface AuroraRequestData {
     id: string;
     createdAt: string;
     role: 'user';
-    content: string;
-    parts: Array<{ type: 'text'; text: string }>;
-    experimental_attachments?: Array<{
-      url: string;
-      name: string;
-      contentType: string;
-    }>;
+    parts: Array<
+      | { type: 'text'; text: string }
+      | { type: 'file'; url: string; mediaType: string }
+    >;
   };
   selectedChatModel: string;
   selectedVisibilityType: 'private';
@@ -34,7 +32,7 @@ export async function sendToAuroraAPI(
   telegramId: string,
   imageUrl?: string,
 ): Promise<{ text: string; status: number }> {
-  const baseUrl = process.env.AURORA_BASE_URL || 'http://localhost:3000';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
   const botToken = process.env.BOT_TOKEN;
 
   if (!botToken) {
@@ -46,33 +44,50 @@ export async function sendToAuroraAPI(
 
   while (retries < MAX_RETRIES) {
     try {
-      const url = `${baseUrl}/api/chat`;
+      const url = `${baseUrl}/api/telegram`;
       const now = new Date();
+
+      // Создаем v5 сообщение
+      const v5Message = {
+        id: generateUUID(),
+        role: 'user' as const,
+        parts: imageUrl
+          ? [
+              { type: 'text' as const, text: content },
+              { type: 'file' as const, url: imageUrl, mediaType: 'image/jpeg' },
+            ]
+          : [{ type: 'text' as const, text: content }],
+        createdAt: now,
+      };
+
+      if (imageUrl) {
+        console.log('Added photo attachment:', imageUrl);
+      }
+
+      // Конвертируем в v4 для отправки в API
+      const v4Message = convertV5MessageToV4(v5Message);
+
+      // Используем части сообщения из v4 сообщения
+      const messageParts: Array<
+        | { type: 'text'; text: string }
+        | { type: 'file'; url: string; mediaType: string }
+      > = v4Message.parts as Array<
+        | { type: 'text'; text: string }
+        | { type: 'file'; url: string; mediaType: string }
+      >;
 
       const requestData: AuroraRequestData = {
         id: chatId,
         message: {
-          id: generateUUID(),
-          createdAt: now.toISOString(),
-          role: 'user',
-          content,
-          parts: [{ type: 'text', text: content }],
+          id: v4Message.id,
+          createdAt:
+            v4Message.createdAt?.toISOString() || new Date().toISOString(),
+          role: v4Message.role as 'user',
+          parts: messageParts,
         },
         selectedChatModel: 'chat-model',
         selectedVisibilityType: 'private',
       };
-
-      // Добавляем вложение с изображением, если есть
-      if (imageUrl) {
-        requestData.message.experimental_attachments = [
-          {
-            url: imageUrl,
-            name: `telegram_photo_${Date.now()}.jpg`,
-            contentType: 'image/jpeg',
-          },
-        ];
-        console.log('Added photo attachment:', imageUrl);
-      }
 
       const headers = {
         'Content-Type': 'application/json',

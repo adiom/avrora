@@ -4,10 +4,11 @@ import { guestRegex } from '@/lib/constants';
 import { getRoomWithItems } from '@/lib/db/queries';
 import { RoomDetail } from '@/components/room-detail';
 
-export default async function RoomPage(props: {
-  params: Promise<{ id: string }>;
+export default async function RoomPage({
+  params,
+}: {
+  params: { id: string };
 }) {
-  const params = await props.params;
   const session = await auth();
 
   if (!session?.user) {

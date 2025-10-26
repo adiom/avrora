@@ -1,18 +1,18 @@
-import { type DataStreamWriter, tool } from 'ai';
+import { type UIMessageStreamWriter, tool } from 'ai';
 import type { Session } from 'next-auth';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { getDocumentById } from '@/lib/db/queries';
 import { documentHandlersByArtifactKind } from '@/lib/artifacts/server';
 
 interface UpdateDocumentProps {
   session: Session;
-  dataStream: DataStreamWriter;
+  dataStream: UIMessageStreamWriter;
 }
 
 export const updateDocument = ({ session, dataStream }: UpdateDocumentProps) =>
   tool({
     description: 'Update a document with the given description.',
-    parameters: z.object({
+    inputSchema: z.object({
       id: z.string().uuid().describe('UUID документа, который нужно обновить'),
       description: z
         .string()
@@ -27,9 +27,19 @@ export const updateDocument = ({ session, dataStream }: UpdateDocumentProps) =>
         };
       }
 
-      dataStream.writeData({
-        type: 'clear',
-        content: document.title,
+      (dataStream as any).write({
+        type: 'data',
+        value: [
+          { type: 'clear', content: document.title },
+          {
+            type: 'tool-progress',
+            content: {
+              tool: 'updateDocument',
+              stage: 'start',
+              message: 'Начинаю обновление',
+            },
+          },
+        ],
       });
 
       const documentHandler = documentHandlersByArtifactKind.find(
@@ -72,13 +82,36 @@ export const updateDocument = ({ session, dataStream }: UpdateDocumentProps) =>
           error instanceof Error ? error.message : 'Неизвестная ошибка';
 
         // Отправляем ошибку в dataStream вместо throw
-        dataStream.writeData({
-          type: 'error',
-          content: errorMessage,
+        (dataStream as any).write({
+          type: 'data',
+          value: [
+            { type: 'error', content: errorMessage },
+            {
+              type: 'tool-progress',
+              content: {
+                tool: 'updateDocument',
+                stage: 'finish',
+                message: 'Ошибка обновления',
+              },
+            },
+          ],
         });
       }
 
-      dataStream.writeData({ type: 'finish', content: '' });
+      (dataStream as any).write({
+        type: 'data',
+        value: [
+          { type: 'finish', content: '' },
+          {
+            type: 'tool-progress',
+            content: {
+              tool: 'updateDocument',
+              stage: 'finish',
+              message: 'Обновление завершено',
+            },
+          },
+        ],
+      });
 
       return {
         id,

@@ -1,63 +1,16 @@
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { tool } from 'ai';
-import type { DataStreamWriter } from 'ai';
+import type { UIMessageStreamWriter } from 'ai';
 import type { Session } from 'next-auth';
 import { generateUUID } from '@/lib/utils';
 import { chromium } from 'playwright';
 import * as cheerio from 'cheerio';
-import { JSDOM } from 'jsdom';
 
-/**
- * Класс для управления потоком данных при анализе URL
- * Упрощенная реализация для Node.js
- */
-class DataStream {
-  private buffer: string[] = [];
-  private closed = false;
-
-  /**
-   * Записывает данные в буфер
-   */
-  async writeData(data: any) {
-    try {
-      console.log('DataStream.writeData: запись данных');
-      if (this.closed) {
-        console.warn('DataStream.writeData: попытка записи в закрытый поток');
-        return;
-      }
-      this.buffer.push(JSON.stringify(data));
-      console.log('DataStream.writeData: данные записаны');
-    } catch (error) {
-      console.error('Ошибка при записи в поток:', error);
-    }
-  }
-
-  /**
-   * Закрывает поток
-   */
-  async close() {
-    console.log('DataStream.close: закрытие потока');
-    this.closed = true;
-  }
-
-  /**
-   * Возвращает все данные из буфера
-   */
-  getReadableStream() {
-    console.log('DataStream.getReadableStream: возврат данных');
-    // Возвращаем строку с данными вместо потока
-    return this.buffer.join('\n');
-  }
-}
-
-// Функция для создания нового экземпляра потока данных
-function createDataStream() {
-  return new DataStream();
-}
+// Удалены кастомные псевдо-потоки, используем UIMessageStreamWriter из сервера
 
 interface ParseUrlProps {
   session: Session;
-  dataStream: DataStreamWriter;
+  dataStream: UIMessageStreamWriter;
 }
 
 interface ParsedContent {
@@ -100,10 +53,10 @@ function isValidUrl(url: string) {
   }
 }
 
-export const parseUrl = () =>
+export const parseUrl = ({ session, dataStream }: ParseUrlProps) =>
   tool({
     description: 'Анализирует содержимое веб-страницы по указанному URL',
-    parameters: z.object({
+    inputSchema: z.object({
       url: z.string().describe('URL веб-страницы для анализа'),
       analysisType: z
         .enum([
@@ -128,33 +81,41 @@ export const parseUrl = () =>
         analysisType,
       );
 
-      // Создаем новый экземпляр потока данных для каждого вызова
-      const dataStream = createDataStream();
-
       try {
         // Валидация URL
         if (!isValidUrl(url)) {
-          await dataStream.writeData({
-            type: 'url_analysis_error',
-            content: {
-              error:
-                'Неверный URL. Поддерживаются только HTTP и HTTPS протоколы.',
-              url,
-            },
+          await dataStream.write({
+            type: 'data',
+
+            value: [
+              {
+                type: 'url_analysis_error',
+                content: {
+                  error:
+                    'Неверный URL. Поддерживаются только HTTP и HTTPS протоколы.',
+                  url,
+                },
+              },
+            ],
           });
-          await dataStream.close();
-          return dataStream.getReadableStream();
+          return { error: 'invalid_url' };
         }
 
         console.log('execute: отправка сообщения о начале обработки');
         // Отправляем сообщение о начале обработки
-        await dataStream.writeData({
-          type: 'url_analysis_status',
-          content: {
-            status: 'processing',
-            message: 'Получение содержимого страницы...',
-            url,
-          },
+        await dataStream.write({
+          type: 'data',
+
+          value: [
+            {
+              type: 'url_analysis_status',
+              content: {
+                status: 'processing',
+                message: 'Получение содержимого страницы...',
+                url,
+              },
+            },
+          ],
         });
 
         console.log('execute: вызов fetchUrlContent');
@@ -162,38 +123,55 @@ export const parseUrl = () =>
         const parsedData = await fetchUrlContent(url);
 
         if (!parsedData) {
-          await dataStream.writeData({
-            type: 'url_analysis_error',
-            content: {
-              error: 'Не удалось получить содержимое страницы',
-              url,
-            },
+          await dataStream.write({
+            type: 'data',
+
+            value: [
+              {
+                type: 'url_analysis_error',
+                content: {
+                  error: 'Не удалось получить содержимое страницы',
+                  url,
+                },
+              },
+            ],
           });
-          await dataStream.close();
-          return dataStream.getReadableStream();
+          return { error: 'no_content' };
         }
 
         // Отправляем базовую информацию о странице
-        await dataStream.writeData({
-          type: 'url_content',
-          content: {
-            url,
-            title: parsedData.title || 'Без названия',
-            description: parsedData.description || '',
-            contentLength: parsedData.content?.length || 0,
-            wordCount: parsedData.wordCount || 0,
-            metadata: parsedData.metadata || {},
-          },
+        await dataStream.write({
+          type: 'data',
+
+          value: [
+            {
+              type: 'url_content',
+              content: {
+                url,
+                title: parsedData.title || 'Без названия',
+                description: parsedData.description || '',
+                contentLength: parsedData.content?.length || 0,
+                wordCount: parsedData.wordCount || 0,
+                metadata: parsedData.metadata || {},
+              },
+            },
+          ],
         });
 
         // Отправляем сообщение о начале анализа
-        await dataStream.writeData({
-          type: 'url_analysis_status',
-          content: {
-            status: 'analyzing',
-            message: `Выполняется ${analysisType} анализ...`,
-            url,
-          },
+        await dataStream.write({
+          type: 'data',
+
+          value: [
+            {
+              type: 'url_analysis_status',
+              content: {
+                status: 'analyzing',
+                message: `Выполняется ${analysisType} анализ...`,
+                url,
+              },
+            },
+          ],
         });
 
         // 2. Анализ содержимого в зависимости от типа анализа
@@ -201,41 +179,55 @@ export const parseUrl = () =>
 
         // 3. Отправка результатов через dataStream
         const resultId = generateUUID();
-        await dataStream.writeData({
-          type: 'url_analysis',
-          content: {
-            id: resultId,
-            url,
-            analysisType,
-            result: analysisResult,
-            timestamp: new Date().toISOString(),
-          },
+        await dataStream.write({
+          type: 'data',
+
+          value: [
+            {
+              type: 'url_analysis',
+              content: {
+                id: resultId,
+                url,
+                analysisType,
+                result: analysisResult,
+                timestamp: new Date().toISOString(),
+              },
+            },
+          ],
         });
 
         // Отправляем сообщение о завершении анализа
-        await dataStream.writeData({
-          type: 'url_analysis_status',
-          content: {
-            status: 'completed',
-            message: 'Анализ успешно завершен',
-            url,
-          },
+        await dataStream.write({
+          type: 'data',
+
+          value: [
+            {
+              type: 'url_analysis_status',
+              content: {
+                status: 'completed',
+                message: 'Анализ успешно завершен',
+                url,
+              },
+            },
+          ],
         });
       } catch (error) {
-        await dataStream.writeData({
-          type: 'url_analysis_error',
-          content: {
-            error: `Произошла ошибка: ${error instanceof Error ? error.message : String(error)}`,
-            url,
-          },
-        });
-      } finally {
-        // Закрываем поток данных
-        await dataStream.close();
-      }
+        await dataStream.write({
+          type: 'data',
 
-      // Возвращаем поток для чтения
-      return dataStream.getReadableStream();
+          value: [
+            {
+              type: 'url_analysis_error',
+              content: {
+                error: `Произошла ошибка: ${error instanceof Error ? error.message : String(error)}`,
+                url,
+              },
+            },
+          ],
+        });
+      }
+      // Возвращаем результат-индикатор
+      return { ok: true };
     },
   });
 
@@ -271,16 +263,7 @@ async function fetchUrlContent(url: string): Promise<ParsedContent | null> {
       return cheerioResult.content;
     }
 
-    // Метод 3: JSDOM парсинг - альтернативный DOM парсер
-    const jsdomResult = await parseWithJSDOM(url);
-    methods.push(jsdomResult);
-
-    if (jsdomResult.success && jsdomResult.content) {
-      console.log('fetchUrlContent: успешно использован JSDOM');
-      return jsdomResult.content;
-    }
-
-    // Метод 4: Базовый regex парсинг - fallback
+    // Метод 3: Базовый regex парсинг - fallback
     const regexResult = await parseWithRegex(url);
     methods.push(regexResult);
 
@@ -508,120 +491,7 @@ async function parseWithCheerio(url: string): Promise<ParsingMethod> {
 }
 
 /**
- * Метод 3: Парсинг с помощью JSDOM
- */
-async function parseWithJSDOM(url: string): Promise<ParsingMethod> {
-  const startTime = Date.now();
-
-  try {
-    console.log('parseWithJSDOM: запрос к URL');
-
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-      },
-      signal: AbortSignal.timeout(10000),
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-
-    const html = await response.text();
-    const dom = new JSDOM(html);
-    const document = dom.window.document;
-
-    // Удаляем ненужные элементы
-    const unwantedElements = document.querySelectorAll(
-      'script, style, noscript, nav, header, footer, aside',
-    );
-    unwantedElements.forEach((el: any) => el.remove());
-
-    // Извлекаем заголовок
-    const title =
-      document.title ||
-      document.querySelector('h1')?.textContent?.trim() ||
-      'Без названия';
-
-    // Извлекаем описание
-    const metaDesc = document.querySelector(
-      'meta[name="description"]',
-    ) as HTMLMetaElement;
-    const ogDesc = document.querySelector(
-      'meta[property="og:description"]',
-    ) as HTMLMetaElement;
-    const description = metaDesc?.content || ogDesc?.content || '';
-
-    // Извлекаем основной контент
-    const contentSelectors = [
-      'main',
-      'article',
-      '.content',
-      '.post',
-      '.entry',
-      '#content',
-      '.main-content',
-      '.article-content',
-      '.post-content',
-      '.entry-content',
-      '[role="main"]',
-      '.page-content',
-      '.text-content',
-    ];
-
-    let mainContent = '';
-    for (const selector of contentSelectors) {
-      const element = document.querySelector(selector);
-      if (element) {
-        mainContent = element.textContent || '';
-        break;
-      }
-    }
-
-    // Если не нашли специальный контейнер, используем body
-    if (!mainContent) {
-      mainContent = document.body?.textContent || '';
-    }
-
-    const cleanContent = mainContent.replace(/\s+/g, ' ').trim();
-    const wordCount = cleanContent
-      .split(/\s+/)
-      .filter((word) => word.length > 0).length;
-
-    const duration = Date.now() - startTime;
-
-    return {
-      name: 'JSDOM',
-      success: true,
-      content: {
-        title,
-        description,
-        content: cleanContent,
-        wordCount,
-        url,
-        metadata: {
-          method: 'jsdom',
-          contentType: response.headers.get('content-type') || 'text/html',
-        },
-      },
-      duration,
-    };
-  } catch (error) {
-    const duration = Date.now() - startTime;
-    console.error('parseWithJSDOM: ошибка:', error);
-
-    return {
-      name: 'JSDOM',
-      success: false,
-      error: error instanceof Error ? error.message : String(error),
-      duration,
-    };
-  }
-}
-
-/**
- * Метод 4: Базовый regex парсинг (fallback)
+ * Метод 3: Базовый regex парсинг (fallback)
  */
 async function parseWithRegex(url: string): Promise<ParsingMethod> {
   const startTime = Date.now();

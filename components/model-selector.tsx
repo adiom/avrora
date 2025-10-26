@@ -20,10 +20,16 @@ import type { Session } from 'next-auth';
 export function ModelSelector({
   session,
   selectedModelId,
+  setSelectedModelId,
+  chatId,
+  disabled,
   className,
 }: {
   session: Session;
   selectedModelId: string;
+  setSelectedModelId: (modelId: string) => void;
+  chatId?: string;
+  disabled?: boolean;
 } & React.ComponentProps<typeof Button>) {
   const [open, setOpen] = useState(false);
   const [optimisticModelId, setOptimisticModelId] =
@@ -56,13 +62,17 @@ export function ModelSelector({
         <Button
           data-testid="model-selector"
           variant="outline"
-          className="md:px-2 md:h-[34px]"
+          disabled={disabled}
+          className="h-9 px-4 bg-white/60 backdrop-blur-sm border-orange-200/50 hover:bg-orange-50/50 hover:border-orange-300/70 transition-all duration-300"
         >
           {selectedChatModel?.name}
           <ChevronDownIcon />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-[300px]">
+      <DropdownMenuContent
+        align="start"
+        className="min-w-[300px] bg-white/95 backdrop-blur-md border-orange-200/50 shadow-xl"
+      >
         {availableChatModels.map((chatModel) => {
           const { id } = chatModel;
 
@@ -70,20 +80,22 @@ export function ModelSelector({
             <DropdownMenuItem
               data-testid={`model-selector-item-${id}`}
               key={id}
-              onSelect={() => {
-                setOpen(false);
+                              onSelect={() => {
+                  setOpen(false);
 
-                startTransition(() => {
-                  setOptimisticModelId(id);
-                  saveChatModelAsCookie(id);
-                });
-              }}
+                  startTransition(() => {
+                    console.log('Selected model:', id);
+                    setOptimisticModelId(id);
+                    setSelectedModelId(id);
+                    saveChatModelAsCookie(id);
+                  });
+                }}
               data-active={id === optimisticModelId}
               asChild
             >
               <button
                 type="button"
-                className="gap-4 group/item flex flex-row justify-between items-center w-full"
+                className="gap-4 group/item flex flex-row justify-between items-center w-full hover:bg-orange-50/50 rounded-lg p-2 transition-colors duration-200"
               >
                 <div className="flex flex-col gap-1 items-start">
                   <div>{chatModel.name}</div>

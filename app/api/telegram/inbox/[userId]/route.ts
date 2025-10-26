@@ -7,7 +7,6 @@ import {
 } from '@/lib/db/queries';
 import { myProvider } from '@/lib/ai/providers';
 import { streamText } from 'ai';
-import { sendTelegramMessage } from '@/lib/bot/send-telegram';
 import { Agent } from 'node:https';
 
 // HTTP агент с IPv4 для Telegram API
@@ -43,10 +42,10 @@ interface TelegramUpdate {
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ userId: string }> },
+  { params }: { params: { userId: string } },
 ) {
   try {
-    const { userId } = await params;
+    const { userId } = params;
 
     // Получаем пользователя - владельца бота
     const botOwner = await getUserById(userId);
@@ -110,8 +109,9 @@ export async function POST(
       const userPrompt = `История переписки:\n${conversationHistory}\n\nОтветь на последнее сообщение клиента.`;
 
       const model = myProvider.languageModel('chat-model');
-      const result = await streamText({
+      const result = streamText({
         model,
+        temperature: 0,
         system: systemPrompt,
         prompt: userPrompt,
       });

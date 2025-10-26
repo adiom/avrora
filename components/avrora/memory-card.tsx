@@ -1,6 +1,6 @@
 'use client';
 
-import { type AvroraMemory } from '@/lib/db/schema';
+import type { AvroraMemory } from '@/lib/db/schema';
 import { formatDistanceToNow } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { Trash2 } from 'lucide-react';

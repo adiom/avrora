@@ -67,13 +67,14 @@ ${conversationHistory}
 
     const model = myProvider.languageModel('chat-model');
 
-    const result = await streamText({
+    const result = streamText({
       model,
+      temperature: 0,
       system: systemPrompt,
       prompt: userPrompt,
     });
 
-    return result.toDataStreamResponse();
+    return result.toUIMessageStreamResponse();
   } catch (error) {
     console.error('Error suggesting inbox reply:', error);
     return new Response('Internal Server Error', { status: 500 });

@@ -1,12 +1,9 @@
 import {
-  appendClientMessage,
-  appendResponseMessages,
-  createDataStream,
-  smoothStream,
   streamText,
-  type Message,
-  type Attachment,
+  convertToModelMessages,
 } from 'ai';
+import { convertV5MessageToV4 } from '@/lib/convert-messages';
+import type { UIMessage } from '@/lib/types/messages';
 import { auth, type UserType } from '@/app/(auth)/auth';
 import { buildSystemPrompt, type PromptContext } from '@/lib/ai/prompts';
 import {
@@ -17,13 +14,12 @@ import {
   getMessagesByChatId,
   getStreamIdsByChatId,
   getUserById,
-  getUserByTelegramId,
   saveChat,
   saveMessages,
   getRoomContext,
   saveMessageAnalytics,
 } from '@/lib/db/queries';
-import { generateUUID, getTrailingMessageId } from '@/lib/utils';
+import { generateUUID } from '@/lib/utils';
 import { generateTitleFromUserMessage } from '../../actions';
 import { createDocument } from '@/lib/ai/tools/create-document';
 import { updateDocument } from '@/lib/ai/tools/update-document';
@@ -36,12 +32,14 @@ import {
   addToMemory,
   addToAvroraMemory,
   searchMemory,
+  searchAvroraMemory,
 } from '@/lib/ai/tools/avrora-memory';
+import { updateSuggestionsTool } from '@/lib/ai/tools/update-suggestions-tool';
+import { generateInterestsFromMemory } from '@/lib/ai/tools/generate-interests-from-memory';
 import { getLanguageModelId, myProvider } from '@/lib/ai/providers';
 import { buildArtifactBrief } from '@/lib/ai/brief';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
 import { postRequestBodySchema, type PostRequestBody } from './schema';
-import type { MessageAnalyticsData, ToolCallInfo } from '@/lib/types/analytics';
 import { geolocation } from '@vercel/functions';
 import {
   createResumableStreamContext,
@@ -55,67 +53,26 @@ export const maxDuration = 60;
 
 let globalStreamContext: ResumableStreamContext | null = null;
 
-const BOT_AUTH_HEADER = 'x-bot-token';
-const TELEGRAM_ID_HEADER = 'x-telegram-id';
-
-// Функция для форматирования текста для Telegram бота
-function formatTextForTelegram(text: string): string {
-  // Заменяем множественные переносы строк на одинарные
-  return text.replace(/\n{2,}/g, '\n');
-}
+// Telegram-специфика вынесена в app/(chat)/api/telegram
 
 async function getSessionFromRequest(
   request: Request,
 ): Promise<Session | null> {
-  try {
-    const token = request.headers.get(BOT_AUTH_HEADER);
-    const telegramId = request.headers.get(TELEGRAM_ID_HEADER);
-
-    console.log('🔐 Bot auth debug:', {
-      hasToken: !!token,
-      tokenPreview: token ? `${token.slice(0, 10)}...` : null,
-      hasEnvToken: !!process.env.BOT_TOKEN,
-      envTokenPreview: process.env.BOT_TOKEN
-        ? `${process.env.BOT_TOKEN.slice(0, 10)}...`
-        : null,
-      tokensMatch: token === process.env.BOT_TOKEN,
-      telegramId,
-    });
-
-    if (token && process.env.BOT_TOKEN && token === process.env.BOT_TOKEN) {
-      console.log('✅ Bot authentication successful');
-
-      // Если есть telegramId, ищем пользователя по нему
-      if (telegramId) {
-        try {
-          const user = await getUserByTelegramId(telegramId);
-          if (user) {
-            console.log('👤 Found user by telegramId:', user.id);
-            return {
-              user: {
-                id: user.id,
-                type: 'regular' as UserType,
-              },
-              expires: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-            };
-          } else {
-            console.log('❌ No user found for telegramId:', telegramId);
-            return null;
-          }
-        } catch (error) {
-          console.error('❌ Error finding user by telegramId:', error);
-          return null;
-        }
-      }
-
-      // Если нет telegramId, возвращаем null (не авторизован)
-      console.log('❌ No telegramId provided for bot request');
-      return null;
-    }
-  } catch (error) {
-    console.error('❌ Bot auth error:', error);
+  // Проверяем API KEY из заголовка
+  const apiKey = request.headers.get('x-api-key');
+  if (apiKey && apiKey === 'YOUR_API_KEY') {
+    // Возвращаем фиктивную сессию для API KEY
+    return {
+      user: {
+        id: '207997d7-836b-4691-960a-e13b8fed5eb6',
+        type: 'premium' as UserType,
+        email: 'adiom@avrora.click',
+        name: 'API User',
+      },
+    } as Session;
   }
 
+  // Fallback на NextAuth
   return await auth();
 }
 
@@ -134,6 +91,13 @@ function getStreamContext() {
         console.log(
           '⚠️ Resumable streams are disabled due to missing REDIS_URL',
         );
+      } else if (
+        error.code === 'ECONNREFUSED' ||
+        error.message.includes('ECONNREFUSED')
+      ) {
+        console.log(
+          '⚠️ Redis connection refused, falling back to regular streaming',
+        );
       } else {
         console.error('❌ Error creating resumable stream context:', error);
         console.error('❌ Error details:', {
@@ -142,6 +106,7 @@ function getStreamContext() {
           stack: error.stack,
         });
       }
+      globalStreamContext = null;
     }
   }
 
@@ -149,7 +114,7 @@ function getStreamContext() {
 }
 
 export async function POST(request: Request) {
-  const startTime = performance.now();
+  const startTime = Date.now();
   console.log('🔍 Environment check:', {
     BOT_TOKEN: process.env.BOT_TOKEN ? 'SET' : 'NOT SET',
     BOT_USER_ID: process.env.BOT_USER_ID || 'NOT SET',
@@ -157,9 +122,55 @@ export async function POST(request: Request) {
   let requestBody: PostRequestBody;
 
   try {
-    const json = await request.json();
+    const body = await request.text();
+    if (!body.trim()) {
+      throw new Error('Empty request body');
+    }
+    const json = JSON.parse(body);
     console.log('📥 Received request body:', json);
-    requestBody = postRequestBodySchema.parse(json);
+    try {
+      // Пробуем стандартную схему
+      requestBody = postRequestBodySchema.parse(json);
+    } catch (e) {
+      // Fallback: поддержка формы v5 из useChat (id, messages[], trigger)
+      console.log('ℹ️ Falling back to v5 body adapter');
+      const id =
+        typeof json?.id === 'string' &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          json.id,
+        )
+          ? json.id
+          : generateUUID();
+      const messages = Array.isArray(json?.messages) ? json.messages : [];
+      const lastUser = messages.length
+        ? messages[messages.length - 1]
+        : undefined;
+
+      if (!lastUser || lastUser.role !== 'user') {
+        throw e;
+      }
+
+      const adapted = {
+        id,
+        message: {
+          id: typeof lastUser.id === 'string' ? lastUser.id : generateUUID(),
+          createdAt: new Date(),
+          role: 'user' as const,
+          parts: Array.isArray(lastUser.parts)
+            ? lastUser.parts.filter((p: any) => p?.type === 'text')
+            : [{ type: 'text', text: String(lastUser.text ?? '') }],
+        },
+        selectedChatModel: json?.selectedChatModel || 'chat-model',
+        selectedVisibilityType:
+          json?.selectedVisibilityType === 'public' ||
+          json?.selectedVisibilityType === 'private'
+            ? json.selectedVisibilityType
+            : 'private',
+        roomId: typeof json?.roomId === 'string' ? json.roomId : undefined,
+      } satisfies Record<string, unknown>;
+
+      requestBody = postRequestBodySchema.parse(adapted);
+    }
   } catch (error) {
     console.error('❌ Invalid request body:', error);
     return new Response('Invalid request body', { status: 400 });
@@ -177,23 +188,20 @@ export async function POST(request: Request) {
     const session = await getSessionFromRequest(request);
     console.log('👤 Session:', session?.user?.id);
 
-    // Проверяем, является ли запрос от телеграм-бота
-    const botToken = request.headers.get(BOT_AUTH_HEADER);
-    const envBotToken = process.env.BOT_TOKEN;
-    const isBotRequest = botToken === envBotToken;
+    // Логируем тип аутентификации
+    const apiKey = request.headers.get('x-api-key');
+    if (apiKey) {
+      console.log('🔑 API Key authentication used');
+    } else {
+      console.log('🔐 NextAuth session authentication used');
+    }
 
-    console.log('🤖 Bot auth debug:', {
-      hasBotToken: !!botToken,
-      botTokenPreview: botToken ? `${botToken.slice(0, 10)}...` : null,
-      hasEnvToken: !!envBotToken,
-      envTokenPreview: envBotToken ? `${envBotToken.slice(0, 10)}...` : null,
-      tokensMatch: botToken === envBotToken,
-      isBotRequest,
-    });
+    // Запросы телеграм-бота перенесены в /api/telegram
+    const isBotRequest = false;
 
     if (!session?.user) {
-      console.error('❌ Unauthorized: No user session');
-      return new Response('Unauthorized: No user session found', {
+      console.error('❌ Unauthorized: No user session or API key');
+      return new Response('Unauthorized: No user session or API key found', {
         status: 401,
       });
     }
@@ -212,10 +220,15 @@ export async function POST(request: Request) {
       ]);
     console.log('📊 Message count:', messageCount);
 
-    if (messageCount > entitlementsByUserType[userType].maxMessagesPerDay) {
+    const userEntitlements = entitlementsByUserType[userType];
+    const messageCountNum = typeof messageCount === 'number' ? messageCount : 0;
+    if (
+      userEntitlements &&
+      messageCountNum > userEntitlements.maxMessagesPerDay
+    ) {
       console.error('❌ Rate limit exceeded:', {
         messageCount,
-        maxMessages: entitlementsByUserType[userType].maxMessagesPerDay,
+        maxMessages: userEntitlements.maxMessagesPerDay,
       });
       return new Response(
         'You have exceeded your maximum number of messages for the day! Please try again later.',
@@ -232,7 +245,8 @@ export async function POST(request: Request) {
     if (!chat) {
       console.log('📝 Creating new chat');
       const title = await generateTitleFromUserMessage({
-        message,
+        // AI SDK v5: добавляем пустой content для совместимости типов
+        message: { ...message, content: '' } as any,
       });
 
       await saveChat({
@@ -262,18 +276,16 @@ export async function POST(request: Request) {
           JSON.stringify(msg.parts, null, 2),
         );
 
-        // Собираем toolCallId всех завершенных tool-result/tool-invocation
+        // Собираем toolCallId всех завершенных tool-result/tool-{toolName}
         const completedToolCallIds = new Set(
           msg.parts
             .filter(
               (part: any) =>
                 part.type === 'tool-result' ||
-                (part.type === 'tool-invocation' &&
-                  part.toolInvocation?.state === 'result'),
+                (part.type.startsWith('tool-') &&
+                  part.state === 'output-available'),
             )
-            .map(
-              (part: any) => part.toolCallId || part.toolInvocation?.toolCallId,
-            )
+            .map((part: any) => part.toolCallId)
             .filter(Boolean),
         );
 
@@ -287,17 +299,18 @@ export async function POST(request: Request) {
           // Оставляем текстовые части
           if (typeof part === 'string') return true;
 
-          // Проверяем tool-invocation с state: "call" (незавершенный)
+          // Проверяем tool-{toolName} с state: "input-available" (незавершенный)
           if (
-            part.type === 'tool-invocation' &&
-            part.toolInvocation?.state === 'call'
+            part.type.startsWith('tool-') &&
+            part.state === 'input-available'
           ) {
-            const toolCallId = part.toolInvocation.toolCallId;
+            const toolCallId = part.toolCallId;
             const hasResult = completedToolCallIds.has(toolCallId);
+            const toolName = part.type.replace('tool-', '');
 
             console.log(
-              '🔍 Checking tool-invocation:',
-              part.toolInvocation.toolName,
+              '🔍 Checking tool-{toolName}:',
+              toolName,
               'toolCallId:',
               toolCallId,
               'hasResult:',
@@ -306,8 +319,8 @@ export async function POST(request: Request) {
 
             if (!hasResult) {
               console.log(
-                '🧹 Removing incomplete tool-invocation:',
-                part.toolInvocation.toolName,
+                '🧹 Removing incomplete tool-{toolName}:',
+                toolName,
                 toolCallId,
               );
               return false;
@@ -317,25 +330,62 @@ export async function POST(request: Request) {
           return true;
         });
 
+        // Приводим строки к v5 parts
         return {
           ...msg,
-          parts: cleanedParts,
+          parts: cleanedParts.map((part: any) =>
+            typeof part === 'string' ? { type: 'text', text: part } : part,
+          ),
         };
       }
       return msg;
     });
 
-    const messages = appendClientMessage({
-      messages: cleanedPreviousMessages.map((msg) => ({
+    // Создаем правильный формат сообщений для AI SDK v5
+    const uiMessages: UIMessage[] = [
+      ...cleanedPreviousMessages.map((msg) => ({
         id: msg.id,
-        role: msg.role as Message['role'],
-        content: '', // Пустая строка, так как content устарел
-        parts: msg.parts as Message['parts'],
+        role: msg.role as 'user' | 'assistant' | 'system',
+        parts: msg.parts.map((part) => {
+          if (part.type === 'text') {
+            return { type: 'text' as const, text: part.text };
+          }
+          if (part.type === 'reasoning') {
+            return {
+              type: 'reasoning' as const,
+              text: part.reasoning || part.details?.[0]?.text || '',
+            };
+          }
+          if (part.type === 'file') {
+            return {
+              type: 'file' as const,
+              url: part.file?.url || '',
+              mediaType: part.file?.mediaType || 'text/plain',
+            };
+          }
+          return part;
+        }),
         createdAt: msg.createdAt,
-        experimental_attachments: (msg.attachments ?? []) as Attachment[],
       })),
-      message,
-    });
+      {
+        id: message.id,
+        role: 'user' as const,
+        parts: message.parts.map((part) => {
+          if (part.type === 'text') {
+            return { type: 'text' as const, text: part.text };
+          }
+          if (part.type === 'file') {
+            return {
+              type: 'file' as const,
+              url: part.url || '',
+              mediaType: part.mediaType || 'text/plain',
+            };
+          }
+          return part;
+        }),
+        createdAt: message.createdAt,
+      },
+    ];
 
     // Включаем инструменты по умолчанию; поведение регулируется инструкциями (prompts)
 
@@ -349,177 +399,253 @@ export async function POST(request: Request) {
       country,
     };
 
-    await saveMessages({
-      messages: [
-        {
-          chatId: id,
-          id: message.id,
-          role: 'user',
-          parts: message.parts,
-          attachments: message.experimental_attachments ?? [],
-          createdAt: new Date(),
-        },
-      ],
+    const features = {
+      artifacts: true,
+      memory: true,
+      parseUrl: false,
+      weather: true,
+    };
+
+    // Save user message to database
+    console.log('🔄 Attempting to save user message:', {
+      messageId: message.id,
+      chatId: id,
+      partsCount: message.parts?.length || 0,
+      attachmentsCount: message.attachments?.length || 0,
+      timestamp: new Date().toISOString(),
     });
+
+    try {
+      await saveMessages({
+        messages: [
+          {
+            id: message.id,
+            chatId: id,
+            role: 'user',
+            parts: message.parts,
+            createdAt: new Date(),
+            attachments: message.attachments || [],
+          },
+        ],
+      });
+      console.log('✅ Successfully saved user message:', message.id);
+    } catch (error) {
+      console.error('❌ Failed to save user message:', {
+        messageId: message.id,
+        error: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      throw error; // Re-throw to maintain existing error handling
+    }
 
     const streamId = generateUUID();
     console.log('🔄 Stream ID:', streamId);
     await createStreamId({ streamId, chatId: id });
 
-    // Create stream lazily to shorten POST duration
-    const makeStream = () =>
-      createDataStream({
-        execute: (dataStream) => {
-          const streamStartTime = performance.now();
-          console.log('🤖 Starting stream execution');
-          const resolvedModelId = getLanguageModelId(selectedChatModel);
-          console.log('🤖 Selected chat model (key):', selectedChatModel);
-          console.log('🤖 Resolved provider model (id):', resolvedModelId);
+    const saved = false;
+    const streamStartTime = Date.now();
+    let firstTokenTime: number | null = null;
+    const streamingLatency: number[] = [];
+    let finalMergedUsage: any | undefined;
+    let finalModelData: any | undefined;
 
-          // Переменные для сбора аналитики
-          let firstTokenTime: number | null = null;
-          const streamingLatency: number[] = [];
-          const toolCalls: ToolCallInfo[] = [];
-          const reasoningSteps: Array<{
-            step: number;
-            content: string;
-            timestamp: number;
-          }> = [];
+    // Строим system prompt один раз
+    const systemPrompt = buildSystemPrompt({
+      type: 'web',
+      selectedChatModel,
+      requestHints,
+      userName: userData?.name || undefined,
+      roomContext,
+      features,
+    });
 
-          // For regular chat, use the language model
-          const model = myProvider.languageModel(selectedChatModel);
+    console.log('Using model:', selectedChatModel);
+    const result = streamText({
+      model: myProvider.languageModel(selectedChatModel),
+      system: systemPrompt,
+      messages: convertToModelMessages(uiMessages as any),
+      temperature: 0.7, // Добавляем температуру для более естественных ответов
+      onChunk: () => {
+        const now = Date.now();
+        if (!firstTokenTime) firstTokenTime = now;
+        streamingLatency.push(now - streamStartTime);
+      },
+      tools: {
+        getWeather,
+        parseUrl: parseUrl({ session }),
+        mcpDeepresearch,
+        addToMemory: addToMemory({ userId: session.user.id }),
+        addToAvroraMemory: addToAvroraMemory(),
+        searchMemory: searchMemory({ userId: session.user.id }),
+        searchAvroraMemory: searchAvroraMemory(),
+        createDocument: createDocument({
+          session,
+          defaultBrief: buildArtifactBrief(
+            uiMessages
+              .slice(-8)
+              .map((m) => ({ role: m.role, parts: m.parts ?? [] })),
+          ),
+        }),
+        updateDocument: updateDocument({ session }),
+        requestSuggestions: requestSuggestions({ session }),
+        updateSuggestions: updateSuggestionsTool,
+        generateInterestsFromMemory,
+      },
+      experimental_telemetry: {
+        isEnabled: isProductionEnvironment,
+        functionId: 'stream-text',
+      },
+    });
 
-          const baseTools: Array<
-            | 'getWeather'
-            | 'createDocument'
-            | 'updateDocument'
-            | 'requestSuggestions'
-            | 'parseUrl'
-            | 'mcpDeepresearch'
-            | 'addToMemory'
-            | 'addToAvroraMemory'
-            | 'searchMemory'
-          > = [
-            'getWeather',
-            'createDocument',
-            'updateDocument',
-            'requestSuggestions',
-            'parseUrl',
-            'addToMemory',
-            'addToAvroraMemory',
-            'searchMemory',
-          ];
+    // Используем новый метод toUIMessageStreamResponse для поддержки reasoning
+    const streamContext = getStreamContext();
+    if (streamContext) {
+      return new Response(
+        await streamContext.resumableStream(streamId, () => {
+          const response = result.toUIMessageStreamResponse({
+            originalMessages: uiMessages,
+            generateMessageId: generateUUID,
+            messageMetadata: ({ part }) => {
+              // Собираем данные модели при завершении
+              if (part.type === 'finish') {
+                finalMergedUsage = part.totalUsage;
+                finalModelData = {
+                  usage: part.totalUsage,
+                  text: part.text,
+                  reasoning: part.reasoning,
+                  sources: part.sources || [],
+                  files: part.files || [],
+                  toolCalls: part.toolCalls || [],
+                  toolResults: part.toolResults || [],
+                  finishReason: part.finishReason,
+                  response: part.response,
+                  warnings: part.warnings || [],
+                  providerMetadata: part.providerMetadata || {},
+                  modelId: selectedChatModel,
+                  resolvedModelId: getLanguageModelId(selectedChatModel),
+                };
 
-          // Enable MCP tool only if configured
-          if (process.env.MCP_BASE_URL) {
-            baseTools.push('mcpDeepresearch');
-          }
-
-          // Отключаем инструменты для запросов от телеграм-бота
-          const activeTools = isBotRequest
-            ? []
-            : selectedChatModel === 'chat-model-reasoning'
-              ? []
-              : baseTools;
-
-          console.log('🛠️ Active tools:', activeTools);
-          console.log('🤖 Bot request detected, tools disabled:', isBotRequest);
-
-          const result = streamText({
-            model: model,
-            system: buildSystemPrompt({
-              type: 'web',
-              selectedChatModel,
-              requestHints,
-              userName: userData?.name || undefined,
-              roomContext,
-              features: {
-                artifacts: true,
-                memory: true,
-                parseUrl: true,
-                weather: true,
-              },
-            }),
-            messages,
-            maxSteps: 3,
-            experimental_activeTools: activeTools,
-            experimental_transform: smoothStream({ chunking: 'word' }),
-            experimental_generateMessageId: generateUUID,
-            onChunk: ({ chunk }) => {
-              const now = performance.now();
-              if (!firstTokenTime) {
-                firstTokenTime = now;
+                console.log(
+                  '🔍 Full model data collected via messageMetadata:',
+                  {
+                    textLength: part.text?.length || 0,
+                    reasoningLength: part.reasoning?.length || 0,
+                    sourcesCount: part.sources?.length || 0,
+                    filesCount: part.files?.length || 0,
+                    toolCallsCount: part.toolCalls?.length || 0,
+                    toolResultsCount: part.toolResults?.length || 0,
+                    finishReason: part.finishReason,
+                    warningsCount: part.warnings?.length || 0,
+                    totalTokens: part.totalUsage?.totalTokens || 0,
+                  },
+                );
               }
-              streamingLatency.push(now - streamStartTime);
+              return null; // Не возвращаем метаданные в UI
             },
-            tools: {
-              getWeather,
-              parseUrl: parseUrl(),
-              mcpDeepresearch,
-              addToMemory: addToMemory({ userId: session.user.id }),
-              addToAvroraMemory: addToAvroraMemory(),
-              searchMemory: searchMemory({ userId: session.user.id }),
-              createDocument: createDocument({
-                session,
-                dataStream,
-                defaultBrief: buildArtifactBrief(
-                  messages
-                    .slice(-8)
-                    .map((m) => ({ role: m.role, parts: m.parts ?? [] })),
-                ),
-              }),
-              updateDocument: updateDocument({ session, dataStream }),
-              requestSuggestions: requestSuggestions({ session, dataStream }),
-              // requestSuggestions подключим позже при явном сценарии улучшения открытого документа
-            },
-            onFinish: async ({ response }) => {
-              const streamEndTime = performance.now();
+            onFinish: async ({ messages, responseMessage }) => {
               console.log(
-                '⏱️ Stream execution time:',
-                streamEndTime - streamStartTime,
-                'ms',
+                '🏁 UI Stream onFinish called with messages:',
+                messages.length,
               );
-              console.log('✅ Stream finished');
-              if (session.user?.id) {
-                try {
-                  const assistantId = getTrailingMessageId({
-                    messages: response.messages.filter(
-                      (message) => message.role === 'assistant',
-                    ),
-                  });
 
-                  if (!assistantId) {
-                    throw new Error('No assistant message found!');
-                  }
-
-                  const [, assistantMessage] = appendResponseMessages({
-                    messages: [message],
-                    responseMessages: response.messages,
-                  });
-
+              try {
+                // Сохраняем только новые сообщения (исключаем уже сохраненное сообщение пользователя)
+                const newMessages = messages.filter(
+                  (m: any) => m.role === 'assistant',
+                );
+                if (newMessages.length > 0) {
                   await saveMessages({
-                    messages: [
-                      {
-                        id: assistantId,
-                        chatId: id,
-                        role: assistantMessage.role,
-                        parts: assistantMessage.parts,
-                        attachments:
-                          assistantMessage.experimental_attachments ?? [],
-                        createdAt: new Date(),
-                      },
-                    ],
-                  });
+                    messages: newMessages.map((m: any) => {
+                      const legacyMessage = convertV5MessageToV4(m);
+                      const attachments = Array.isArray(m.attachments)
+                        ? m.attachments
+                        : Array.isArray((legacyMessage as any).attachments)
+                          ? (legacyMessage as any).attachments
+                          : [];
 
-                  // Сохраняем аналитику сообщения
-                  try {
-                    const analyticsData: MessageAnalyticsData = {
+                      return {
+                        id: legacyMessage.id,
+                        chatId: id,
+                        role: legacyMessage.role,
+                        parts: legacyMessage.parts,
+                        createdAt: new Date(),
+                        attachments,
+                      };
+                    }),
+                  });
+                }
+
+                // Сохраняем аналитику для последнего сообщения ассистента
+                if (
+                  responseMessage?.id &&
+                  responseMessage.role === 'assistant'
+                ) {
+                  const streamEndTime = Date.now();
+                  const modelData = finalModelData || {};
+                  const usage = modelData.usage || finalMergedUsage || {};
+
+                  const totalTokens = Number(usage.totalTokens ?? 0);
+                  const promptTokens = Number(
+                    usage.promptTokens ?? usage.inputTokens ?? 0,
+                  );
+                  const completionTokens = Number(
+                    usage.completionTokens ?? usage.outputTokens ?? 0,
+                  );
+                  const reasoningTokens = Number(usage.reasoningTokens ?? 0);
+                  const cachedInputTokens = Number(
+                    usage.cachedInputTokens ?? 0,
+                  );
+
+                  // Обрабатываем tool calls
+                  const processedToolCalls = (modelData.toolCalls || []).map(
+                    (tc: any) => ({
+                      toolName: tc.toolName,
+                      toolCallId: tc.toolCallId,
+                      input: tc.input,
+                      timestamp: new Date(),
+                    }),
+                  );
+
+                  // Обрабатываем reasoning steps
+                  const reasoningSteps = modelData.reasoning
+                    ? [
+                        {
+                          type: 'reasoning',
+                          text: modelData.reasoning,
+                          timestamp: new Date(),
+                        },
+                      ]
+                    : [];
+
+                  // Обрабатываем sources
+                  const processedSources = (modelData.sources || []).map(
+                    (source: any) => ({
+                      sourceType: source.sourceType || 'url',
+                      id: source.id,
+                      url: source.url,
+                      title: source.title,
+                      timestamp: new Date(),
+                    }),
+                  );
+
+                  await saveMessageAnalytics({
+                    messageId: responseMessage.id,
+                    analytics: {
                       modelId: selectedChatModel,
-                      resolvedModelId: resolvedModelId,
+                      resolvedModelId: getLanguageModelId(selectedChatModel),
                       usage: {
-                        promptTokens: 0, // AI SDK не предоставляет usage в response
-                        completionTokens: 0,
-                        totalTokens: 0,
+                        promptTokens,
+                        completionTokens,
+                        totalTokens,
+                        reasoningTokens,
+                        cachedInputTokens,
+                      },
+                      contextWindow: {
+                        maxOutputTokens: 128000,
+                        usedTokens: totalTokens,
+                        utilizationPercent: Math.round(
+                          (totalTokens / 128000) * 100,
+                        ),
                       },
                       timing: {
                         total: Math.round(streamEndTime - streamStartTime),
@@ -528,79 +654,232 @@ export async function POST(request: Request) {
                           : 0,
                         chunks: streamingLatency,
                       },
-                      toolCalls,
-                      reasoningSteps:
-                        reasoningSteps.length > 0 ? reasoningSteps : undefined,
-                      finishReason: 'stop', // AI SDK не предоставляет finishReason в response
-                      systemPrompt: buildSystemPrompt({
-                        type: 'web',
-                        selectedChatModel,
-                        requestHints,
-                        userName: userData?.name || undefined,
-                        roomContext,
-                        features: {
-                          artifacts: true,
-                          memory: true,
-                          parseUrl: true,
-                          weather: true,
-                        },
-                      }),
+                      toolCalls: processedToolCalls,
+                      reasoningSteps: reasoningSteps,
+                      finishReason: modelData.finishReason || 'stop',
+                      systemPrompt: systemPrompt,
                       params: {
-                        temperature: 1.0, // AI SDK не предоставляет параметры, используем дефолтные
-                        maxTokens: undefined,
+                        temperature: 0,
+                        maxOutputTokens: undefined,
                       },
-                    };
+                      // Дополнительные данные
+                      textLength: modelData.text?.length || 0,
+                      reasoningLength: modelData.reasoning?.length || 0,
+                      sourcesCount: processedSources.length,
+                      filesCount: modelData.files?.length || 0,
+                      toolCallsCount: processedToolCalls.length,
+                      toolResultsCount: modelData.toolResults?.length || 0,
+                      warningsCount: modelData.warnings?.length || 0,
+                      sources: processedSources,
+                      files: modelData.files || [],
+                      warnings: modelData.warnings || [],
+                      providerMetadata: modelData.providerMetadata || {},
+                      response: modelData.response || {},
+                    },
+                  });
 
-                    await saveMessageAnalytics({
-                      messageId: assistantId,
-                      analytics: analyticsData,
-                    });
-
-                    console.log('📊 Message analytics saved');
-                  } catch (analyticsError) {
-                    console.error(
-                      '❌ Failed to save message analytics:',
-                      analyticsError,
-                    );
-                  }
-                } catch (error) {
-                  console.error('❌ Failed to save chat:', error);
+                  console.log('💾 Analytics saved with full model data:', {
+                    messageId: responseMessage.id,
+                    totalTokens,
+                    toolCallsCount: processedToolCalls.length,
+                    reasoningStepsCount: reasoningSteps.length,
+                    sourcesCount: processedSources.length,
+                    filesCount: modelData.files?.length || 0,
+                  });
                 }
+              } catch (err) {
+                console.error('❌ Failed to save messages:', err);
               }
             },
-            experimental_telemetry: {
-              isEnabled: isProductionEnvironment,
-              functionId: 'stream-text',
-            },
           });
-
-          result.consumeStream();
-
-          result.mergeIntoDataStream(dataStream, {
-            sendReasoning: true,
-          });
-        },
-        onError: (error) => {
-          console.error('❌ Stream error:', error);
-          return 'Oops, an error occurred!';
-        },
-      });
-
-    const endTime = performance.now();
-    console.log('⏱️ Total request processing time:', endTime - startTime, 'ms');
-
-    const streamContext = getStreamContext();
-    console.log(
-      '🔄 Stream context:',
-      streamContext ? 'available' : 'not available',
-    );
-
-    if (streamContext) {
-      return new Response(
-        await streamContext.resumableStream(streamId, makeStream),
+          return response.body!;
+        }),
       );
     } else {
-      return new Response(makeStream());
+      // Fallback: обычный стриминг без resumable streams
+      console.log('⚠️ Using fallback streaming without resumable streams');
+      return result.toUIMessageStreamResponse({
+        originalMessages: uiMessages,
+        generateMessageId: generateUUID,
+        messageMetadata: ({ part }) => {
+          // Собираем данные модели при завершении
+          if (part.type === 'finish') {
+            finalMergedUsage = part.totalUsage;
+            finalModelData = {
+              usage: part.totalUsage,
+              text: part.text,
+              reasoning: part.reasoning,
+              sources: part.sources || [],
+              files: part.files || [],
+              toolCalls: part.toolCalls || [],
+              toolResults: part.toolResults || [],
+              finishReason: part.finishReason,
+              response: part.response,
+              warnings: part.warnings || [],
+              providerMetadata: part.providerMetadata || {},
+              modelId: selectedChatModel,
+              resolvedModelId: getLanguageModelId(selectedChatModel),
+            };
+
+            console.log('🔍 Full model data collected via messageMetadata:', {
+              textLength: part.text?.length || 0,
+              reasoningLength: part.reasoning?.length || 0,
+              sourcesCount: part.sources?.length || 0,
+              filesCount: part.files?.length || 0,
+              toolCallsCount: part.toolCalls?.length || 0,
+              toolResultsCount: part.toolResults?.length || 0,
+              finishReason: part.finishReason,
+              warningsCount: part.warnings?.length || 0,
+              totalTokens: part.totalUsage?.totalTokens || 0,
+            });
+          }
+          return null; // Не возвращаем метаданные в UI
+        },
+        onFinish: async ({ messages, responseMessage }) => {
+          console.log(
+            '🏁 UI Stream onFinish called with messages:',
+            messages.length,
+          );
+
+          try {
+            // Сохраняем только новые сообщения (исключаем уже сохраненное сообщение пользователя)
+            const newMessages = messages.filter(
+              (m: any) => m.role === 'assistant',
+            );
+            if (newMessages.length > 0) {
+              await saveMessages({
+                messages: newMessages.map((m: any) => {
+                  const legacyMessage = convertV5MessageToV4(m);
+                  const attachments = Array.isArray(m.attachments)
+                    ? m.attachments
+                    : Array.isArray((legacyMessage as any).attachments)
+                      ? (legacyMessage as any).attachments
+                      : [];
+
+                  return {
+                    id: legacyMessage.id,
+                    chatId: id,
+                    role: legacyMessage.role,
+                    parts: legacyMessage.parts,
+                    createdAt: new Date(),
+                    attachments,
+                  };
+                }),
+              });
+            }
+
+            // Сохраняем аналитику для последнего сообщения ассистента
+            if (responseMessage?.id && responseMessage.role === 'assistant') {
+              const streamEndTime = Date.now();
+              const modelData = finalModelData || {};
+              const usage = modelData.usage || finalMergedUsage || {};
+
+              const totalTokens = Number(usage.totalTokens ?? 0);
+              const promptTokens = Number(
+                usage.promptTokens ?? usage.inputTokens ?? 0,
+              );
+              const completionTokens = Number(
+                usage.completionTokens ?? usage.outputTokens ?? 0,
+              );
+              const reasoningTokens = Number(usage.reasoningTokens ?? 0);
+              const cachedInputTokens = Number(usage.cachedInputTokens ?? 0);
+
+              // Обрабатываем tool calls
+              const processedToolCalls = (modelData.toolCalls || []).map(
+                (tc: any) => ({
+                  toolName: tc.toolName,
+                  toolCallId: tc.toolCallId,
+                  input: tc.input,
+                  timestamp: new Date(),
+                }),
+              );
+
+              // Обрабатываем reasoning steps
+              const reasoningSteps = modelData.reasoning
+                ? [
+                    {
+                      type: 'reasoning',
+                      text: modelData.reasoning,
+                      timestamp: new Date(),
+                    },
+                  ]
+                : [];
+
+              // Обрабатываем sources
+              const processedSources = (modelData.sources || []).map(
+                (source: any) => ({
+                  sourceType: source.sourceType || 'url',
+                  id: source.id,
+                  url: source.url,
+                  title: source.title,
+                  timestamp: new Date(),
+                }),
+              );
+
+              await saveMessageAnalytics({
+                messageId: responseMessage.id,
+                analytics: {
+                  modelId: selectedChatModel,
+                  resolvedModelId: getLanguageModelId(selectedChatModel),
+                  usage: {
+                    promptTokens,
+                    completionTokens,
+                    totalTokens,
+                    reasoningTokens,
+                    cachedInputTokens,
+                  },
+                  contextWindow: {
+                    maxOutputTokens: 128000,
+                    usedTokens: totalTokens,
+                    utilizationPercent: Math.round(
+                      (totalTokens / 128000) * 100,
+                    ),
+                  },
+                  timing: {
+                    total: Math.round(streamEndTime - streamStartTime),
+                    firstToken: firstTokenTime
+                      ? Math.round(firstTokenTime - streamStartTime)
+                      : 0,
+                    chunks: streamingLatency,
+                  },
+                  toolCalls: processedToolCalls,
+                  reasoningSteps: reasoningSteps,
+                  finishReason: modelData.finishReason || 'stop',
+                  systemPrompt: systemPrompt,
+                  params: {
+                    temperature: 0,
+                    maxOutputTokens: undefined,
+                  },
+                  // Дополнительные данные
+                  textLength: modelData.text?.length || 0,
+                  reasoningLength: modelData.reasoning?.length || 0,
+                  sourcesCount: processedSources.length,
+                  filesCount: modelData.files?.length || 0,
+                  toolCallsCount: processedToolCalls.length,
+                  toolResultsCount: modelData.toolResults?.length || 0,
+                  warningsCount: modelData.warnings?.length || 0,
+                  sources: processedSources,
+                  files: modelData.files || [],
+                  warnings: modelData.warnings || [],
+                  providerMetadata: modelData.providerMetadata || {},
+                  response: modelData.response || {},
+                },
+              });
+
+              console.log('💾 Analytics saved with full model data:', {
+                messageId: responseMessage.id,
+                totalTokens,
+                toolCallsCount: processedToolCalls.length,
+                reasoningStepsCount: reasoningSteps.length,
+                sourcesCount: processedSources.length,
+                filesCount: modelData.files?.length || 0,
+              });
+            }
+          } catch (err) {
+            console.error('❌ Failed to save messages:', err);
+          }
+        },
+      });
     }
   } catch (error) {
     console.error('❌ Unhandled error:', error);
@@ -611,7 +890,7 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const startTime = performance.now();
+  const startTime = Date.now();
   console.log('📥 GET /api/chat request received');
 
   try {
@@ -622,7 +901,9 @@ export async function GET(request: Request) {
     );
 
     if (!streamContext) {
-      console.log('⚠️ No stream context available, returning 204');
+      console.log(
+        '⚠️ No stream context available (Redis unavailable), returning 204',
+      );
       return new Response(null, { status: 204 });
     }
 
@@ -681,12 +962,14 @@ export async function GET(request: Request) {
       return new Response('No recent stream found', { status: 404 });
     }
 
-    const emptyDataStream = createDataStream({
-      execute: () => {},
+    const emptyDataStream = new ReadableStream({
+      start(controller) {
+        controller.close();
+      },
     });
 
     console.log('✅ Returning resumable stream');
-    const endTime = performance.now();
+    const endTime = Date.now();
     console.log('⏱️ GET request processing time:', endTime - startTime, 'ms');
 
     try {

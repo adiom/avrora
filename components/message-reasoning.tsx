@@ -7,12 +7,12 @@ import { Markdown } from './markdown';
 
 interface MessageReasoningProps {
   isLoading: boolean;
-  reasoning: string;
+  reasoningText: string;
 }
 
 export function MessageReasoning({
   isLoading,
-  reasoning,
+  reasoningText,
 }: MessageReasoningProps) {
   const [isExpanded, setIsExpanded] = useState(true);
 
@@ -69,7 +69,10 @@ export function MessageReasoning({
             style={{ overflow: 'hidden' }}
             className="pl-4 text-zinc-600 dark:text-zinc-400 border-l flex flex-col gap-4"
           >
-            <Markdown>{reasoning}</Markdown>
+            {/* Wrap in a div to ensure proper handling of markdown content */}
+            <div className="w-full">
+              <Markdown>{reasoningText}</Markdown>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Changelog - Canfly Avrora',
-  description: 'История изменений Canfly Avrora',
+  title: 'Changelog -  Avrora',
+  description: 'История изменений  Avrora',
 };
 
 interface ChangelogEntry {
@@ -223,7 +223,7 @@ const changelog: ChangelogEntry[] = [
     changes: [
       {
         type: 'added',
-        description: 'Начальная версия Canfly Avrora',
+        description: 'Начальная версия Avrora',
       },
       {
         type: 'added',

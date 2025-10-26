@@ -30,8 +30,20 @@ export function MessageAnalytics({ messageId }: MessageAnalyticsProps) {
     );
   }
 
-  if (error || !analytics) {
-    return null; // Не показываем если нет данных
+  if (error) {
+    return (
+      <div className="mt-2 text-sm text-red-500">
+        Ошибка загрузки аналитики: {error.message}
+      </div>
+    );
+  }
+
+  if (!analytics) {
+    return (
+      <div className="mt-2 text-sm text-muted-foreground">
+        Аналитика недоступна для сообщения {messageId}
+      </div>
+    );
   }
 
   const formatDuration = (ms: number) => {
@@ -85,9 +97,27 @@ export function MessageAnalytics({ messageId }: MessageAnalyticsProps) {
           <ChevronDown className="h-3 w-3" />
         )}
       </button>
-
       {isExpanded && (
         <div className="mt-3 space-y-3 text-sm">
+          {/* Отладочная информация */}
+          {process.env.NODE_ENV === 'development' && (
+            <div className="p-2 bg-yellow-50 border border-yellow-200 rounded-md text-xs">
+              <div className="font-medium text-yellow-800 mb-1">Отладка:</div>
+              <div>Message ID: {messageId}</div>
+              <div>Analytics ID: {analytics.id}</div>
+              <div>
+                Model: {analytics.modelId} → {analytics.resolvedModelId}
+              </div>
+              <div>
+                Tokens: {analytics.inputTokens} + {analytics.outputTokens} ={' '}
+                {analytics.totalTokens}
+              </div>
+              <div>Duration: {analytics.durationMs}ms</div>
+              <div className="mt-2 text-xs text-gray-600">
+                <div>Raw data: {JSON.stringify(analytics, null, 2)}</div>
+              </div>
+            </div>
+          )}
           {/* Модель и время */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="flex items-center gap-2 p-2 bg-muted/30 rounded-md">
@@ -115,29 +145,110 @@ export function MessageAnalytics({ messageId }: MessageAnalyticsProps) {
             </div>
           </div>
 
-          {/* Токены */}
+          {/* Токены и стоимость */}
           <div className="p-2 bg-muted/30 rounded-md">
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex items-center gap-2 mb-3">
               <Hash className="h-4 w-4 text-purple-600" />
-              <span className="font-medium">Токены</span>
+              <span className="font-medium">Токены и стоимость</span>
             </div>
-            <div className="grid grid-cols-3 gap-2 text-xs">
-              <div className="text-center">
-                <div className="text-muted-foreground">Prompt</div>
-                <div className="font-medium">
-                  {formatTokens(analytics.promptTokens)}
+
+            {/* Общая информация о токенах */}
+            <div className="grid grid-cols-2 gap-3 mb-3">
+              <div className="text-center p-2 bg-background rounded-md">
+                <div className="text-lg font-bold text-blue-600">
+                  {formatTokens(analytics.inputTokens)}
                 </div>
+                <div className="text-xs text-muted-foreground">Входные</div>
               </div>
-              <div className="text-center">
-                <div className="text-muted-foreground">Completion</div>
-                <div className="font-medium">
-                  {formatTokens(analytics.completionTokens)}
+              <div className="text-center p-2 bg-background rounded-md">
+                <div className="text-lg font-bold text-green-600">
+                  {formatTokens(analytics.outputTokens)}
                 </div>
+                <div className="text-xs text-muted-foreground">Выходные</div>
               </div>
-              <div className="text-center">
-                <div className="text-muted-foreground">Total</div>
-                <div className="font-medium">
+            </div>
+
+            {/* Детальная разбивка */}
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Всего токенов:</span>
+                <span className="font-mono">
                   {formatTokens(analytics.totalTokens)}
+                </span>
+              </div>
+
+              {analytics.reasoningTokens && analytics.reasoningTokens > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Рассуждения:</span>
+                  <span className="font-mono">
+                    {formatTokens(analytics.reasoningTokens)}
+                  </span>
+                </div>
+              )}
+
+              {analytics.cachedInputTokens &&
+                analytics.cachedInputTokens > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Кэш:</span>
+                    <span className="font-mono">
+                      {formatTokens(analytics.cachedInputTokens)}
+                    </span>
+                  </div>
+                )}
+
+              {/* Контекстное окно */}
+              {analytics.contextWindowMaxTokens && (
+                <div className="pt-2 border-t border-border/50">
+                  <div className="flex justify-between mb-1">
+                    <span className="text-muted-foreground">Контекст:</span>
+                    <span className="font-mono">
+                      {formatTokens(
+                        analytics.contextWindowUsedTokens ||
+                          analytics.totalTokens,
+                      )}{' '}
+                      / {formatTokens(analytics.contextWindowMaxTokens)}
+                    </span>
+                  </div>
+                  <div className="w-full bg-muted rounded-full h-2">
+                    <div
+                      className="bg-purple-600 h-2 rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.min(100, ((analytics.contextWindowUsedTokens || analytics.totalTokens) / analytics.contextWindowMaxTokens) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Стоимость */}
+              <div className="pt-2 border-t border-border/50">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Стоимость:</span>
+                  <span className="font-mono text-green-600">
+                    {(() => {
+                      // Примерные цены для разных моделей (в долларах за 1M токенов)
+                      const modelPricing: Record<
+                        string,
+                        { input: number; output: number }
+                      > = {
+                        'gpt-4o': { input: 2.5, output: 10.0 },
+                        'gpt-4o-mini': { input: 0.15, output: 0.6 },
+                        'o1-preview': { input: 15.0, output: 60.0 },
+                        'o1-mini': { input: 3.0, output: 12.0 },
+                      };
+
+                      const pricing =
+                        modelPricing[analytics.resolvedModelId] ||
+                        modelPricing['gpt-4o-mini'];
+                      const inputCost =
+                        (analytics.inputTokens / 1000000) * pricing.input;
+                      const outputCost =
+                        (analytics.outputTokens / 1000000) * pricing.output;
+                      const totalCost = inputCost + outputCost;
+
+                      return totalCost > 0 ? `$${totalCost.toFixed(4)}` : '—';
+                    })()}
+                  </span>
                 </div>
               </div>
             </div>
@@ -213,8 +324,8 @@ export function MessageAnalytics({ messageId }: MessageAnalyticsProps) {
                     Temperature: {(analytics.temperature / 100).toFixed(2)}
                   </div>
                 )}
-                {analytics.maxTokens && (
-                  <div>Max tokens: {analytics.maxTokens}</div>
+                {analytics.maxOutputTokens && (
+                  <div>Max tokens: {analytics.maxOutputTokens}</div>
                 )}
               </div>
             </div>

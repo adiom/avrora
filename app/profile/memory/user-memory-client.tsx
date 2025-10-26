@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { AvroraMemory } from '@/lib/db/schema';
-import { MemoryStats } from '@/lib/db/queries';
+import { useState, } from 'react';
+import type { AvroraMemory } from '@/lib/db/schema';
+import type { MemoryStats } from '@/lib/db/queries';
 
 interface UserMemoryClientProps {
   initialMemories: AvroraMemory[];
@@ -68,7 +68,7 @@ export function UserMemoryClient({
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="rounded-lg border bg-gradient-to-br from-blue-50 to-cyan-50 p-4">
           <div className="text-2xl font-bold text-blue-600">
-            {stats.totalMemories || 0}
+            {stats.total || 0}
           </div>
           <div className="text-sm text-gray-600">Всего воспоминаний</div>
         </div>
@@ -82,7 +82,7 @@ export function UserMemoryClient({
 
         <div className="rounded-lg border bg-gradient-to-br from-purple-50 to-pink-50 p-4">
           <div className="text-2xl font-bold text-purple-600">
-            {stats.uniqueTags || 0}
+            {stats.uniqueTags?.length || 0}
           </div>
           <div className="text-sm text-gray-600">Уникальных тегов</div>
         </div>

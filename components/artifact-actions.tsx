@@ -4,7 +4,6 @@ import { artifactDefinitions, type UIArtifact } from './artifact';
 import { type Dispatch, memo, type SetStateAction, useState } from 'react';
 import type { ArtifactActionContext } from './create-artifact';
 import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
 
 interface ArtifactActionsProps {
   artifact: UIArtifact;
@@ -62,7 +61,7 @@ function PureArtifactActions({
                 try {
                   await Promise.resolve(action.onClick(actionContext));
                 } catch (error) {
-                  toast.error('Failed to execute action');
+                  console.error('Failed to execute action');
                 } finally {
                   setIsLoading(false);
                 }

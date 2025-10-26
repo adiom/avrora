@@ -11,7 +11,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert-dialog';
 import { Loader2, CheckCircle2, XCircle } from 'lucide-react';
 
 interface BotSetupProps {

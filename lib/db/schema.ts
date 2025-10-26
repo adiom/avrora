@@ -18,7 +18,6 @@ import { isNull } from 'drizzle-orm';
 export const user = pgTable('User', {
   id: uuid('id').primaryKey().notNull().defaultRandom(),
   email: varchar('email', { length: 64 }).notNull(),
-  password: varchar('password', { length: 64 }),
   name: varchar('name', { length: 128 }),
   telegramId: varchar('telegramId', { length: 32 }),
   mcpModules: json('mcpModules'),
@@ -406,9 +405,20 @@ export const messageAnalytics = pgTable('MessageAnalytics', {
     .unique(), // 1:1 связь с Message_v2
   modelId: varchar('modelId', { length: 64 }).notNull(), // ключ модели из providers
   resolvedModelId: varchar('resolvedModelId', { length: 128 }).notNull(), // фактический ID провайдера
-  promptTokens: integer('promptTokens').notNull().default(0),
-  completionTokens: integer('completionTokens').notNull().default(0),
+  inputTokens: integer('promptTokens').notNull().default(0),
+  outputTokens: integer('completionTokens').notNull().default(0),
   totalTokens: integer('totalTokens').notNull().default(0),
+  reasoningTokens: integer('reasoningTokens').default(0),
+  cachedInputTokens: integer('cachedInputTokens').default(0),
+  contextWindowMaxTokens: integer('contextWindowMaxTokens')
+    .notNull()
+    .default(128000),
+  contextWindowUsedTokens: integer('contextWindowUsedTokens')
+    .notNull()
+    .default(0),
+  contextWindowUtilizationPercent: integer('contextWindowUtilizationPercent')
+    .notNull()
+    .default(0),
   durationMs: integer('durationMs').notNull().default(0), // общее время генерации
   firstTokenMs: integer('firstTokenMs').notNull().default(0), // time to first token
   streamingLatency: json('streamingLatency')
@@ -441,7 +451,7 @@ export const messageAnalytics = pgTable('MessageAnalytics', {
     .default('stop'), // stop/length/tool-calls/error
   systemPrompt: text('systemPrompt'), // для отладки
   temperature: integer('temperature'), // float как integer * 100
-  maxTokens: integer('maxTokens'),
+  maxOutputTokens: integer('maxTokens'),
   errorMessage: text('errorMessage'),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
 });

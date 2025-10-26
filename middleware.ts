@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import { isDevelopmentEnvironment } from './lib/constants';
-import { loadRuntimeConfig } from './lib/runtime-config';
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -27,8 +26,18 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Пропускаем запросы к верификации кода
+  if (pathname === '/api/auth/verify-code') {
+    return response;
+  }
+
+  // Пропускаем прямую верификацию кода
+  if (pathname === '/api/auth/verify-code-direct') {
+    return response;
+  }
+
   // Пропускаем запросы к коротким Magic Link
-  if (pathname.startsWith('/api/hi')) {
+  if (pathname.startsWith('/api/hi') || pathname.startsWith('/hi/')) {
     return response;
   }
 
@@ -57,6 +66,11 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Пропускаем запросы к API чата с API ключом (проверяем заголовок x-api-key)
+  if (pathname.startsWith('/api/chat') && request.headers.get('x-api-key')) {
+    return response;
+  }
+
   // Пропускаем запросы к API загрузки файлов с ботом (проверяем заголовок x-bot-token)
   if (
     pathname.startsWith('/api/files/upload') &&
@@ -65,40 +79,7 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Загружаем runtime конфигурацию из БД
-  await loadRuntimeConfig();
-
-  // Проверяем конфигурацию через API endpoint
-  try {
-    const setupCheckUrl = new URL('/api/setup/check', request.url);
-    const setupCheckResponse = await fetch(setupCheckUrl.toString(), {
-      headers: {
-        'x-forwarded-for': request.headers.get('x-forwarded-for') || '',
-        'x-forwarded-host': request.headers.get('x-forwarded-host') || '',
-        'x-forwarded-proto': request.headers.get('x-forwarded-proto') || 'http',
-      },
-    });
-
-    if (setupCheckResponse.ok) {
-      const setupStatus = await setupCheckResponse.json();
-      if (!setupStatus.configured) {
-        return NextResponse.redirect(new URL('/setup', request.url));
-      }
-    } else {
-      // Если API недоступен, показываем setup
-      return NextResponse.redirect(new URL('/setup', request.url));
-    }
-  } catch (error) {
-    // Если произошла ошибка, показываем setup
-    console.error('Setup check failed:', error);
-    return NextResponse.redirect(new URL('/setup', request.url));
-  }
-
-  // AUTH_SECRET теперь загружается из БД через runtime-config
-  // Проверка AUTH_SECRET удалена, так как конфигурация загружается из БД
-
-  // Убираем логику очистки cookies при смене AUTH_SECRET
-  // Это предотвращает проблемы с авторизацией
+  // AUTH_SECRET загружается из .env.local
 
   const token = await getToken({
     req: request,
@@ -107,27 +88,28 @@ export async function middleware(request: NextRequest) {
   });
 
   // Проверяем, не находимся ли мы уже на странице входа или регистрации
-  const isAuthPage = ['/login', '/register'].includes(pathname);
+  const isAuthPage = ['/login'].includes(pathname);
 
   // Перенаправляем неавторизованных пользователей на страницу входа,
   // только если они еще не на странице входа
+
+
   if (!token && !isAuthPage) {
     const redirectUrl = encodeURIComponent(pathname);
-    const baseUrl =
-      process.env.NEXT_PUBLIC_SITE_URL ||
-      process.env.NEXT_PUBLIC_APP_URL ||
-      (isDevelopmentEnvironment
-        ? `http://${request.nextUrl.host}`
-        : `https://${request.nextUrl.host}`);
-
     return NextResponse.redirect(
-      new URL(`/login?callbackUrl=${redirectUrl}`, baseUrl),
+      new URL(`/login`, request.url),
     );
   }
 
   // Запрещаем доступ к страницам входа и регистрации для авторизованных пользователей
-  if (token && ['/login', '/register'].includes(pathname)) {
+  if (token && ['/login'].includes(pathname)) {
     return NextResponse.redirect(new URL('/', request.url));
+  }
+
+  // Редиректим старый путь регистрации на /login
+  if (pathname === '/register') {
+    const url = new URL('/login', request.url);
+    return NextResponse.redirect(url);
   }
 
   // Получаем оригинальный хост из заголовков
@@ -160,7 +142,6 @@ export const config = {
     '/profile',
     '/api/:path*',
     '/login',
-    '/register',
 
     /*
      * Match all request paths except for the ones starting with:

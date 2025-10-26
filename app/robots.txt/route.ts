@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://canfly.org';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://avrora.click';
 
   const robots = `User-agent: *
 Allow: /

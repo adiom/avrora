@@ -1,219 +1,22 @@
 'use client';
-
-import type { UIMessage } from 'ai';
-import cx from 'classnames';
-import { AnimatePresence, motion } from 'framer-motion';
-import { memo, useState, useEffect } from 'react';
-import type { Vote } from '@/lib/db/schema';
-import { DocumentToolCall, DocumentToolResult } from './document';
-import { PencilEditIcon, SparklesIcon, LoaderIcon } from './icons';
-import { Markdown } from './markdown';
-import { MessageActions } from './message-actions';
-import { PreviewAttachment } from './preview-attachment';
-import { Weather } from './weather';
-import equal from 'fast-deep-equal';
-import { cn, sanitizeText } from '@/lib/utils';
-import { Button } from './ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
-import { MessageEditor } from './message-editor';
-import { DocumentPreview } from './document-preview';
-import { MessageReasoning } from './message-reasoning';
-import { MemoryBlock } from './memory-block';
-import { MessageAnalytics } from './message-analytics';
 import type { UseChatHelpers } from '@ai-sdk/react';
+import equal from 'fast-deep-equal';
+import { motion } from 'framer-motion';
+import { memo, useState } from 'react';
+import type { Vote } from '@/lib/db/schema';
+import type { ChatMessage } from '@/lib/types';
+import { cn, sanitizeText } from '@/lib/utils';
+import { useDataStream } from './data-stream-provider';
+import { DocumentPreview } from './document-preview';
+import { MessageContent } from './ai-elements/message';
+import { Response } from './ai-elements/response';
+import { SparklesIcon } from './icons';
+import { MessageActions } from './message-actions';
+import { MessageEditor } from './message-editor';
+import { MessageReasoning } from './message-reasoning';
+import { PreviewAttachment } from './preview-attachment';
 
-// --- parseUrl: типы событий и парсер NDJSON ---
-interface UrlAnalysisStatus {
-  type: 'url_analysis_status';
-  content: {
-    status: 'processing' | 'analyzing' | 'completed';
-    message: string;
-    url: string;
-  };
-}
-interface UrlContent {
-  type: 'url_content';
-  content: {
-    url: string;
-    title: string;
-    description: string;
-    contentLength: number;
-    wordCount: number;
-    metadata: Record<string, any>;
-  };
-}
-interface UrlAnalysisResult {
-  type: 'url_analysis';
-  content: {
-    id: string;
-    url: string;
-    analysisType: string;
-    result: any;
-    timestamp: string;
-  };
-}
-interface UrlAnalysisError {
-  type: 'url_analysis_error';
-  content: { error: string; url: string };
-}
-type UrlEvent =
-  | UrlAnalysisStatus
-  | UrlContent
-  | UrlAnalysisResult
-  | UrlAnalysisError;
-
-function parseNdjson(input: string): UrlEvent[] {
-  if (typeof input !== 'string') return [];
-  return input
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      try {
-        return JSON.parse(line) as UrlEvent;
-      } catch {
-        return null as unknown as UrlEvent;
-      }
-    })
-    .filter(Boolean) as UrlEvent[];
-}
-
-function UrlAnalysisView({ data }: { data: string }) {
-  const events = parseNdjson(data);
-
-  const model = events.reduce(
-    (acc, ev: UrlEvent) => {
-      if (ev.type === 'url_analysis_status') {
-        acc.status = ev.content.status;
-        acc.statusMessage = ev.content.message;
-        acc.url = ev.content.url;
-      } else if (ev.type === 'url_content') {
-        acc.url = ev.content.url;
-        acc.title = ev.content.title;
-        acc.description = ev.content.description;
-        acc.wordCount = ev.content.wordCount;
-        acc.metadata = ev.content.metadata || {};
-      } else if (ev.type === 'url_analysis') {
-        acc.analysisType = ev.content.analysisType;
-        acc.analysis = ev.content.result;
-        acc.timestamp = ev.content.timestamp;
-      } else if (ev.type === 'url_analysis_error') {
-        acc.error = ev.content.error;
-        acc.url = ev.content.url;
-      }
-      return acc;
-    },
-    {
-      url: '',
-      status: undefined as undefined | 'processing' | 'analyzing' | 'completed',
-      statusMessage: '',
-      title: '',
-      description: '',
-      wordCount: undefined as number | undefined,
-      metadata: {} as Record<string, any>,
-      analysisType: '' as string,
-      analysis: undefined as any,
-      error: '' as string,
-      timestamp: '' as string,
-    },
-  );
-
-  if (!events.length) {
-    return (
-      <div className="prose prose-sm max-w-none dark:prose-invert">
-        <div className="text-muted-foreground">Нет данных анализа</div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="prose prose-sm max-w-none dark:prose-invert">
-      <div className="space-y-4">
-        <div className="rounded-lg border p-3">
-          <div className="text-xs text-muted-foreground">URL</div>
-          <div className="font-medium break-all">{model.url || '—'}</div>
-        </div>
-
-        {(model.title || model.description || model.wordCount != null) && (
-          <div className="rounded-lg border p-3 space-y-2">
-            <div className="font-semibold">Краткая информация</div>
-            {model.title && (
-              <div>
-                <span className="text-xs text-muted-foreground">
-                  Заголовок:
-                </span>{' '}
-                {model.title}
-              </div>
-            )}
-            {model.description && (
-              <div className="text-sm text-muted-foreground">
-                {model.description}
-              </div>
-            )}
-            {model.wordCount != null && (
-              <div className="text-xs text-muted-foreground">
-                Слов: {model.wordCount}
-              </div>
-            )}
-          </div>
-        )}
-
-        {model.status && (
-          <div className="rounded-lg border p-3 flex items-center gap-2">
-            {(model.status === 'processing' ||
-              model.status === 'analyzing') && (
-              <div className="animate-spin">
-                <LoaderIcon />
-              </div>
-            )}
-            <div>
-              <div className="font-medium">
-                {model.status === 'processing'
-                  ? 'Получение содержимого…'
-                  : model.status === 'analyzing'
-                    ? 'Анализирую…'
-                    : 'Завершено'}
-              </div>
-              {model.statusMessage && (
-                <div className="text-xs text-muted-foreground">
-                  {model.statusMessage}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {model.error && (
-          <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-3">
-            <div className="font-semibold text-destructive">Ошибка</div>
-            <div className="text-sm">{model.error}</div>
-          </div>
-        )}
-
-        {model.analysis && (
-          <div className="rounded-lg border p-3 space-y-2">
-            <div className="font-semibold">
-              Результат анализа
-              {model.analysisType ? ` (${model.analysisType})` : ''}
-            </div>
-            {typeof model.analysis === 'string' ? (
-              <Markdown>{model.analysis}</Markdown>
-            ) : (
-              <pre className="text-xs overflow-auto">
-                {JSON.stringify(model.analysis, null, 2)}
-              </pre>
-            )}
-            {model.timestamp && (
-              <div className="text-xs text-muted-foreground">
-                {new Date(model.timestamp).toLocaleString()}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+import { ToolWithCode } from './ai-elements/tool-with-code';
 
 const PurePreviewMessage = ({
   chatId,
@@ -221,562 +24,272 @@ const PurePreviewMessage = ({
   vote,
   isLoading,
   setMessages,
-  reload,
+  regenerate,
   isReadonly,
   requiresScrollPadding,
 }: {
   chatId: string;
-  message: UIMessage;
+  message: ChatMessage;
   vote: Vote | undefined;
   isLoading: boolean;
-  setMessages: UseChatHelpers['setMessages'];
-  reload: UseChatHelpers['reload'];
+  setMessages: UseChatHelpers<ChatMessage>['setMessages'];
+  regenerate: UseChatHelpers<ChatMessage>['regenerate'];
   isReadonly: boolean;
   requiresScrollPadding: boolean;
 }) => {
   const [mode, setMode] = useState<'view' | 'edit'>('view');
 
+  const attachmentsFromMessage = (message.parts ?? []).filter(
+    (part: any) => part.type === 'file',
+  ) as Array<any>;
+
+  useDataStream();
+
   return (
-    <AnimatePresence>
-      <motion.div
-        data-testid={`message-${message.role}`}
-        className="w-full mx-auto max-w-3xl px-4 group/message"
-        initial={{ y: 5, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        data-role={message.role}
+    <motion.div
+      animate={{ opacity: 1 }}
+      className="group/message w-full"
+      data-role={message.role}
+      data-testid={`message-${message.role}`}
+      initial={{ opacity: 0 }}
+    >
+      <div
+        className={cn('flex w-full items-start gap-3 md:gap-4', {
+          'justify-end': message.role === 'user' && mode !== 'edit',
+          'justify-start': message.role === 'assistant',
+        })}
       >
+        {message.role === 'assistant' && (
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 via-teal-400 to-violet-400 shadow-lg ring-2 ring-cyan-400/30 hover:shadow-xl hover:shadow-cyan-400/20 transition-all duration-300">
+            <SparklesIcon size={18} className="text-white" />
+          </div>
+        )}
+
         <div
-          className={cn(
-            'flex gap-4 w-full group-data-[role=user]/message:ml-auto group-data-[role=user]/message:max-w-2xl',
-            {
-              'w-full': mode === 'edit',
-              'group-data-[role=user]/message:w-fit': mode !== 'edit',
-            },
-          )}
+          className={cn('flex flex-col', {
+            'gap-3 md:gap-4': message.parts?.some(
+              (p) => p.type === 'text' && p.text?.trim(),
+            ),
+            'min-h-96': message.role === 'assistant' && requiresScrollPadding,
+            'w-full':
+              (message.role === 'assistant' &&
+                message.parts?.some(
+                  (p) => p.type === 'text' && p.text?.trim(),
+                )) ||
+              mode === 'edit',
+            'max-w-[calc(100%-3rem)] sm:max-w-[min(fit-content,85%)]':
+              message.role === 'user' && mode !== 'edit',
+          })}
         >
-          {message.role === 'assistant' && (
-            <div className="size-8 flex items-center rounded-full justify-center ring-1 shrink-0 ring-border bg-background">
-              <div className="translate-y-px">
-                <SparklesIcon size={14} />
-              </div>
+          {attachmentsFromMessage.length > 0 && (
+            <div
+              className="flex flex-row justify-end gap-2 mb-2"
+              data-testid={'message-attachments'}
+            >
+              {attachmentsFromMessage.map((attachment, index) => (
+                <PreviewAttachment
+                  attachment={{
+                    name: attachment.filename ?? 'file',
+                    contentType: attachment.mediaType,
+                    url: attachment.url,
+                  }}
+                  key={`attachment-${message.id}-${index}`}
+                />
+              ))}
             </div>
           )}
 
-          <div
-            className={cn('flex flex-col gap-4 w-full', {
-              'min-h-96': message.role === 'assistant' && requiresScrollPadding,
-            })}
-          >
-            {message.experimental_attachments &&
-              message.experimental_attachments.length > 0 && (
-                <div
-                  data-testid={`message-attachments`}
-                  className="flex flex-row justify-end gap-2"
-                >
-                  {message.experimental_attachments.map((attachment) => (
-                    <PreviewAttachment
-                      key={attachment.url}
-                      attachment={attachment}
-                    />
-                  ))}
-                </div>
-              )}
+          {message.parts?.map((part: any, index: number) => {
+            const partAny = part as any;
+            const { type } = partAny;
+            const key = `message-${message.id}-part-${index}`;
 
-            {message.parts?.map((part, index) => {
-              const { type } = part;
-              const key = `message-${message.id}-part-${index}`;
+            if (type === 'reasoning' && partAny.text?.trim().length > 0) {
+              return (
+                <MessageReasoning
+                  isLoading={isLoading}
+                  key={key}
+                  reasoningText={partAny.text}
+                />
+              );
+            }
 
-              if (type === 'reasoning') {
+            if (type === 'text') {
+              if (mode === 'view') {
                 return (
-                  <MessageReasoning
-                    key={key}
-                    isLoading={isLoading}
-                    reasoning={part.reasoning}
-                  />
+                  <div key={key}>
+                    <MessageContent
+                      variant="flat"
+                      className={cn({
+                        'w-fit break-words rounded-3xl px-5 py-4 text-right text-white shadow-lg bg-gradient-to-br from-sky-400 via-violet-400 to-pink-400 hover:shadow-xl hover:shadow-pink-400/30 transition-all duration-300':
+                          message.role === 'user',
+                        'bg-white/60 backdrop-blur-sm dark:bg-slate-800/60 rounded-3xl px-5 py-4 text-left shadow-lg border border-orange-200/50 dark:border-slate-600/50 hover:shadow-xl hover:shadow-orange-200/20 dark:hover:shadow-slate-600/20 transition-all duration-300':
+                          message.role === 'assistant',
+                      })}
+                      data-testid="message-content"
+                    >
+                      <Response>{sanitizeText(partAny.text)}</Response>
+                    </MessageContent>
+                  </div>
                 );
               }
 
-              if (type === 'text') {
-                if (mode === 'view') {
-                  return (
-                    <div key={key} className="flex flex-row gap-2 items-start">
-                      {message.role === 'user' && !isReadonly && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              data-testid="message-edit-button"
-                              variant="ghost"
-                              className="px-2 h-fit rounded-full text-muted-foreground opacity-0 group-hover/message:opacity-100"
-                              onClick={() => {
-                                setMode('edit');
-                              }}
-                            >
-                              <PencilEditIcon />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>Edit message</TooltipContent>
-                        </Tooltip>
-                      )}
-
-                      <div
-                        data-testid="message-content"
-                        className={cn('flex flex-col gap-4', {
-                          'bg-primary text-primary-foreground px-3 py-2 rounded-xl':
-                            message.role === 'user',
-                        })}
-                      >
-                        <Markdown>{sanitizeText(part.text)}</Markdown>
-                      </div>
-                    </div>
-                  );
-                }
-
-                if (mode === 'edit') {
-                  return (
-                    <div key={key} className="flex flex-row gap-2 items-start">
-                      <div className="size-8" />
-
+              if (mode === 'edit') {
+                return (
+                  <div
+                    className="flex w-full flex-row items-start gap-3"
+                    key={key}
+                  >
+                    <div className="size-9" />
+                    <div className="min-w-0 flex-1">
                       <MessageEditor
                         key={message.id}
                         message={message}
-                        setMode={setMode}
+                        regenerate={regenerate}
                         setMessages={setMessages}
-                        reload={reload}
+                        setMode={setMode}
                       />
                     </div>
-                  );
-                }
+                  </div>
+                );
+              }
+            }
+
+            if (
+              type === 'tool-getWeather' ||
+              type === 'tool-requestSuggestions' ||
+              type === 'tool-addToMemory' ||
+              type === 'tool-addToAvroraMemory' ||
+              type === 'tool-searchMemory' ||
+              type === 'tool-updateSuggestions'
+            ) {
+              return <ToolWithCode part={part} isReadonly={isReadonly} />;
+            }
+
+            if (type === 'tool-createDocument') {
+              const { toolCallId } = partAny;
+
+              if (partAny.output && 'error' in partAny.output) {
+                return (
+                  <div
+                    className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-500 dark:bg-red-950/50"
+                    key={toolCallId}
+                  >
+                    Error creating document: {String(partAny.output.error)}
+                  </div>
+                );
               }
 
-              if (type === 'tool-invocation') {
-                const { toolInvocation } = part;
-                const { toolName, toolCallId, state } = toolInvocation;
+              return (
+                <DocumentPreview
+                  isReadonly={isReadonly}
+                  key={toolCallId}
+                  result={partAny.output as any}
+                />
+              );
+            }
 
-                if (state === 'call') {
-                  const { args } = toolInvocation;
+            if (type === 'tool-updateDocument') {
+              const { toolCallId } = partAny;
 
-                  return (
-                    <div
-                      key={toolCallId}
-                      className={cx({
-                        skeleton: ['getWeather'].includes(toolName),
-                      })}
-                    >
-                      {toolName === 'getWeather' ? (
-                        <Weather />
-                      ) : toolName === 'createDocument' ? (
-                        <DocumentPreview isReadonly={isReadonly} args={args} />
-                      ) : toolName === 'updateDocument' ? (
-                        <DocumentToolCall
-                          type="update"
-                          args={args}
-                          isReadonly={isReadonly}
-                        />
-                      ) : toolName === 'requestSuggestions' ? (
-                        <DocumentToolCall
-                          type="request-suggestions"
-                          args={args}
-                          isReadonly={isReadonly}
-                        />
-                      ) : toolName === 'mcpDeepresearch' ? (
-                        <DeepResearchMessage />
-                      ) : toolName === 'parseUrl' ? (
-                        <div className="rounded-lg border p-3 flex items-center gap-2">
-                          <div className="animate-spin">
-                            <LoaderIcon />
-                          </div>
-                          <div>
-                            <div className="font-medium">
-                              Анализирую страницу…
-                            </div>
-                            <div className="text-xs text-muted-foreground break-all">
-                              {args?.url}
-                              {args?.analysisType
-                                ? ` • ${args.analysisType}`
-                                : ''}
-                            </div>
-                          </div>
-                        </div>
-                      ) : null}
-                    </div>
-                  );
-                }
-
-                if (state === 'result') {
-                  const { result } = toolInvocation;
-
-                  return (
-                    <div key={toolCallId}>
-                      {toolName === 'getWeather' ? (
-                        <Weather weatherAtLocation={result} />
-                      ) : toolName === 'createDocument' ? (
-                        <DocumentPreview
-                          isReadonly={isReadonly}
-                          result={result}
-                        />
-                      ) : toolName === 'updateDocument' ? (
-                        <DocumentToolResult
-                          type="update"
-                          result={result}
-                          isReadonly={isReadonly}
-                        />
-                      ) : toolName === 'requestSuggestions' ? (
-                        <DocumentToolResult
-                          type="request-suggestions"
-                          result={result}
-                          isReadonly={isReadonly}
-                        />
-                      ) : toolName === 'mcpDeepresearch' ? (
-                        <DeepResearchResult result={result} />
-                      ) : toolName === 'parseUrl' ? (
-                        typeof result === 'string' ? (
-                          <UrlAnalysisView data={result} />
-                        ) : (
-                          <pre className="text-xs overflow-auto">
-                            {JSON.stringify(result, null, 2)}
-                          </pre>
-                        )
-                      ) : toolName === 'searchMemory' ||
-                        toolName === 'addToMemory' ||
-                        toolName === 'addToAvroraMemory' ? (
-                        <MemoryBlock>{result}</MemoryBlock>
-                      ) : (
-                        <pre>{JSON.stringify(result, null, 2)}</pre>
-                      )}
-                    </div>
-                  );
-                }
+              if (partAny.output && 'error' in partAny.output) {
+                return (
+                  <div
+                    className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-500 dark:bg-red-950/50"
+                    key={toolCallId}
+                  >
+                    Error updating document: {String(partAny.output.error)}
+                  </div>
+                );
               }
-            })}
 
-            {!isReadonly && (
-              <MessageActions
-                key={`action-${message.id}`}
-                chatId={chatId}
-                message={message}
-                vote={vote}
-                isLoading={isLoading}
-              />
-            )}
+              return (
+                <div className="relative" key={toolCallId}>
+                  <DocumentPreview
+                    args={{
+                      ...((partAny.output as any) || {}),
+                      isUpdate: true,
+                    }}
+                    isReadonly={isReadonly}
+                    result={partAny.output as any}
+                  />
+                </div>
+              );
+            }
 
-            {message.role === 'assistant' && !isLoading && (
-              <MessageAnalytics messageId={message.id} />
-            )}
-          </div>
+            return null;
+          })}
+
+          {!isReadonly && (
+            <MessageActions
+              chatId={chatId}
+              isLoading={isLoading}
+              key={`action-${message.id}`}
+              message={message}
+              setMode={setMode}
+              vote={vote}
+            />
+          )}
         </div>
-      </motion.div>
-    </AnimatePresence>
+      </div>
+    </motion.div>
   );
 };
 
 export const PreviewMessage = memo(
   PurePreviewMessage,
   (prevProps, nextProps) => {
-    if (prevProps.isLoading !== nextProps.isLoading) return false;
-    if (prevProps.message.id !== nextProps.message.id) return false;
-    if (prevProps.requiresScrollPadding !== nextProps.requiresScrollPadding)
+    if (prevProps.isLoading !== nextProps.isLoading) {
       return false;
-    if (!equal(prevProps.message.parts, nextProps.message.parts)) return false;
-    if (!equal(prevProps.vote, nextProps.vote)) return false;
+    }
+    if (prevProps.message.id !== nextProps.message.id) {
+      return false;
+    }
+    if (prevProps.requiresScrollPadding !== nextProps.requiresScrollPadding) {
+      return false;
+    }
+    if (!equal(prevProps.message.parts, nextProps.message.parts)) {
+      return false;
+    }
+    if (!equal(prevProps.vote, nextProps.vote)) {
+      return false;
+    }
 
-    return true;
+    return false;
   },
 );
 
-interface ThinkingMessageProps {
-  status: 'submitted' | 'streaming' | 'ready' | 'idle';
-  messages?: Array<UIMessage>;
-}
-
-export const ThinkingMessage = ({
-  status,
-  messages = [],
-}: ThinkingMessageProps) => {
-  const [dots, setDots] = useState('');
-  const [phase, setPhase] = useState(0);
-  const [elapsed, setElapsed] = useState(0);
-  const [actionLog, setActionLog] = useState<string[]>([]);
-
-  const phases = [
-    'Анализирую запрос...',
-    'Ищу в памяти...',
-    'Генерирую ответ...',
-    'Почти готово...',
-  ];
-
-  // Получаем информацию о текущих tool calls
-  const getCurrentToolCalls = () => {
-    if (!messages.length) return [];
-
-    const lastMessage = messages[messages.length - 1];
-    if (lastMessage.role !== 'assistant' || !lastMessage.parts) return [];
-
-    return lastMessage.parts
-      .filter(
-        (part: any) =>
-          part.type === 'tool-invocation' &&
-          part.toolInvocation?.state === 'call',
-      )
-      .map((part: any) => part.toolInvocation.toolName);
-  };
-
-  const currentToolCalls = getCurrentToolCalls();
-  const hasActiveTools = currentToolCalls.length > 0;
-
-  // Отслеживаем изменения в tool calls и добавляем в лог
-  useEffect(() => {
-    if (hasActiveTools) {
-      const toolNames = currentToolCalls.map((tool) => {
-        switch (tool) {
-          case 'searchMemory':
-            return 'поиск в памяти';
-          case 'addToMemory':
-            return 'сохранение в память';
-          case 'addToAvroraMemory':
-            return 'сохранение в память Авроры';
-          case 'getWeather':
-            return 'получение погоды';
-          case 'createDocument':
-            return 'создание документа';
-          case 'updateDocument':
-            return 'обновление документа';
-          case 'parseUrl':
-            return 'анализ ссылки';
-          case 'mcpDeepresearch':
-            return 'глубокое исследование';
-          default:
-            return tool;
-        }
-      });
-
-      const newAction = `🔧 Запускаю ${toolNames.join(', ')}...`;
-      setActionLog((prev) => {
-        if (!prev.includes(newAction)) {
-          return [...prev, newAction];
-        }
-        return prev;
-      });
-    }
-  }, [currentToolCalls, hasActiveTools]);
-
-  // Отслеживаем завершение обработки
-  useEffect(() => {
-    if (status === 'ready' || status === 'idle') {
-      const completedAction = '✅ Обработка завершена';
-      setActionLog((prev) => {
-        if (!prev.includes(completedAction)) {
-          return [...prev, completedAction];
-        }
-        return prev;
-      });
-    }
-  }, [status]);
-
-  // Добавляем начальное действие при первом рендере
-  useEffect(() => {
-    if (messages.length > 0 && actionLog.length === 0) {
-      const initialAction = '🚀 Начинаю обработку запроса...';
-      setActionLog([initialAction]);
-    }
-  }, [messages.length, actionLog.length]);
-
-  useEffect(() => {
-    const start = Date.now();
-
-    const dotsInterval = setInterval(() => {
-      setDots((prev) => (prev.length >= 3 ? '' : `${prev}.`));
-    }, 500);
-
-    const phaseInterval = setInterval(() => {
-      setPhase((prev) => (prev + 1) % phases.length);
-    }, 3000);
-
-    const timerInterval = setInterval(() => {
-      setElapsed(Math.floor((Date.now() - start) / 1000));
-    }, 1000);
-
-    return () => {
-      clearInterval(dotsInterval);
-      clearInterval(phaseInterval);
-      clearInterval(timerInterval);
-    };
-  }, []);
-
-  // Определяем текущее сообщение
-  const getCurrentMessage = () => {
-    if (status === 'ready' || status === 'idle') {
-      return 'ОК';
-    }
-
-    if (hasActiveTools) {
-      return 'Выполняю инструменты...';
-    }
-
-    return phases[phase];
-  };
-
-  const getStatusIcon = () => {
-    if (status === 'ready' || status === 'idle') {
-      return <div className="w-2 h-2 bg-green-500 rounded-full" />;
-    }
-
-    if (hasActiveTools) {
-      return (
-        <div className="animate-spin w-2 h-2 border-2 border-blue-500 border-t-transparent rounded-full" />
-      );
-    }
-
-    return <div className="animate-pulse w-2 h-2 bg-blue-500 rounded-full" />;
-  };
-
-  return (
-    <motion.div
-      data-testid="message-assistant-loading"
-      className="w-full mx-auto max-w-3xl px-4 group/message"
-      initial={{ y: 5, opacity: 0 }}
-      animate={{ y: 0, opacity: 1, transition: { delay: 0.5 } }}
-      data-role="assistant"
-    >
-      <div className="flex gap-4 w-full">
-        <div className="size-8 flex items-center rounded-full justify-center ring-1 shrink-0 ring-border">
-          <div className="animate-pulse">
-            <SparklesIcon size={14} />
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2 w-full">
-          <div className="flex flex-col gap-4 text-muted-foreground">
-            <div className="flex items-center gap-2">
-              {getStatusIcon()}
-              <span>{getCurrentMessage()}</span>
-              {status !== 'ready' && status !== 'idle' && (
-                <span className="animate-pulse">{dots}</span>
-              )}
-            </div>
-
-            {/* Лог действий Авроры */}
-            {actionLog.length > 0 && (
-              <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-3 border">
-                <div className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-2">
-                  Действия Авроры:
-                </div>
-                <div className="space-y-1">
-                  {actionLog.map((action, index) => (
-                    <div
-                      key={`${action}-${index}`}
-                      className="text-xs text-gray-700 dark:text-gray-300"
-                    >
-                      {action}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="text-xs text-muted-foreground/70">
-              {status === 'ready' || status === 'idle'
-                ? 'Готово к работе'
-                : elapsed > 5
-                  ? `Обрабатываю уже ${elapsed}с...`
-                  : 'Это может занять несколько секунд...'}
-            </div>
-          </div>
-        </div>
-      </div>
-    </motion.div>
-  );
-};
-
-export const DeepResearchMessage = () => {
+export const ThinkingMessage = () => {
   const role = 'assistant';
 
   return (
     <motion.div
-      data-testid="message-assistant-researching"
-      className="w-full mx-auto max-w-3xl px-4 group/message min-h-96"
-      initial={{ y: 5, opacity: 0 }}
-      animate={{ y: 0, opacity: 1, transition: { delay: 1 } }}
+      animate={{ opacity: 1 }}
+      className="group/message w-full"
       data-role={role}
+      data-testid="message-assistant-loading"
+      exit={{ opacity: 0, transition: { duration: 0.5 } }}
+      initial={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
     >
-      <div
-        className={cx(
-          'flex gap-4 group-data-[role=user]/message:px-3 w-full group-data-[role=user]/message:w-fit group-data-[role=user]/message:ml-auto group-data-[role=user]/message:max-w-2xl group-data-[role=user]/message:py-2 rounded-xl',
-          {
-            'group-data-[role=user]/message:bg-muted': true,
-          },
-        )}
-      >
-        <div className="size-8 flex items-center rounded-full justify-center ring-1 shrink-0 ring-border">
-          <SparklesIcon size={14} />
+      <div className="flex items-start justify-start gap-3 md:gap-4">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 via-teal-400 to-violet-400 shadow-lg ring-2 ring-cyan-400/30">
+          <SparklesIcon size={18} className="text-white" />
         </div>
 
-        <div className="flex flex-col gap-2 w-full">
-          <div className="flex flex-col gap-4 text-muted-foreground">
-            <div className="flex items-center gap-2">
-              <div className="animate-spin">
-                <LoaderIcon />
+        <div className="flex w-full flex-col gap-3 md:gap-4">
+          <div className="bg-white/60 backdrop-blur-sm dark:bg-slate-800/60 rounded-3xl px-5 py-4 shadow-lg border border-orange-200/50 dark:border-slate-600/50">
+            <div className="flex items-center gap-2 text-muted-foreground text-sm">
+              <div className="flex space-x-1">
+                <div className="h-2 w-2 bg-gradient-to-r from-cyan-400 to-teal-400 rounded-full animate-bounce [animation-delay:-0.3s]" />
+                <div className="h-2 w-2 bg-gradient-to-r from-teal-400 to-violet-400 rounded-full animate-bounce [animation-delay:-0.15s]" />
+                <div className="h-2 w-2 bg-gradient-to-r from-violet-400 to-pink-400 rounded-full animate-bounce" />
               </div>
-              <span>Провожу глубокое исследование...</span>
-            </div>
-            <div className="text-sm text-muted-foreground/70">
-              Это может занять некоторое время. Я анализирую информацию и
-              готовлю подробный ответ.
+              <span>Думаю...</span>
             </div>
           </div>
         </div>
       </div>
     </motion.div>
-  );
-};
-
-export const DeepResearchResult = ({ result }: { result: string }) => {
-  // Функция для очистки системных символов
-  const cleanMessage = (text: string) => {
-    return text
-      .replace(/data: /g, '') // Удаляем префикс data:
-      .replace(/\\n/g, '\n') // Заменяем \n на реальные переносы строк
-      .replace(/\\"/g, '"') // Заменяем экранированные кавычки
-      .replace(/\\t/g, '  ') // Заменяем табуляцию на пробелы
-      .trim(); // Убираем лишние пробелы в начале и конце
-  };
-
-  // Проверяем, является ли результат JSON-строкой
-  if (result.startsWith('data: {')) {
-    try {
-      // Извлекаем JSON из строки data: {...}
-      const jsonStr = cleanMessage(result);
-      const data = JSON.parse(jsonStr);
-
-      // Если это сообщение о начале исследования
-      if (data.status === 'started') {
-        return (
-          <div className="prose prose-sm max-w-none dark:prose-invert">
-            <div className="text-muted-foreground">Исследование начато...</div>
-          </div>
-        );
-      }
-
-      // Если это финальное сообщение с результатами
-      if (data.status === 'done') {
-        return (
-          <div className="prose prose-sm max-w-none dark:prose-invert">
-            <div className="space-y-6">
-              <Markdown>{cleanMessage(data.message)}</Markdown>
-            </div>
-          </div>
-        );
-      }
-    } catch (e) {
-      console.error('Error parsing JSON:', e);
-    }
-  }
-
-  // Если это markdown или другой формат
-  return (
-    <div className="prose prose-sm max-w-none dark:prose-invert">
-      <div className="space-y-6">
-        <Markdown>{cleanMessage(result)}</Markdown>
-      </div>
-    </div>
   );
 };

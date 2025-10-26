@@ -1,1 +1,0 @@
-ALTER TABLE "Document" ADD COLUMN IF NOT EXISTS "visibility" varchar DEFAULT 'private' NOT NULL;

@@ -1,4 +1,5 @@
-import type { Attachment, UIMessage } from 'ai';
+import type { Attachment } from '@/lib/types/index';
+import type { UIMessage } from '@/lib/types/messages';
 import { formatDistance } from 'date-fns';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -13,30 +14,31 @@ import useSWR, { useSWRConfig } from 'swr';
 import { useDebounceCallback, useWindowSize } from 'usehooks-ts';
 import type { Document, Vote } from '@/lib/db/schema';
 import { fetcher } from '@/lib/utils';
-import { MultimodalInput } from './multimodal-input';
-import { Toolbar } from './toolbar';
+import { MultimodalInputV2 } from './multimodal-input-v2';
+// import { Toolbar } from './toolbar'; // Временно отключен
 import { VersionFooter } from './version-footer';
 import { ArtifactActions } from './artifact-actions';
 import { ArtifactCloseButton } from './artifact-close-button';
 import { ArtifactMessages } from './artifact-messages';
-import { useSidebar } from './ui/sidebar';
+// import { useSidebar } from './ui/sidebar';
 import { useArtifact } from '@/hooks/use-artifact';
 import { imageArtifact } from '@/artifacts/image/client';
-import { codeArtifact } from '@/artifacts/code/client';
-import { sheetArtifact } from '@/artifacts/sheet/client';
+// import { codeArtifact } from '@/artifacts/code/client'; // Временно отключен
+// import { sheetArtifact } from '@/artifacts/sheet/client'; // Временно отключен
 import { textArtifact } from '@/artifacts/text/client';
 import equal from 'fast-deep-equal';
 import type { UseChatHelpers } from '@ai-sdk/react';
 import type { VisibilityType } from './visibility-selector';
 import Link from 'next/link';
 
+export type ArtifactKind = 'text' | 'code' | 'image' | 'sheet';
+
 export const artifactDefinitions = [
   textArtifact,
-  codeArtifact,
+  // codeArtifact, // Временно отключен
   imageArtifact,
-  sheetArtifact,
-];
-export type ArtifactKind = (typeof artifactDefinitions)[number]['kind'];
+  // sheetArtifact, // Временно отключен
+] satisfies Array<{ kind: ArtifactKind }>;
 
 export interface UIArtifact {
   title: string;
@@ -62,27 +64,27 @@ function PureArtifact({
   stop,
   attachments,
   setAttachments,
-  append,
+  sendMessage,
   messages,
   setMessages,
-  reload,
+  regenerate,
   votes,
   isReadonly,
   selectedVisibilityType,
 }: {
   chatId: string;
   input: string;
-  setInput: UseChatHelpers['setInput'];
-  status: UseChatHelpers['status'];
-  stop: UseChatHelpers['stop'];
+  setInput: (input: string) => void;
+  status: UseChatHelpers<UIMessage>['status'];
+  stop: UseChatHelpers<UIMessage>['stop'];
   attachments: Array<Attachment>;
   setAttachments: Dispatch<SetStateAction<Array<Attachment>>>;
   messages: Array<UIMessage>;
-  setMessages: UseChatHelpers['setMessages'];
+  setMessages: UseChatHelpers<UIMessage>['setMessages'];
   votes: Array<Vote> | undefined;
-  append: UseChatHelpers['append'];
-  handleSubmit: UseChatHelpers['handleSubmit'];
-  reload: UseChatHelpers['reload'];
+  sendMessage: UseChatHelpers<UIMessage>['sendMessage'];
+  handleSubmit?: any;
+  regenerate: UseChatHelpers<UIMessage>['regenerate'];
   isReadonly: boolean;
   selectedVisibilityType: VisibilityType;
 }) {
@@ -103,7 +105,8 @@ function PureArtifact({
   const [document, setDocument] = useState<Document | null>(null);
   const [currentVersionIndex, setCurrentVersionIndex] = useState(-1);
 
-  const { open: isSidebarOpen } = useSidebar();
+  // const { open: isSidebarOpen } = useSidebar();
+  const isSidebarOpen = false; // Всегда скрыт без SidebarProvider
 
   useEffect(() => {
     if (documents && documents.length > 0) {
@@ -220,7 +223,7 @@ function PureArtifact({
     }
   };
 
-  const [isToolbarVisible, setIsToolbarVisible] = useState(false);
+  // const [isToolbarVisible, setIsToolbarVisible] = useState(false); // Временно отключен
 
   /*
    * NOTE: if there are no documents, or if
@@ -320,26 +323,28 @@ function PureArtifact({
                   votes={votes}
                   messages={messages}
                   setMessages={setMessages}
-                  reload={reload}
+                  regenerate={regenerate}
                   isReadonly={isReadonly}
                   artifactStatus={artifact.status}
                 />
 
                 <form className="flex flex-row gap-2 relative items-end w-full px-4 pb-4">
-                  <MultimodalInput
+                  <MultimodalInputV2
                     chatId={chatId}
                     input={input}
                     setInput={setInput}
-                    handleSubmit={handleSubmit}
                     status={status}
                     stop={stop}
                     attachments={attachments}
                     setAttachments={setAttachments}
                     messages={messages}
-                    append={append}
+                    sendMessage={sendMessage}
                     className="bg-background dark:bg-muted"
                     setMessages={setMessages}
                     selectedVisibilityType={selectedVisibilityType}
+                    selectedModelId="gpt-4o-mini"
+                    setSelectedModelId={() => {}}
+                    session={{} as any}
                   />
                 </form>
               </div>
@@ -479,7 +484,7 @@ function PureArtifact({
                 setMetadata={setMetadata}
               />
 
-              <AnimatePresence>
+              {/* <AnimatePresence>
                 {isCurrentVersion && (
                   <Toolbar
                     isToolbarVisible={isToolbarVisible}
@@ -491,7 +496,7 @@ function PureArtifact({
                     artifactKind={artifact.kind}
                   />
                 )}
-              </AnimatePresence>
+              </AnimatePresence> */}
             </div>
 
             <AnimatePresence>

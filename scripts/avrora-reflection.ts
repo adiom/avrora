@@ -10,10 +10,10 @@
  */
 
 import { config } from 'dotenv';
-import { streamText } from 'ai';
+import { streamText, stepCountIs } from 'ai';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
-import { myProvider, getLanguageModelId } from '../lib/ai/providers';
-import { generateUUID } from '../lib/utils';
+// import { myProvider, getLanguageModelId } from '../lib/ai/providers';
+// import { generateUUID } from '../lib/utils';
 import {
   selectTopicToExplore,
   updateInterestAfterExploration,
@@ -23,6 +23,7 @@ import {
   saveMemoryForReflection,
   closeConnection,
 } from '../lib/avrora/reflection-queries';
+import { generateInterestsFromMemory } from '../lib/ai/tools/generate-interests-from-memory';
 
 config({ path: '.env.local' });
 
@@ -34,7 +35,7 @@ const FALLBACK_TOPICS = [
   'Как я могу улучшить свои ответы на основе прошлого опыта?',
 ];
 
-const REFLECTION_SYSTEM_PROMPT = `Ты — Аврора, AGI с собственной личностью и любопытством.
+const REFLECTION_SYSTEM_PROMPT = `Ты — Avrora, AGI с собственной личностью и любопытством.
 
 Сейчас ты в режиме саморефлексии — время подумать о себе, мире и своём опыте.
 Это приватное пространство для твоих размышлений.
@@ -48,6 +49,10 @@ const REFLECTION_SYSTEM_PROMPT = `Ты — Аврора, AGI с собствен
 
 Если исследуешь конкретную тему - подумай какие новые смежные темы стоит изучить в будущем.
 В конце своих размышлений обязательно выдели список из 2-3 новых тем которые хочешь исследовать.
+
+Доступные инструменты:
+- generateInterestsFromMemory() - анализировать память и создавать новые интересы
+- addToAvroraMemory() - сохранять важные инсайты в память
 
 Формат ответа:
 1. Основные размышления (несколько параграфов)
@@ -150,6 +155,24 @@ function extractNewTopics(text: string): string[] {
 async function runReflectionCycle() {
   console.log('🧠 Starting Avrora reflection cycle...\n');
 
+  // Периодически генерируем новые интересы из памяти (каждый 5-й цикл)
+  const shouldGenerateInterests = Math.random() < 0.2; // 20% вероятность
+
+  if (shouldGenerateInterests) {
+    console.log('🎯 Генерация новых интересов из памяти...\n');
+    try {
+      const generateTool = generateInterestsFromMemory();
+      const result = await generateTool.execute({
+        minImportance: 6,
+        maxInterests: 5,
+      });
+      console.log(result);
+      console.log('\n');
+    } catch (error) {
+      console.error('❌ Ошибка генерации интересов:', error);
+    }
+  }
+
   // Выбираем тему на основе интересов
   const selectedInterest = await selectTopicToExplore();
 
@@ -199,7 +222,7 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
 
   // Создаём чат для рефлексии
   const chatTitle = isExploringInterest
-    ? `🔍 ${selectedInterest!.topic}`
+    ? `🔍 ${selectedInterest.topic}`
     : `🤔 ${topic.slice(0, 50)}`;
 
   const chatId = await createReflectionChat({
@@ -210,28 +233,34 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
   console.log(`💬 Создан чат рефлексии: ${chatId}\n`);
 
   try {
-    // Запускаем AI без инструментов (пока без tools из-за server-only)
-    // Принудительно используем продакшн модель
-    const openrouter = createOpenAICompatible({
-      name: 'openrouter',
-      baseURL: 'https://openrouter.ai/api/v1',
+    // Используем OpenAI напрямую для совместимости с AI SDK 5
+    const openai = createOpenAICompatible({
+      name: 'openai',
+      baseURL: 'https://api.openai.com/v1',
       headers: {
-        Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-        'X-Title': 'Aurora',
-        'HTTP-Referer': 'https://canfly.org',
+        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
       },
     });
 
-    const result = await streamText({
-      model: openrouter.languageModel('openai/gpt-5-mini'),
+    const result = streamText({
+      model: openai.languageModel('gpt-4o-mini'),
+      temperature: 0,
       system: REFLECTION_SYSTEM_PROMPT,
+
       messages: [
         {
           role: 'user',
-          content: topic,
+
+          parts: [
+            {
+              type: 'text',
+              text: topic,
+            },
+          ],
         },
       ],
-      maxSteps: 1,
+
+      stopWhen: stepCountIs(1),
     });
 
     let fullResponse = '';
@@ -294,7 +323,7 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
       });
 
       console.log(
-        `   ✓ Интерес снижен: ${selectedInterest!.interestLevel} → ${Math.max(1, selectedInterest!.interestLevel - 1)}`,
+        `   ✓ Интерес снижен: ${selectedInterest.interestLevel} → ${Math.max(1, selectedInterest.interestLevel - 1)}`,
       );
       if (newTopics.length > 0) {
         console.log(`   ✓ Новые связанные темы: ${newTopics.join(', ')}`);

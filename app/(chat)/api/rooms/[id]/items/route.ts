@@ -1,17 +1,17 @@
 import { auth } from '@/app/(auth)/auth';
 import type { NextRequest } from 'next/server';
 import { addItemToRoom } from '@/lib/db/queries';
-import { ROOM_RESOURCE_TYPES } from '@/lib/types/project';
+import { ROOM_RESOURCE_TYPES } from '@/lib/types/room';
 
 type Params = {
-  params: Promise<{
+  params: {
     id: string;
-  }>;
+  };
 };
 
 export async function POST(request: NextRequest, context: Params) {
   try {
-    const params = await context.params;
+    const params = context.params;
     const session = await auth();
 
     if (!session?.user?.id) {

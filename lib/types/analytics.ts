@@ -26,6 +26,13 @@ export interface MessageAnalyticsData {
     promptTokens: number;
     completionTokens: number;
     totalTokens: number;
+    reasoningTokens?: number;
+    cachedInputTokens?: number;
+  };
+  contextWindow: {
+    maxOutputTokens: number;
+    usedTokens: number;
+    utilizationPercent: number;
   };
   timing: StreamingMetrics;
   toolCalls: ToolCallInfo[];
@@ -34,7 +41,7 @@ export interface MessageAnalyticsData {
   systemPrompt?: string;
   params?: {
     temperature?: number;
-    maxTokens?: number;
+    maxOutputTokens?: number;
   };
   error?: string;
 }
@@ -44,9 +51,14 @@ export interface MessageAnalytics {
   messageId: string;
   modelId: string;
   resolvedModelId: string;
-  promptTokens: number;
-  completionTokens: number;
+  inputTokens: number;
+  outputTokens: number;
   totalTokens: number;
+  reasoningTokens?: number;
+  cachedInputTokens?: number;
+  contextWindowMaxTokens: number;
+  contextWindowUsedTokens: number;
+  contextWindowUtilizationPercent: number;
   durationMs: number;
   firstTokenMs: number;
   streamingLatency: number[];
@@ -55,7 +67,7 @@ export interface MessageAnalytics {
   finishReason: string;
   systemPrompt?: string;
   temperature?: number;
-  maxTokens?: number;
+  maxOutputTokens?: number;
   errorMessage?: string;
   createdAt: Date;
 }

@@ -16,12 +16,20 @@ export const maxDuration = 60;
 export async function POST(request: NextRequest) {
   try {
     // Проверка токена (опционально, для дополнительной безопасности)
-    const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET || 'RANDOM';
+    const authHeader = request.headers.get('x-telegram-bot-api-secret-token');
+    
+    // Отладочное логирование
+    console.log('🔍 Webhook secret check:');
+    console.log('📥 Received auth header:', authHeader);
+    console.log('🔑 Expected webhook secret:', webhookSecret);
+    
     if (webhookSecret) {
-      const authHeader = request.headers.get('x-telegram-bot-api-secret-token');
       if (authHeader !== webhookSecret) {
-        console.error('Invalid webhook secret');
+        console.error('❌ Invalid webhook secret - values don\'t match');
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      } else {
+        console.log('✅ Webhook secret valid');
       }
     }
 
@@ -47,7 +55,7 @@ export async function POST(request: NextRequest) {
       const token = text.split(' ')[1];
       await handleLinkCommand(message, token);
     } else {
-      // Обрабатываем как обычное сообщение (текст, фото, аудио)
+      // Обрабатываем как обычное сообщение (tekст, фото, аудио)
       await handleUserMessage(message);
     }
 
@@ -67,6 +75,6 @@ export async function POST(request: NextRequest) {
 export async function GET() {
   return NextResponse.json({
     status: 'ok',
-    message: 'Telegram webhook endpoint is running',
+    message: `TELEGRAM_WEBHOOK_SECRET: ${process.env.TELEGRAM_WEBHOOK_SECRET}`,
   });
 }

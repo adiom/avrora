@@ -1,18 +1,18 @@
 import { cookies } from 'next/headers';
-
-import { Chat } from '@/components/chat';
+import { HomePage } from '@/components/home-page';
 import { DEFAULT_CHAT_MODEL } from '@/lib/ai/models';
 import { generateUUID } from '@/lib/utils';
-import { DataStreamHandler } from '@/components/data-stream-handler';
+import DataStreamHandler from '@/components/data-stream-handler';
 import { auth } from '../(auth)/auth';
 import { redirect } from 'next/navigation';
-import { getRoomMeta } from '@/lib/db/queries';
-import type { RoomMeta } from '@/lib/types/project';
+import { getRoomMeta, getRecentChatsForUser } from '@/lib/db/queries';
+import type { RoomMeta } from '@/lib/types/room';
 
-export default async function Page(props: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Record<string, string | string[] | undefined>;
 }) {
-  const searchParams = await props.searchParams;
   const session = await auth();
 
   if (!session) {
@@ -20,8 +20,14 @@ export default async function Page(props: {
   }
 
   const id = generateUUID();
-  const roomIdParam = searchParams?.roomId;
-  let roomId = typeof roomIdParam === 'string' ? roomIdParam : undefined;
+  const resolvedSearchParams = await searchParams;
+  const roomIdParam = resolvedSearchParams?.roomId;
+  let roomId =
+    typeof roomIdParam === 'string'
+      ? roomIdParam
+      : Array.isArray(roomIdParam)
+        ? roomIdParam[0]
+        : undefined;
 
   let roomMeta: RoomMeta | undefined;
 
@@ -40,40 +46,23 @@ export default async function Page(props: {
 
   const cookieStore = await cookies();
   const modelIdFromCookie = cookieStore.get('chat-model');
+  const chatModel = modelIdFromCookie?.value || DEFAULT_CHAT_MODEL;
 
-  if (!modelIdFromCookie) {
-    return (
-      <>
-        <Chat
-          key={id}
-          id={id}
-          initialMessages={[]}
-          initialChatModel={DEFAULT_CHAT_MODEL}
-          initialVisibilityType="private"
-          isReadonly={false}
-          session={session}
-          autoResume={false}
-          roomMeta={roomMeta}
-          roomId={roomId}
-        />
-        <DataStreamHandler id={id} />
-      </>
-    );
-  }
+  // Получаем недавние чаты пользователя
+  const recentChats = await getRecentChatsForUser({
+    userId: session.user.id,
+    limit: 5,
+  });
 
   return (
     <>
-      <Chat
-        key={id}
-        id={id}
-        initialMessages={[]}
-        initialChatModel={modelIdFromCookie.value}
-        initialVisibilityType="private"
-        isReadonly={false}
+      <HomePage
         session={session}
-        autoResume={false}
+        initialChatModel={chatModel}
+        initialVisibilityType="private"
         roomMeta={roomMeta}
         roomId={roomId}
+        recentChats={recentChats}
       />
       <DataStreamHandler id={id} />
     </>

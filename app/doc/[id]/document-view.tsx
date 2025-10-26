@@ -36,7 +36,7 @@ export default function DocumentView({ document }: DocumentViewProps) {
                 href="/"
                 className="text-lg font-semibold text-primary hover:underline"
               >
-                Canfly Avrora
+                Avrora
               </Link>
             </div>
             <div className="text-sm text-muted-foreground">
@@ -59,8 +59,8 @@ export default function DocumentView({ document }: DocumentViewProps) {
             </h1>
             <div className="flex items-center gap-4 text-sm text-slate-600 dark:text-slate-400">
               <span className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                Создано с помощью Canfly Avrora
+                <div className="w-2 h-2 bg-green-500 rounded-full" />
+                Создано с помощью Avrora
               </span>
               <span>•</span>
               <span>
@@ -88,11 +88,11 @@ export default function DocumentView({ document }: DocumentViewProps) {
               className="bg-blue-600 text-white hover:bg-blue-700"
             >
               <Link
-                href="https://canfly.org"
+                href="https://avrora.click"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                canfly.org
+                avrora.click
               </Link>
             </Button>
             <Button
@@ -101,7 +101,7 @@ export default function DocumentView({ document }: DocumentViewProps) {
               variant="outline"
               className="border-blue-600 text-blue-600 hover:bg-blue-50"
             >
-              <Link href="mailto:hello@canfly.org">hello@canfly.org</Link>
+              <Link href="mailto:hello@avrora.click">hello@avrora.click</Link>
             </Button>
           </div>
         </div>
@@ -114,7 +114,7 @@ export default function DocumentView({ document }: DocumentViewProps) {
               href="/"
               className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
             >
-              Canfly Avrora
+              Avrora
             </Link>{' '}
             — умного помощника для работы с документами и кодом
           </p>

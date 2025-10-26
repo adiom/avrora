@@ -22,6 +22,22 @@ import type { TelegramMessage } from '../types';
 import { generateUUID } from '@/lib/utils';
 
 /**
+ * Поддерживает статус "печатает" во время длительной обработки
+ */
+function maintainTypingStatus(chatId: number, duration = 30000) {
+  const startTime = Date.now();
+  const interval = setInterval(async () => {
+    if (Date.now() - startTime >= duration) {
+      clearInterval(interval);
+      return;
+    }
+    await sendChatAction(chatId, 'typing');
+  }, 5000); // Обновляем каждые 5 секунд
+
+  return interval;
+}
+
+/**
  * Транскрибирует аудио через Python микросервис
  */
 async function transcribeAudio(fileBuffer: Buffer): Promise<string | null> {
@@ -30,7 +46,7 @@ async function transcribeAudio(fileBuffer: Buffer): Promise<string | null> {
       process.env.AUDIO_SERVICE_URL || 'http://localhost:5000';
 
     const formData = new FormData();
-    const blob = new Blob([fileBuffer]);
+    const blob = new Blob([fileBuffer as any]);
     formData.append('audio', blob, 'audio.ogg');
 
     const response = await fetch(`${audioServiceUrl}/transcribe`, {
@@ -110,6 +126,9 @@ export async function handleUserMessage(
       text: '🎵 Обрабатываю аудиофайл...',
     });
 
+    // Поддерживаем статус "печатает" во время обработки аудио
+    const audioTypingInterval = maintainTypingStatus(chatId, 15000);
+
     try {
       const file = await getFile(message.audio.file_id);
       if (file?.file_path) {
@@ -140,6 +159,8 @@ export async function handleUserMessage(
       }
     } catch (error) {
       console.error('Error processing audio:', error);
+    } finally {
+      clearInterval(audioTypingInterval);
     }
   } else if (message.voice) {
     messageType = 'голосовое';
@@ -147,6 +168,9 @@ export async function handleUserMessage(
       chat_id: chatId,
       text: '🎤 Обрабатываю голосовое сообщение...',
     });
+
+    // Поддерживаем статус "печатает" во время обработки голоса
+    const voiceTypingInterval = maintainTypingStatus(chatId, 15000);
 
     try {
       const file = await getFile(message.voice.file_id);
@@ -178,6 +202,8 @@ export async function handleUserMessage(
       }
     } catch (error) {
       console.error('Error processing voice:', error);
+    } finally {
+      clearInterval(voiceTypingInterval);
     }
   } else if (message.photo && message.photo.length > 0) {
     messageType = 'фото';
@@ -185,6 +211,9 @@ export async function handleUserMessage(
       chat_id: chatId,
       text: '📸 Обрабатываю фото...',
     });
+
+    // Поддерживаем статус "печатает" во время обработки фото
+    const photoTypingInterval = maintainTypingStatus(chatId, 10000);
 
     try {
       // Берем фото с максимальным разрешением
@@ -224,6 +253,8 @@ export async function handleUserMessage(
     } catch (error) {
       console.error('Error processing photo:', error);
       return;
+    } finally {
+      clearInterval(photoTypingInterval);
     }
 
     // Если есть подпись, используем её, иначе дефолтный текст
@@ -250,6 +281,9 @@ export async function handleUserMessage(
   }
 
   try {
+    // Запускаем поддержание статуса "печатает" на время обработки
+    const typingInterval = maintainTypingStatus(chatId, 30000); // 30 секунд максимум
+
     // Отправляем запрос к Aurora API
     const auroraChatId = state.current_chat_id || generateUUID();
     const response = await sendToAuroraAPI(
@@ -258,6 +292,9 @@ export async function handleUserMessage(
       telegramId,
       imageUrl || undefined,
     );
+
+    // Останавливаем поддержание статуса
+    clearInterval(typingInterval);
 
     let botReply = response.text;
 

@@ -6,9 +6,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { toast } from '@/components/toast';
 import { fetcher } from '@/lib/utils';
-import type { RoomSummary, RoomResourceType } from '@/lib/types/project';
+import type { RoomSummary, RoomResourceType } from '@/lib/types/room';
 import {
   Dialog,
   DialogContent,

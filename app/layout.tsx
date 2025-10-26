@@ -1,28 +1,30 @@
-import { Toaster } from 'sonner';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/components/theme-provider';
-import Script from 'next/script';
-import { SpeedInsights } from '@vercel/speed-insights/next';
+// import Script from 'next/script';
+// import { SpeedInsights } from '@vercel/speed-insights/next';
 
 import './globals.css';
 import { SessionProvider } from 'next-auth/react';
+import { DataStreamProvider } from '@/components/data-stream-provider';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { Analytics } from '@vercel/analytics/next';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://canfly.org'),
-  title: 'Аврора Canfly',
+  metadataBase: new URL('https://avrora.click'),
+  title: 'Avrora',
   description: 'Спроси Аврору',
   openGraph: {
-    title: 'Аврора Canfly',
+    title: 'Avrora',
     description: 'Спроси Аврору',
-    url: 'https://canfly.org',
-    siteName: 'Аврора Canfly',
+    url: 'https://avrora.click',
+    siteName: 'Avrora',
     images: [
       {
-        url: 'https://canfly.org/og-image.png',
+        url: 'https://avrora.click/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Аврора Canfly',
+        alt: 'Avrora',
       },
     ],
     locale: 'ru_RU',
@@ -30,9 +32,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Аврора Canfly',
+    title: 'Avrora',
     description: 'Спроси Аврору',
-    images: ['https://canfly.org/og-image.png'],
+    images: ['https://avrora.click/og-image.png'],
   },
   icons: {
     icon: '/favicon.ico',
@@ -101,40 +103,18 @@ export default async function RootLayout({
         <ThemeProvider
           attribute="class"
           defaultTheme="light"
+          forcedTheme="light"
           disableTransitionOnChange
         >
-          <Toaster position="top-center" />
-          <SessionProvider>{children}</SessionProvider>
+          <TooltipProvider>
+            <SessionProvider>
+              <DataStreamProvider>{children}</DataStreamProvider>
+            </SessionProvider>
+          </TooltipProvider>
         </ThemeProvider>
 
-        {/* Яндекс.Метрика
-        <Script id="yandex-metrika" strategy="afterInteractive">
-          {`
-            (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-            m[i].l=1*new Date();
-            for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-            k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
-            (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
-
-            ym(99403866, "init", {
-              clickmap:true,
-              trackLinks:true,
-              accurateTrackBounce:true,
-              webvisor:true
-            });
-          `}
-        </Script>
-        <noscript>
-          <div>
-            <img
-              src="https://mc.yandex.ru/watch/99403866"
-              style={{ position: 'absolute', left: '-9999px' }}
-              alt=""
-            />
-          </div>
-        </noscript>
-        <SpeedInsights />
-        */}
+        {/* <Analytics /> */}
+        <Analytics />
       </body>
     </html>
   );

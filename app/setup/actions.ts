@@ -1,15 +1,11 @@
 'use server';
-
-import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import {
   checkDatabaseConnectionWithUrl,
   generateAuthSecret,
-  setConfigValueWithUrl,
   getConfigValue,
   updateDatabaseConnection,
 } from '@/lib/db/config';
-import { updateAuthSecret } from '@/lib/runtime-config';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
@@ -43,14 +39,7 @@ export async function checkPostgresConnection(
   }
 
   try {
-    // Временно устанавливаем POSTGRES_URL для проверки
-    const originalUrl = process.env.POSTGRES_URL;
-    process.env.POSTGRES_URL = postgresUrl;
-
-    const isConnected = await checkDatabaseConnection();
-
-    // Восстанавливаем оригинальный URL
-    process.env.POSTGRES_URL = originalUrl;
+    const isConnected = await checkDatabaseConnectionWithUrl(postgresUrl);
 
     if (isConnected) {
       return {
@@ -118,6 +107,13 @@ async function clearDatabaseWithUrl(url: string): Promise<void> {
       }
     }
 
+    // Дополнительно очищаем SystemConfig отдельно
+    try {
+      await testDb.execute(`DELETE FROM "SystemConfig"`);
+    } catch (error) {
+      console.log('SystemConfig table not found or already empty');
+    }
+
     await testClient.end();
   } catch (error) {
     console.error('Failed to clear database:', error);
@@ -180,65 +176,46 @@ export async function saveConfiguration(
     // Устанавливаем POSTGRES_URL для работы с БД
     process.env.POSTGRES_URL = postgresUrl;
 
-    // Очищаем БД перед сохранением новой конфигурации
+    // Сначала выполняем миграции, чтобы создать таблицы
     try {
-      await clearDatabaseWithUrl(postgresUrl);
+      const migrationClient = postgres(postgresUrl, { max: 1 });
+      const migrationDb = drizzle(migrationClient);
+      await migrate(migrationDb, { migrationsFolder: './lib/db/migrations' });
+      await migrationClient.end();
     } catch (error) {
-      console.error('Failed to clear database:', error);
+      console.error('Migration failed:', error);
       return {
         status: 'error',
-        message: 'Ошибка при очистке базы данных',
+        message: 'Ошибка при выполнении миграций',
       };
     }
 
-    // Сохраняем настройки в БД с конкретным URL
-    const authSecretSaved = await setConfigValueWithUrl(
-      postgresUrl,
-      'AUTH_SECRET',
-      authSecret,
-      true, // encrypted
-      'Секретный ключ для аутентификации',
-    );
-
-    const redisUrlSaved = await setConfigValueWithUrl(
-      postgresUrl,
-      'REDIS_URL',
-      redisUrl,
-      false,
-      'URL подключения к Redis',
-    );
-
-    const openrouterApiKeySaved = await setConfigValueWithUrl(
-      postgresUrl,
-      'OPENROUTER_API_KEY',
-      openrouterApiKey,
-      false,
-      'API ключ для OpenRouter',
-    );
-
-    if (!authSecretSaved || !redisUrlSaved || !openrouterApiKeySaved) {
-      return {
-        status: 'error',
-        message: 'Ошибка при сохранении настроек в базе данных',
-      };
+    // Очищаем только данные из SystemConfig (конфигурацию)
+    try {
+      const clearClient = postgres(postgresUrl, { max: 1 });
+      const clearDb = drizzle(clearClient);
+      await clearDb.execute(`DELETE FROM "SystemConfig"`);
+      await clearClient.end();
+    } catch (error) {
+      console.log('SystemConfig table not found or already empty');
     }
+
+    // Конфигурация теперь хранится в .env.local
+    // Здесь только выполняем миграции БД
 
     // Обновляем глобальное подключение к БД
     updateDatabaseConnection(postgresUrl);
 
-    // Обновляем AUTH_SECRET в runtime
-    updateAuthSecret(authSecret);
-
     return {
       status: 'success',
-      message: 'Конфигурация успешно сохранена!',
+      message: 'Миграции БД успешно выполнены!',
       step: 'saved',
     };
   } catch (error) {
     console.error('Failed to save configuration:', error);
     return {
       status: 'error',
-      message: 'Ошибка при сохранении конфигурации',
+      message: 'Ошибка при выполнении миграций БД',
     };
   }
 }
@@ -311,17 +288,60 @@ export async function getCurrentConfig(): Promise<{
   redisUrl: string | null;
   authSecret: string | null;
   openrouterApiKey: string | null;
+  embeddingApiUrl: string | null;
+  embeddingModel: string | null;
+  embeddingDimensions: string | null;
+  telegramBotToken: string | null;
+  botToken: string | null;
 }> {
   const postgresUrl = process.env.POSTGRES_URL || null;
-  const redisUrl = process.env.REDIS_URL || null;
-  const authSecret = await getConfigValue('AUTH_SECRET');
-  const redisUrlFromDb = await getConfigValue('REDIS_URL');
-  const openrouterApiKey = await getConfigValue('OPENROUTER_API_KEY');
+
+  // Проверяем, существует ли таблица SystemConfig перед загрузкой значений
+  const { checkSystemConfigTable } = await import('@/lib/db/config');
+  const tableExists = await checkSystemConfigTable();
+
+  let redisUrl: string | null = null;
+  let authSecret: string | null = null;
+  let openrouterApiKey: string | null = null;
+  let embeddingApiUrl: string | null = null;
+  let embeddingModel: string | null = null;
+  let embeddingDimensions: string | null = null;
+  let telegramBotToken: string | null = null;
+  let botToken: string | null = null;
+
+  if (tableExists) {
+    const configs = await Promise.all([
+      getConfigValue('REDIS_URL'),
+      getConfigValue('AUTH_SECRET'),
+      getConfigValue('OPENROUTER_API_KEY'),
+      getConfigValue('EMBEDDING_API_URL'),
+      getConfigValue('EMBEDDING_MODEL'),
+      getConfigValue('EMBEDDING_DIMENSIONS'),
+      getConfigValue('TELEGRAM_BOT_TOKEN'),
+      getConfigValue('BOT_TOKEN'),
+    ]);
+
+    [
+      redisUrl,
+      authSecret,
+      openrouterApiKey,
+      embeddingApiUrl,
+      embeddingModel,
+      embeddingDimensions,
+      telegramBotToken,
+      botToken,
+    ] = configs;
+  }
 
   return {
     postgresUrl,
-    redisUrl: redisUrl || redisUrlFromDb || null,
+    redisUrl: redisUrl || process.env.REDIS_URL || null,
     authSecret,
     openrouterApiKey,
+    embeddingApiUrl,
+    embeddingModel,
+    embeddingDimensions,
+    telegramBotToken,
+    botToken,
   };
 }

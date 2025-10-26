@@ -1,106 +1,158 @@
 'use client';
 
-import type { Attachment, UIMessage } from 'ai';
 import { useChat } from '@ai-sdk/react';
-import { useEffect, useState } from 'react';
-import useSWR, { useSWRConfig } from 'swr';
-import { ChatHeader } from '@/components/chat-header';
-import type { Vote } from '@/lib/db/schema';
-import { fetcher, generateUUID } from '@/lib/utils';
-import { Artifact } from './artifact';
-import { MultimodalInput } from './multimodal-input';
-import { Messages } from './messages';
-import type { VisibilityType } from './visibility-selector';
-import { useArtifactSelector } from '@/hooks/use-artifact';
-import { unstable_serialize } from 'swr/infinite';
-import { getChatHistoryPaginationKey } from './sidebar-history';
-import { toast } from './toast';
-import type { Session } from 'next-auth';
+import type { UseChatHelpers } from '@ai-sdk/react';
+import { DefaultChatTransport } from 'ai';
 import { useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { useSWRConfig } from 'swr';
+import { unstable_serialize } from 'swr/infinite';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { useArtifactSelector } from '@/hooks/use-artifact';
+import { useAutoResume } from '@/hooks/use-auto-resume';
 import { useChatVisibility } from '@/hooks/use-chat-visibility';
-import type { RoomMeta } from '@/lib/types/project';
+import { ChatSDKError } from '@/lib/errors';
+import type { Attachment, ChatMessage, AppUsage } from '@/lib/types/index';
+import type { Session } from 'next-auth';
+import type { RoomMeta } from '@/lib/types/room';
+import { Artifact } from './artifact';
+import { Messages } from './messages';
+import { MultimodalInputV2 } from './multimodal-input-v2';
+import { getChatHistoryPaginationKey } from './sidebar-history';
+import type { VisibilityType } from './visibility-selector';
+import { generateUUID } from '@/lib/utils';
 
-export function Chat({
+export default function Chat({
   id,
   initialMessages,
   initialChatModel,
   initialVisibilityType,
   isReadonly,
-  session,
   autoResume,
-  roomId,
+  initialLastContext,
+  session,
   roomMeta,
+  roomId,
+  hideHeader = false,
 }: {
   id: string;
-  initialMessages: Array<UIMessage>;
+  initialMessages: ChatMessage[];
   initialChatModel: string;
   initialVisibilityType: VisibilityType;
   isReadonly: boolean;
-  session: Session;
   autoResume: boolean;
-  roomId?: string | null;
+  initialLastContext?: AppUsage;
+  session: Session;
   roomMeta?: RoomMeta | null;
+  roomId?: string;
+  hideHeader?: boolean;
 }) {
-  const { mutate } = useSWRConfig();
-
-  const roomContext = roomMeta ?? undefined;
-  const resolvedRoomId = roomContext?.id ?? roomId ?? null;
-
   const { visibilityType } = useChatVisibility({
     chatId: id,
     initialVisibilityType,
   });
 
-  const {
-    messages,
-    setMessages,
-    handleSubmit,
-    input,
-    setInput,
-    append,
-    status,
-    stop,
-    reload,
-    experimental_resume,
-  } = useChat({
+  const { mutate } = useSWRConfig();
+
+  const [input, setInput] = useState<string>('');
+  const [usage, setUsage] = useState<AppUsage | undefined>(initialLastContext);
+  const [showCreditCardAlert, setShowCreditCardAlert] = useState(false);
+  const [currentModelId, setCurrentModelId] = useState(initialChatModel);
+  const currentModelIdRef = useRef(currentModelId);
+
+ 
+
+  useEffect(() => {
+    currentModelIdRef.current = currentModelId;
+  }, [currentModelId]);
+
+  const chat = useChat({
+    transport: new DefaultChatTransport({ api: '/api/chat' }),
     id,
-    initialMessages,
-    experimental_throttle: 100,
-    sendExtraMessageFields: true,
-    generateId: generateUUID,
-    experimental_prepareRequestBody: (body) => {
-      const payload: Record<string, unknown> = {
-        id,
-        message: body.messages.at(-1),
-        selectedChatModel: initialChatModel,
-        selectedVisibilityType: visibilityType,
-      };
-
-      if (resolvedRoomId) {
-        payload.roomId = resolvedRoomId;
-      }
-
-      return payload;
-    },
     onFinish: () => {
       mutate(unstable_serialize(getChatHistoryPaginationKey));
     },
     onError: (error) => {
-      toast({
-        type: 'error',
-        description: error.message,
-      });
+      // Показываем любые ошибки, а не только ChatSDKError
+      try {
+        if (error instanceof ChatSDKError) {
+          // Check if it's a credit card error
+          if (
+            error.message?.includes('AI Gateway requires a valid credit card')
+          ) {
+            setShowCreditCardAlert(true);
+            return;
+          }
+        }
+
+        const message = (error as any)?.message || 'Ошибка отправки сообщения';
+        console.error('❌ Chat error:', error);
+        toast({ type: 'error', description: message });
+      } catch (e) {
+        console.error('❌ Unhandled chat error:', error);
+      }
     },
   });
 
-  useEffect(() => {
-    if (autoResume) {
-      experimental_resume();
+  const {
+    messages,
+    setMessages,
+    sendMessage: originalSendMessage,
+    status,
+    stop,
+    regenerate,
+  } = chat as UseChatHelpers<ChatMessage>;
+
+  // Обертка для sendMessage с передачей roomId
+  const sendMessage: UseChatHelpers<ChatMessage>['sendMessage'] = async (
+    message,
+    options,
+  ) => {
+    if (!message) {
+      return originalSendMessage(message, options);
     }
 
-    // note: this hook has no dependencies since it only needs to run once
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    // Формируем полный body запроса (как на главной странице),
+    // чтобы API /api/chat корректно парсил и сохранял пользовательское сообщение в БД
+    const requestBody = {
+      id,
+      message: {
+        id: message.id || generateUUID(),
+        createdAt: new Date(),
+        role: 'user' as const,
+        parts: message.parts,
+      },
+      selectedChatModel:
+        (options?.body as any)?.selectedChatModel || currentModelIdRef.current,
+      selectedVisibilityType: visibilityType,
+      roomId,
+    };
+
+    console.log('📤 Chat sendMessage payload:', requestBody);
+
+    const mergedOptions = {
+      ...options,
+      body: requestBody,
+    };
+
+    return originalSendMessage(message, mergedOptions);
+  };
+
+  // Устанавливаем initialMessages после инициализации useChat
+  useEffect(() => {
+    if (initialMessages.length > 0 && messages.length === 0) {
+      setMessages(initialMessages);
+    }
+  }, [initialMessages, messages.length, setMessages]);
 
   const searchParams = useSearchParams();
   const query = searchParams.get('query');
@@ -109,84 +161,124 @@ export function Chat({
 
   useEffect(() => {
     if (query && !hasAppendedQuery) {
-      append({
+      sendMessage({
+        id: crypto.randomUUID(),
         role: 'user',
-        content: query,
+        parts: [{ type: 'text', text: query }],
       });
 
       setHasAppendedQuery(true);
       window.history.replaceState({}, '', `/chat/${id}`);
     }
-  }, [query, append, hasAppendedQuery, id]);
+  }, [query, sendMessage, hasAppendedQuery, id]);
 
-  const { data: votes } = useSWR<Array<Vote>>(
-    messages.length >= 2 ? `/api/vote?chatId=${id}` : null,
-    fetcher,
-  );
+  // Голосование отключено: не загружаем голоса
+  const votes = undefined;
 
-  const [attachments, setAttachments] = useState<Array<Attachment>>([]);
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
   const isArtifactVisible = useArtifactSelector((state) => state.isVisible);
+
+  useAutoResume({
+    autoResume,
+    initialMessages,
+    resumeStream: async () => {
+      // Временная реализация для совместимости с v5
+    },
+    setMessages,
+    chatId: id,
+  });
 
   return (
     <>
-      <div className="flex flex-col min-w-0 h-dvh bg-background">
-        <ChatHeader
-          chatId={id}
-          selectedModelId={initialChatModel}
-          selectedVisibilityType={initialVisibilityType}
-          isReadonly={isReadonly}
-          session={session}
-          room={roomContext}
-        />
-
-        <Messages
-          chatId={id}
-          status={status}
-          votes={votes}
-          messages={messages}
-          setMessages={setMessages}
-          reload={reload}
-          isReadonly={isReadonly}
-          isArtifactVisible={isArtifactVisible}
-        />
-
-        <form className="flex mx-auto px-4 bg-background pb-4 md:pb-6 gap-2 w-full md:max-w-3xl">
-          {!isReadonly && (
-            <MultimodalInput
+      <div className="flex h-dvh min-w-0 flex-col ">
+        {!isReadonly && (
+          <div className="sticky bg-transparent top-0 z-20 mx-auto w-full max-w-4xl border-b border-border/30 backdrop-blur-md px-2 py-3 md:px-4">
+            <MultimodalInputV2
+              attachments={attachments}
               chatId={id}
               input={input}
+              messages={messages}
+              selectedVisibilityType={visibilityType}
+              sendMessage={sendMessage}
+              setAttachments={setAttachments}
               setInput={setInput}
-              handleSubmit={handleSubmit}
+              setMessages={setMessages}
               status={status}
               stop={stop}
-              attachments={attachments}
-              setAttachments={setAttachments}
-              messages={messages}
-              setMessages={setMessages}
-              append={append}
-              selectedVisibilityType={visibilityType}
+              roomId={roomId}
+              selectedModelId={currentModelId}
+              setSelectedModelId={(modelId: string) => {
+                setCurrentModelId(modelId);
+              }}
+              session={session}
             />
-          )}
-        </form>
+          </div>
+        )}
+
+        <div className="flex-1 overflow-y-auto">
+          <Messages
+            chatId={id}
+            isArtifactVisible={isArtifactVisible}
+            isReadonly={isReadonly}
+            messages={messages}
+            setMessages={setMessages}
+            status={status}
+            selectedModelId={currentModelId}
+            regenerate={regenerate}
+            // votes отключены
+            votes={votes}
+          />
+        </div>
       </div>
 
       <Artifact
+        attachments={attachments}
         chatId={id}
         input={input}
+        isReadonly={isReadonly}
+        messages={messages}
+        regenerate={regenerate}
+        selectedVisibilityType={visibilityType}
+        sendMessage={sendMessage}
+        setAttachments={setAttachments}
         setInput={setInput}
-        handleSubmit={handleSubmit}
+        setMessages={setMessages}
         status={status}
         stop={stop}
-        attachments={attachments}
-        setAttachments={setAttachments}
-        append={append}
-        messages={messages}
-        setMessages={setMessages}
-        reload={reload}
+        // votes отключены
         votes={votes}
-        isReadonly={isReadonly}
-        selectedVisibilityType={visibilityType}
+        handleSubmit={undefined}
       />
+
+      <AlertDialog
+        onOpenChange={setShowCreditCardAlert}
+        open={showCreditCardAlert}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Activate AI Gateway</AlertDialogTitle>
+            <AlertDialogDescription>
+              This application requires{' '}
+              {process.env.NODE_ENV === 'production' ? 'the owner' : 'you'} to
+              activate Vercel AI Gateway.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                window.open(
+                  'https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai%3Fmodal%3Dadd-credit-card',
+                  '_blank',
+                );
+                window.location.href = '/';
+              }}
+            >
+              Activate
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

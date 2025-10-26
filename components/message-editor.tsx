@@ -1,28 +1,37 @@
 'use client';
 
-import type { Message } from 'ai';
+import type { UIMessage } from '@/lib/types/messages';
+import type { UseChatHelpers } from '@ai-sdk/react';
 import { Button } from './ui/button';
-import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react';
+import {
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Textarea } from './ui/textarea';
 import { deleteTrailingMessages } from '@/app/(chat)/actions';
-import type { UseChatHelpers } from '@ai-sdk/react';
 
 export type MessageEditorProps = {
-  message: Message;
+  message: UIMessage;
   setMode: Dispatch<SetStateAction<'view' | 'edit'>>;
-  setMessages: UseChatHelpers['setMessages'];
-  reload: UseChatHelpers['reload'];
+  setMessages: UseChatHelpers<UIMessage>['setMessages'];
+  regenerate: UseChatHelpers<UIMessage>['regenerate'];
 };
 
 export function MessageEditor({
   message,
   setMode,
   setMessages,
-  reload,
+  regenerate,
 }: MessageEditorProps) {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  const initialContent = message.content || (message.parts && message.parts[0]?.type === 'text' ? message.parts[0].text : '');
+  const initialContent =
+    message.parts && message.parts[0]?.type === 'text'
+      ? message.parts[0].text
+      : '';
   const [draftContent, setDraftContent] = useState<string>(initialContent);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -76,25 +85,27 @@ export function MessageEditor({
               id: message.id,
             });
 
-            // @ts-expect-error todo: support UIMessage in setMessages
             setMessages((messages) => {
               const index = messages.findIndex((m) => m.id === message.id);
 
               if (index !== -1) {
-                const updatedMessage = {
+                const updatedMessage: UIMessage = {
                   ...message,
-                  content: draftContent,
                   parts: [{ type: 'text', text: draftContent }],
                 };
 
-                return [...messages.slice(0, index), updatedMessage];
+                return [
+                  ...messages.slice(0, index),
+                  updatedMessage,
+                  ...messages.slice(index + 1),
+                ];
               }
 
               return messages;
             });
 
             setMode('view');
-            reload();
+            await regenerate({ messageId: message.id });
           }}
         >
           {isSubmitting ? 'Sending...' : 'Send'}

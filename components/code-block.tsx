@@ -39,14 +39,15 @@ export function CodeBlock({
   }
 
   // Если это отдельный блок кода, создаем полную структуру
+  // But now we're using PreComponent instead of actual <pre> tags
   return (
     <div className="not-prose flex flex-col my-4">
       <div className="text-sm w-full overflow-x-auto dark:bg-zinc-900 p-4 border border-zinc-200 dark:border-zinc-700 rounded-xl dark:text-zinc-50 text-zinc-900">
-        <pre className="m-0 p-0 bg-transparent whitespace-pre-wrap break-words font-mono">
+        <div className="m-0 p-0 bg-transparent whitespace-pre-wrap break-words font-mono">
           <code className="whitespace-pre-wrap break-words font-mono">
             {children}
           </code>
-        </pre>
+        </div>
       </div>
     </div>
   );
