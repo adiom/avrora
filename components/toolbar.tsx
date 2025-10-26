@@ -5,7 +5,7 @@ import {
   motion,
   useMotionValue,
   useTransform,
-} from 'motion/react';
+} from 'framer-motion';
 import {
   type Dispatch,
   memo,

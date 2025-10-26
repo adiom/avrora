@@ -1,6 +1,6 @@
 import type { UseChatHelpers } from '@ai-sdk/react';
 import equal from 'fast-deep-equal';
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence } from 'framer-motion';
 import { Loader2Icon } from 'lucide-react';
 import { memo, useEffect, useCallback } from 'react';
 import { useMessages } from '@/hooks/use-messages';

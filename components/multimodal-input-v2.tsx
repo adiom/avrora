@@ -16,7 +16,7 @@ import {
   PromptInputSpeechButton,
   type PromptInputMessage,
 } from '@/components/ai-elements/prompt-input';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Select,
   SelectContent,
@@ -25,7 +25,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import dynamic from 'next/dynamic';
-import { MultimodalInputOrb } from '@/components/MultimodalInputOrb';
 
 const PulsingBorder = dynamic(
   () =>
@@ -253,8 +252,14 @@ export function MultimodalInputV2({
         </motion.div>
 
         {/* LiquidMetal animations positioned around input field */}
-        <MultimodalInputOrb isActive={isFocused} />
         {/* Input Field */}
+        {isSubmitting && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/50 dark:bg-black/40">
+            <span className="animate-spin h-8 w-8 border-4 border-orange-400 border-t-transparent rounded-full" />
+            <span className="ml-4 text-orange-700 font-semibold">Загрузка…</span>
+          </div>
+        )
+        }
         <motion.div
           className="relative bg-transparent dark:bg-transparent backdrop-blur-sm rounded-2xl p-4 z-10 shadow-lg"
           animate={{

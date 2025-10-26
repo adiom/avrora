@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { motion } from 'framer-motion';
 import { Button } from './ui/button';
 import { memo, useEffect, useState } from 'react';
 // Временный тип для совместимости с AI SDK v5

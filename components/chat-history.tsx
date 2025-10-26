@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { MessageSquare, Clock, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';

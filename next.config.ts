@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   experimental: {
-    ppr: process.env.NODE_ENV === 'production', // Отключаем PPR в dev
+    ppr: false,
     // Настройки Server Actions
     serverActions: {
       allowedOrigins: [
@@ -41,48 +41,14 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  // Отключаем проверку ESLint во время сборки
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',
   },
+  // Turbopack configuration to resolve webpack conflicts
+  turbopack: {},
   // Модульные импорты библиотек
-  modularizeImports: {
-    'framer-motion': {
-      transform: 'framer-motion/dist/es/{{member}}',
-    },
-  },
+
   // Webpack оптимизации
-  webpack: (config, { dev, isServer }) => {
-    if (!isServer) {
-      // Включаем source maps для разработки
-      if (dev) {
-        config.devtool = 'eval-source-map';
-      }
-      
-      config.optimization = {
-        ...config.optimization,
-        splitChunks: {
-          chunks: 'all',
-          cacheGroups: {
-            editor: {
-              test: /[\\/]node_modules[\\/](prosemirror-|codemirror|@codemirror)/,
-              name: 'editor',
-              priority: 20,
-            },
-            animation: {
-              test: /[\\/]node_modules[\\/](framer-motion|motion)/,
-              name: 'animation',
-              priority: 15,
-            },
-          },
-        },
-      };
-    }
-    return config;
-  },
   // Настройка заголовков CORS
   async headers() {
     const isDevelopment = process.env.NODE_ENV === 'development';

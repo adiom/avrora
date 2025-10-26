@@ -1,7 +1,7 @@
 'use client';
 import type { UseChatHelpers } from '@ai-sdk/react';
 import equal from 'fast-deep-equal';
-import { motion } from 'motion/react';
+import { motion } from 'framer-motion';
 import { memo, useState } from 'react';
 import type { Vote } from '@/lib/db/schema';
 import type { ChatMessage } from '@/lib/types';
@@ -27,6 +27,8 @@ import { PreviewAttachment } from './preview-attachment';
 import { Weather } from './weather';
 import { MemorySaveResult, MemorySearchResult } from './memory-tool-results';
 import { GenerateSuggestions } from './avrora/generate-suggestions';
+
+import { ToolWithCode } from './ai-elements/tool-with-code';
 
 const PurePreviewMessage = ({
   chatId,
@@ -165,27 +167,15 @@ const PurePreviewMessage = ({
               }
             }
 
-            if (type === 'tool-getWeather') {
-              const { toolCallId, state } = partAny;
-
-              return (
-                <Tool defaultOpen={true} key={toolCallId}>
-                  <ToolHeader state={state} type="tool-getWeather" />
-                  <ToolContent>
-                    {state === 'input-available' && (
-                      <ToolInput input={partAny.input} />
-                    )}
-                    {state === 'output-available' && (
-                      <ToolOutput
-                        errorText={undefined}
-                        output={
-                          <Weather weatherAtLocation={partAny.output as any} />
-                        }
-                      />
-                    )}
-                  </ToolContent>
-                </Tool>
-              );
+            if (
+              type === 'tool-getWeather' ||
+              type === 'tool-requestSuggestions' ||
+              type === 'tool-addToMemory' ||
+              type === 'tool-addToAvroraMemory' ||
+              type === 'tool-searchMemory' ||
+              type === 'tool-updateSuggestions'
+            ) {
+              return <ToolWithCode part={part} isReadonly={isReadonly} />;
             }
 
             if (type === 'tool-createDocument') {
@@ -228,162 +218,14 @@ const PurePreviewMessage = ({
               return (
                 <div className="relative" key={toolCallId}>
                   <DocumentPreview
-                    args={{ ...((partAny.output as any) || {}), isUpdate: true }}
+                    args={{
+                      ...((partAny.output as any) || {}),
+                      isUpdate: true,
+                    }}
                     isReadonly={isReadonly}
                     result={partAny.output as any}
                   />
                 </div>
-              );
-            }
-
-            if (type === 'tool-requestSuggestions') {
-              const { toolCallId, state } = part;
-
-              return (
-                <Tool defaultOpen={true} key={toolCallId}>
-                  <ToolHeader state={state} type="tool-requestSuggestions" />
-                  <ToolContent>
-                    {state === 'input-available' && (
-                      <ToolInput input={partAny.input} />
-                    )}
-                    {state === 'output-available' && (
-                      <ToolOutput
-                        errorText={undefined}
-                        output={
-                          'error' in partAny.output ? (
-                            <div className="rounded border p-2 text-red-500">
-                              Error: {String(partAny.output.error)}
-                            </div>
-                          ) : (
-                            <DocumentToolResult
-                              isReadonly={isReadonly}
-                              result={partAny.output}
-                              type="request-suggestions"
-                            />
-                          )
-                        }
-                      />
-                    )}
-                  </ToolContent>
-                </Tool>
-              );
-            }
-
-            // Memory tools
-            if (
-              type === 'tool-addToMemory' ||
-              type === 'tool-addToAvroraMemory'
-            ) {
-              const { toolCallId, state } = partAny;
-              const title =
-                type === 'tool-addToMemory'
-                  ? 'Сохранение в память'
-                  : 'Сохранение в память Avrora';
-
-              return (
-                <Tool
-                  defaultOpen={
-                    state === 'output-available' || state === 'output-error'
-                  }
-                  key={toolCallId}
-                >
-                  <ToolHeader state={state} type={type} title={title} />
-                  <ToolContent>
-                    {(state === 'input-streaming' ||
-                      state === 'input-available') && (
-                      <ToolInput input={partAny.input} />
-                    )}
-                    {state === 'output-available' && (
-                      <ToolOutput
-                        errorText={undefined}
-                        output={
-                          <MemorySaveResult output={String(partAny.output)} />
-                        }
-                      />
-                    )}
-                    {state === 'output-error' && (
-                      <ToolOutput
-                        errorText={partAny.errorText}
-                        output={undefined}
-                      />
-                    )}
-                  </ToolContent>
-                </Tool>
-              );
-            }
-
-            if (type === 'tool-searchMemory') {
-              const { toolCallId, state } = partAny;
-
-              return (
-                <Tool defaultOpen={true} key={toolCallId}>
-                  <ToolHeader
-                    state={state}
-                    type={type}
-                    title="Поиск в памяти"
-                  />
-                  <ToolContent>
-                    {(state === 'input-streaming' ||
-                      state === 'input-available') && (
-                      <ToolInput input={partAny.input} />
-                    )}
-                    {state === 'output-available' && (
-                      <ToolOutput
-                        errorText={undefined}
-                        output={
-                          <MemorySearchResult output={String(partAny.output)} />
-                        }
-                      />
-                    )}
-                    {state === 'output-error' && (
-                      <ToolOutput
-                        errorText={partAny.errorText}
-                        output={undefined}
-                      />
-                    )}
-                  </ToolContent>
-                </Tool>
-              );
-            }
-
-            // Обработка инструмента обновления предложений Авроры
-            if (type === 'tool-updateSuggestions') {
-              const { toolCallId, state } = partAny;
-
-              return (
-                <Tool defaultOpen={true} key={toolCallId}>
-                  <ToolHeader
-                    state={state}
-                    type={type}
-                    title="Обновление предложений Авроры"
-                  />
-                  <ToolContent>
-                    {(state === 'input-streaming' ||
-                      state === 'input-available') && (
-                      <ToolInput input={partAny.input} />
-                    )}
-                    {state === 'output-available' && (
-                      <ToolOutput
-                        errorText={undefined}
-                        output={
-                          <GenerateSuggestions
-                            onSuggestionsGenerated={(count) => {
-                              console.log(
-                                `Сгенерировано ${count} предложений Авроры`,
-                              );
-                            }}
-                          />
-                        }
-                      />
-                    )}
-                    {state === 'output-error' && (
-                      <ToolOutput
-                        errorText={partAny.errorText}
-                        output={undefined}
-                      />
-                    )}
-                  </ToolContent>
-                </Tool>
               );
             }
 

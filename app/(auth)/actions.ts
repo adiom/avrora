@@ -96,7 +96,7 @@ export const createMagicLink = async (
     const baseUrl =
       process.env.NEXT_PUBLIC_SITE_URL ||
       process.env.NEXTAUTH_URL ||
-      'http://192.168.199.15:3000';
+      'http://localhost:3000';
     const magicLink = `${baseUrl}/hi/${token}`;
 
     // В dev-режиме показываем код вместо отправки email

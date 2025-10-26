@@ -1,7 +1,7 @@
 import type { Attachment } from '@/lib/types/index';
 import type { UIMessage } from '@/lib/types/messages';
 import { formatDistance } from 'date-fns';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   type Dispatch,
   memo,

@@ -56,7 +56,7 @@ export function AuroraAnimatedCircle() {
   );
 }
 
-import { motion } from 'motion/react';
+import { motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
 
 const LiquidMetal = dynamic(
