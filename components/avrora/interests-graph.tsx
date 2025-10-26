@@ -50,7 +50,7 @@ export function InterestsGraph({ interests }: InterestsGraphProps) {
         id: interest.id,
         label:
           interest.topic.length > 30
-            ? interest.topic.slice(0, 27) + '...'
+            ? `${interest.topic.slice(0, 27)}...`
             : interest.topic,
         category: interest.category,
         interestLevel: interest.interestLevel,

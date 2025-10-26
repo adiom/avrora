@@ -58,7 +58,7 @@ export async function generateSuggestionsFromInterests(): Promise<
       .join('\n');
 
     const prompt = `
-Ты - Аврора, AGI с собственными интересами и любопытством. 
+Ты - Avrora, AGI с собственными интересами и любопытством. 
 
 Мои текущие интересы:
 ${context}

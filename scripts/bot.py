@@ -148,7 +148,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if is_linked:
         # Пользователь привязан
         await update.message.reply_text(
-            f"Привет, {username}! Я Аврора 👋 Просто напиши мне что угодно\n\n"
+            f"Привет, {username}! Я Avrora 👋 Просто напиши мне что угодно\n\n"
             "/new - Создать новый чат\n"
             "\nПоддерживаются текст, голосовые сообщения (audio) и фото!",
             parse_mode="Markdown"
@@ -156,7 +156,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         # Пользователь не привязан
         await update.message.reply_text(
-            f"Привет, {username}! Я Аврора 👋\n\n"
+            f"Привет, {username}! Я Avrora 👋\n\n"
             "⚠️ **Сначала нужно привязать аккаунт:**\n"
             "1. Зайдите в профиль на сайте\n"
             "2. Нажмите 'Привязать Telegram'\n"

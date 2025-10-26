@@ -7,7 +7,7 @@ Aurora-2 is an advanced AI chatbot application built with Next.js 15 and the AI 
 ### Key Technologies & Architecture
 
 - **Framework**: Next.js 15 (App Router) with React 19
-- **AI SDK**: Uses AI SDK 5.0 with support for multiple providers (OpenAI, Anthropic, Google, xAI, OpenRouter)
+- **AI SDK**: Uses AI SDK 5.0 with support for multiple providers OpenRouter)
 - **Database**: PostgreSQL with Neon Serverless and Drizzle ORM for schema management
 - **Authentication**: Auth.js (NextAuth.js) for secure authentication
 - **UI Components**: shadcn/ui with Tailwind CSS and Radix UI primitives

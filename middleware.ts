@@ -92,17 +92,12 @@ export async function middleware(request: NextRequest) {
 
   // Перенаправляем неавторизованных пользователей на страницу входа,
   // только если они еще не на странице входа
+
+
   if (!token && !isAuthPage) {
     const redirectUrl = encodeURIComponent(pathname);
-    const baseUrl =
-      process.env.NEXT_PUBLIC_SITE_URL ||
-      process.env.NEXT_PUBLIC_APP_URL ||
-      (isDevelopmentEnvironment
-        ? `http://${request.nextUrl.host}`
-        : `https://${request.nextUrl.host}`);
-
     return NextResponse.redirect(
-      new URL(`/login?callbackUrl=${redirectUrl}`, baseUrl),
+      new URL(`/login`, request.url),
     );
   }
 

@@ -1,15 +1,11 @@
 'use server';
-
-import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import {
   checkDatabaseConnectionWithUrl,
   generateAuthSecret,
-  setConfigValueWithUrl,
   getConfigValue,
   updateDatabaseConnection,
 } from '@/lib/db/config';
-import { updateAuthSecret } from '@/lib/runtime-config';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';

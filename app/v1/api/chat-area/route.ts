@@ -1,4 +1,4 @@
-import { streamText, UIMessage, convertToModelMessages } from 'ai';
+import { streamText, type UIMessage, convertToModelMessages } from 'ai';
 import { getLanguageModelId } from '@/lib/ai/providers';
 
 export const maxDuration = 30;

@@ -736,7 +736,7 @@ export const PromptInput = ({
         ? Promise.resolve<FileUIPart[]>([])
         : Promise.all(
             files.map(async ({ id, ...item }) => {
-              if (item.url && item.url.startsWith('blob:')) {
+              if (item.url?.startsWith('blob:')) {
                 return {
                   ...item,
                   url: await convertBlobUrlToDataUrl(item.url),

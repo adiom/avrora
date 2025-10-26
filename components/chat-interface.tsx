@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Brain, Link, Folder, Mic } from 'lucide-react';
+import { Brain, Link, Mic } from 'lucide-react';
 import { LiquidMetal, PulsingBorder } from '@paper-design/shaders-react';
 import { motion } from 'framer-motion';
 import { useState } from 'react';

@@ -14,7 +14,7 @@ export const updateSuggestionsTool = tool({
   }),
   execute: async ({ reason }) => {
     try {
-      console.log('🤖 Аврора обновляет предложения...');
+      console.log('🤖 Avrora обновляет предложения...');
       if (reason) {
         console.log(`📝 Причина: ${reason}`);
       }

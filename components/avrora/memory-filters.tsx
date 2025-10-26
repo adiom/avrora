@@ -1,6 +1,6 @@
 'use client';
 
-import { type MemoryCategory } from '@/lib/db/queries';
+import type { MemoryCategory } from '@/lib/db/queries';
 
 interface MemoryFiltersProps {
   selectedCategory: MemoryCategory | 'all';

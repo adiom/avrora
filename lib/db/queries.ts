@@ -44,7 +44,6 @@ import {
   avroraInterests,
   type AvroraInterest,
   messageAnalytics,
-  type MessageAnalytics,
 } from './schema';
 import type { McpModule, BillingInfo } from '../types/profile';
 import type { MessageAnalyticsData } from '../types/analytics';
@@ -91,7 +90,7 @@ function ensureDbConnected() {
 export async function getUser(email: string): Promise<Array<User>> {
   ensureDbConnected();
   try {
-    return await db!.select().from(user).where(eq(user.email, email));
+    return await db?.select().from(user).where(eq(user.email, email));
   } catch (error) {
     console.error('Failed to get user from database');
     throw error;
@@ -101,8 +100,7 @@ export async function getUser(email: string): Promise<Array<User>> {
 export async function getUserById(id: string): Promise<User | null> {
   ensureDbConnected();
   try {
-    const [userData] = await db!
-      .select()
+    const [userData] = await db?.select()
       .from(user)
       .where(eq(user.id, id))
       .limit(1);
@@ -118,8 +116,7 @@ export async function getUserByTelegramId(
 ): Promise<User | null> {
   ensureDbConnected();
   try {
-    const [userData] = await db!
-      .select()
+    const [userData] = await db?.select()
       .from(user)
       .where(eq(user.telegramId, telegramId))
       .limit(1);
@@ -349,7 +346,6 @@ export async function saveMessages({
 }
 
 export async function getMessagesByChatId({ id }: { id: string }) {
-  try {
     if (!db) {
       throw new Error('Нет подключения к базе данных');
     }
@@ -361,9 +357,6 @@ export async function getMessagesByChatId({ id }: { id: string }) {
       .orderBy(asc(message.createdAt));
 
     return messages;
-  } catch (error) {
-    throw error;
-  }
 }
 
 export async function getMessagesByChatIdPaginated({
@@ -375,7 +368,6 @@ export async function getMessagesByChatIdPaginated({
   limit?: number;
   cursor?: string;
 }) {
-  try {
     if (!db) {
       throw new Error('Нет подключения к базе данных');
     }
@@ -404,9 +396,6 @@ export async function getMessagesByChatIdPaginated({
 
     // Возвращаем сообщения в правильном порядке (старые сверху)
     return messages.reverse();
-  } catch (error) {
-    throw error;
-  }
 }
 
 export async function voteMessage({
@@ -418,7 +407,6 @@ export async function voteMessage({
   messageId: string;
   type: 'up' | 'down';
 }) {
-  try {
     const [existingVote] = await db
       .select()
       .from(vote)
@@ -435,9 +423,6 @@ export async function voteMessage({
       messageId,
       isUpvoted: type === 'up',
     });
-  } catch (error) {
-    throw error;
-  }
 }
 
 export async function getVotesByChatId({ id }: { id: string }) {
@@ -1026,7 +1011,7 @@ export async function addItemToRoom({
   resourceType: RoomResourceType;
 }): Promise<RoomItem | null> {
   try {
-    return await db!.transaction(async (tx) => {
+    return await db?.transaction(async (tx) => {
       const [folder] = await tx
         .select({ id: room.id })
         .from(room)
@@ -1097,7 +1082,7 @@ export async function removeItemFromRoom({
 }): Promise<boolean> {
   ensureDbConnected();
   try {
-    return await db!.transaction(async (tx) => {
+    return await db?.transaction(async (tx) => {
       const [item] = await tx
         .select()
         .from(roomItem)

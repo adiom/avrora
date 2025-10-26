@@ -59,7 +59,7 @@ export default function DocumentView({ document }: DocumentViewProps) {
             </h1>
             <div className="flex items-center gap-4 text-sm text-slate-600 dark:text-slate-400">
               <span className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                <div className="w-2 h-2 bg-green-500 rounded-full" />
                 Создано с помощью Avrora
               </span>
               <span>•</span>

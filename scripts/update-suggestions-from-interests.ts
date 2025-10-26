@@ -1,8 +1,5 @@
 #!/usr/bin/env tsx
 
-// Импорт основных методов генерации из пакета ai v5
-import { generateObject } from 'ai';
-
 import { generateSuggestionsFromInterests } from '../lib/ai/tools/generate-suggestions-from-interests';
 import { createSuggestionSet } from '../lib/aurora-suggestions';
 

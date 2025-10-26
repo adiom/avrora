@@ -29,7 +29,7 @@ async function testGenerateSuggestionsIntegration() {
 
     console.log('\n🎯 Интеграция завершена успешно!');
     console.log(
-      '📍 Компонент появится в чате когда Аврора вызовет инструмент updateSuggestions',
+      '📍 Компонент появится в чате когда Avrora вызовет инструмент updateSuggestions',
     );
   } catch (error) {
     console.error('❌ Ошибка интеграции:', error);

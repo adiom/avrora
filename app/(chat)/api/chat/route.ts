@@ -1,9 +1,7 @@
 import {
   streamText,
-  convertToModelMessages as convertToModelMessages,
+  convertToModelMessages,
 } from 'ai';
-import { fetchModels } from 'tokenlens/fetch';
-import { getUsage as getTokenlensUsage } from 'tokenlens/helpers';
 import { convertV5MessageToV4 } from '@/lib/convert-messages';
 import type { UIMessage } from '@/lib/types/messages';
 import { auth, type UserType } from '@/app/(auth)/auth';
@@ -444,7 +442,7 @@ export async function POST(request: Request) {
     console.log('🔄 Stream ID:', streamId);
     await createStreamId({ streamId, chatId: id });
 
-    let saved = false;
+    const saved = false;
     const streamStartTime = Date.now();
     let firstTokenTime: number | null = null;
     const streamingLatency: number[] = [];

@@ -5,8 +5,8 @@
  * Автоматически находит свободный порт и закрывает конфликтующие процессы
  */
 
-const { execSync } = require('child_process');
-const net = require('net');
+const { execSync } = require('node:child_process');
+const net = require('node:net');
 
 function findFreePort(startPort = 3000) {
   return new Promise((resolve) => {

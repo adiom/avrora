@@ -7,7 +7,6 @@ import {
 } from '@/lib/db/queries';
 import { myProvider } from '@/lib/ai/providers';
 import { streamText } from 'ai';
-import { sendTelegramMessage } from '@/lib/bot/send-telegram';
 import { Agent } from 'node:https';
 
 // HTTP агент с IPv4 для Telegram API

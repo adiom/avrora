@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { type AvroraMemory } from '@/lib/db/schema';
-import { type MemoryStats, type MemoryCategory } from '@/lib/db/queries';
+import type { AvroraMemory } from '@/lib/db/schema';
+import type { MemoryStats, MemoryCategory } from '@/lib/db/queries';
 import { MemoryCard } from '@/components/avrora/memory-card';
 import { MemoryFilters } from '@/components/avrora/memory-filters';
 import { StatsDashboard } from '@/components/avrora/stats-dashboard';

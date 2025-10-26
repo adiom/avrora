@@ -17,7 +17,7 @@ export function AuroraAnimatedCircle() {
       }}
       transition={{
         duration: 36,
-        repeat: Infinity,
+        repeat: Number.POSITIVE_INFINITY,
         ease: 'linear',
       }}
     >
@@ -105,7 +105,7 @@ export function AuroraBackgroundEffects({
             damping: 20,
             x: {
               duration: 8, // Медленное движение 8 секунд
-              repeat: Infinity,
+              repeat: Number.POSITIVE_INFINITY,
               ease: 'easeInOut',
             },
           }}

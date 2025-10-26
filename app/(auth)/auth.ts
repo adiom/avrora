@@ -18,12 +18,7 @@ if (!process.env.AUTH_SECRET) {
   }
 }
 
-// console.log(
-//   'NextAuth конфигурация загружена с AUTH_SECRET:',
-//   process.env.AUTH_SECRET ? 'установлен' : 'не установлен',
-// );
-
-export type UserType = 'guest' | 'regular';
+export type UserType = 'regular';
 
 declare module 'next-auth' {
   interface Session extends DefaultSession {
@@ -59,25 +54,16 @@ export const {
   providers: [
     Credentials({
       credentials: {},
-      async authorize({ email }: any) {
-        console.log('Авторизация по email (без пароля):', email);
+      async authorize(credentials) {
+        const { email } = credentials as { email?: string };
 
-        // Обрабатываем гостевые email адреса
-        if (email && email.includes('@guest.local')) {
-          console.log('Создание гостевого пользователя');
-          return {
-            id: `guest-${Date.now()}`,
-            email,
-            name: 'Гость',
-            type: 'guest' as UserType,
-          };
+        if (!email) {
+          return null;
         }
 
         const users = await getUser(email);
-        console.log('Найдено пользователей:', users.length);
 
         if (users.length === 0) {
-          console.log('Пользователь не найден');
           return null;
         }
 
@@ -105,19 +91,6 @@ export const {
       }
 
       return session;
-    },
-  },
-  events: {
-    async signOut() {
-      // При выходе очищаем все cookies
-      if (typeof window !== 'undefined') {
-        document.cookie.split(';').forEach((cookie) => {
-          const eqPos = cookie.indexOf('=');
-          const name =
-            eqPos > -1 ? cookie.substr(0, eqPos).trim() : cookie.trim();
-          document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
-        });
-      }
     },
   },
 });

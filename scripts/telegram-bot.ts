@@ -1,7 +1,7 @@
 import { config } from 'dotenv';
 import { Telegraf, session } from 'telegraf';
 import { sendMessageViaAurora2 } from '@/lib/bot/api';
-import { randomUUID } from 'crypto';
+import { randomUUID } from 'node:crypto';
 
 // Загружаем переменные окружения из .env.local
 config({ path: '.env.local' });

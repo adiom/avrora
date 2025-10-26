@@ -1,15 +1,15 @@
-'use strict';
-var __awaiter =
+
+const __awaiter =
   (this && this.__awaiter) ||
-  function (thisArg, _arguments, P, generator) {
+  ((thisArg, _arguments, P, generator) => {
     function adopt(value) {
       return value instanceof P
         ? value
-        : new P(function (resolve) {
+        : new P((resolve) => {
             resolve(value);
           });
     }
-    return new (P || (P = Promise))(function (resolve, reject) {
+    return new (P || (P = Promise))((resolve, reject) => {
       function fulfilled(value) {
         try {
           step(generator.next(value));
@@ -19,7 +19,7 @@ var __awaiter =
       }
       function rejected(value) {
         try {
-          step(generator['throw'](value));
+          step(generator.throw(value));
         } catch (e) {
           reject(e);
         }
@@ -31,29 +31,29 @@ var __awaiter =
       }
       step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
-  };
-var __generator =
+  });
+const __generator =
   (this && this.__generator) ||
-  function (thisArg, body) {
-    var _ = {
+  ((thisArg, body) => {
+    let _ = {
         label: 0,
-        sent: function () {
+        sent: () => {
           if (t[0] & 1) throw t[1];
           return t[1];
         },
         trys: [],
         ops: [],
-      },
-      f,
-      y,
-      t,
-      g = Object.create(
+      };
+    let f;
+    let y;
+    let t;
+    let g = Object.create(
         (typeof Iterator === 'function' ? Iterator : Object).prototype,
       );
     return (
       (g.next = verb(0)),
-      (g['throw'] = verb(1)),
-      (g['return'] = verb(2)),
+      (g.throw = verb(1)),
+      (g.return = verb(2)),
       typeof Symbol === 'function' &&
         (g[Symbol.iterator] = function () {
           return this;
@@ -61,9 +61,7 @@ var __generator =
       g
     );
     function verb(n) {
-      return function (v) {
-        return step([n, v]);
-      };
+      return (v) => step([n, v]);
     }
     function step(op) {
       if (f) throw new TypeError('Generator is already executing.');
@@ -74,9 +72,9 @@ var __generator =
             y &&
               (t =
                 op[0] & 2
-                  ? y['return']
+                  ? y.return
                   : op[0]
-                    ? y['throw'] || ((t = y['return']) && t.call(y), 0)
+                    ? y.throw || ((t = y.return) && t.call(y), 0)
                     : y.next) &&
               !(t = t.call(y, op[1])).done)
           )
@@ -135,29 +133,25 @@ var __generator =
       if (op[0] & 5) throw op[1];
       return { value: op[0] ? op[1] : void 0, done: true };
     }
-  };
-var _a;
+  });
+let _a;
 Object.defineProperty(exports, '__esModule', { value: true });
-var dotenv_1 = require('dotenv');
-var telegraf_1 = require('telegraf');
-var api_1 = require('@/lib/bot/api');
-var crypto_1 = require('crypto');
+const dotenv_1 = require('dotenv');
+const telegraf_1 = require('telegraf');
+const api_1 = require('@/lib/bot/api');
+const crypto_1 = require('node:crypto');
 // Загружаем переменные окружения из .env.local
 (0, dotenv_1.config)({ path: '.env.local' });
-var LOG_LEVELS = ['debug', 'info', 'warn', 'error'];
-var envLogLevel =
+const LOG_LEVELS = ['debug', 'info', 'warn', 'error'];
+const envLogLevel =
   ((_a = process.env.LOG_LEVEL) === null || _a === void 0
     ? void 0
     : _a.toLowerCase()) || 'info';
-var shouldLog = function (level) {
-  return LOG_LEVELS.indexOf(level) >= LOG_LEVELS.indexOf(envLogLevel);
-};
-var ts = function () {
-  return new Date().toISOString();
-};
-var log = function (level, message, meta) {
+const shouldLog = (level) => LOG_LEVELS.indexOf(level) >= LOG_LEVELS.indexOf(envLogLevel);
+const ts = () => new Date().toISOString();
+const log = (level, message, meta) => {
   if (!shouldLog(level)) return;
-  var line = meta
+  const line = meta
     ? ''.concat(message, ' | ').concat(JSON.stringify(meta))
     : message;
   // eslint-disable-next-line no-console
@@ -170,15 +164,19 @@ var log = function (level, message, meta) {
   );
 };
 function requireEnv(name) {
-  var value = process.env[name];
+  const value = process.env[name];
   if (!value) throw new Error(''.concat(name, ' env var is required'));
   return value;
 }
 function main() {
   return __awaiter(this, void 0, void 0, function () {
-    var telegramToken, auroraBaseUrl, botToken, bot, shutdown;
-    var _this = this;
-    return __generator(this, function (_a) {
+    let telegramToken;
+    let auroraBaseUrl;
+    let botToken;
+    let bot;
+    let shutdown;
+    const _this = this;
+    return __generator(this, (_a) => {
       switch (_a.label) {
         case 0:
           telegramToken = requireEnv('TELEGRAM_BOT_TOKEN');
@@ -191,10 +189,9 @@ function main() {
           });
           bot = new telegraf_1.Telegraf(telegramToken);
           bot.use((0, telegraf_1.session)());
-          bot.start(function (ctx) {
-            return __awaiter(_this, void 0, void 0, function () {
-              var _a;
-              return __generator(this, function (_b) {
+          bot.start((ctx) => __awaiter(_this, void 0, void 0, function () {
+              let _a;
+              return __generator(this, (_b) => {
                 switch (_b.label) {
                   case 0:
                     log('info', 'Команда /start', {
@@ -222,12 +219,10 @@ function main() {
                     return [2 /*return*/];
                 }
               });
-            });
-          });
-          bot.help(function (ctx) {
-            return __awaiter(_this, void 0, void 0, function () {
-              var _a;
-              return __generator(this, function (_b) {
+            }));
+          bot.help((ctx) => __awaiter(_this, void 0, void 0, function () {
+              let _a;
+              return __generator(this, (_b) => {
                 switch (_b.label) {
                   case 0:
                     log('debug', 'Команда /help', {
@@ -247,14 +242,12 @@ function main() {
                     return [2 /*return*/];
                 }
               });
-            });
-          });
+            }));
           // New dialog command
-          bot.command('new', function (ctx) {
-            return __awaiter(_this, void 0, void 0, function () {
-              var chatId;
-              var _a;
-              return __generator(this, function (_b) {
+          bot.command('new', (ctx) => __awaiter(_this, void 0, void 0, function () {
+              let chatId;
+              let _a;
+              return __generator(this, (_b) => {
                 switch (_b.label) {
                   case 0:
                     chatId = 'tg-'.concat(ctx.chat.id, '-').concat(Date.now());
@@ -275,22 +268,20 @@ function main() {
                     return [2 /*return*/];
                 }
               });
-            });
-          });
-          bot.on('text', function (ctx) {
-            return __awaiter(_this, void 0, void 0, function () {
-              var tgChatId,
-                sessionChatId,
-                chatId,
-                requestId,
-                started,
-                textIn,
-                reply,
-                text,
-                durationMs,
-                error_1;
-              var _a;
-              return __generator(this, function (_b) {
+            }));
+          bot.on('text', (ctx) => __awaiter(_this, void 0, void 0, function () {
+              let tgChatId;
+              let sessionChatId;
+              let chatId;
+              let requestId;
+              let started;
+              let textIn;
+              let reply;
+              let text;
+              let durationMs;
+              let error_1;
+              let _a;
+              return __generator(this, (_b) => {
                 switch (_b.label) {
                   case 0:
                     tgChatId = String(ctx.chat.id);
@@ -302,7 +293,7 @@ function main() {
                     requestId = (0, crypto_1.randomUUID)();
                     _b.label = 1;
                   case 1:
-                    _b.trys.push([1, 5, , 7]);
+                    _b.trys.push([1, 5,  undefined, 7]);
                     started = Date.now();
                     textIn = ctx.message.text || '';
                     log('info', 'Получено сообщение', {
@@ -369,15 +360,13 @@ function main() {
                     return [2 /*return*/];
                 }
               });
-            });
-          });
+            }));
           return [4 /*yield*/, bot.launch()];
         case 1:
           _a.sent();
           log('info', 'Telegram-бот запущен');
-          shutdown = function (signal) {
-            return __awaiter(_this, void 0, void 0, function () {
-              return __generator(this, function (_a) {
+          shutdown = (signal) => __awaiter(_this, void 0, void 0, function () {
+              return __generator(this, (_a) => {
                 switch (_a.label) {
                   case 0:
                     log('warn', 'Получен сигнал завершения', {
@@ -385,7 +374,7 @@ function main() {
                     });
                     _a.label = 1;
                   case 1:
-                    _a.trys.push([1, , 3, 4]);
+                    _a.trys.push([1,  undefined, 3, 4]);
                     return [4 /*yield*/, bot.stop()];
                   case 2:
                     _a.sent();
@@ -399,19 +388,14 @@ function main() {
                 }
               });
             });
-          };
-          process.once('SIGINT', function () {
-            return void shutdown('SIGINT');
-          });
-          process.once('SIGTERM', function () {
-            return void shutdown('SIGTERM');
-          });
+          process.once('SIGINT', () => void shutdown('SIGINT'));
+          process.once('SIGTERM', () => void shutdown('SIGTERM'));
           return [2 /*return*/];
       }
     });
   });
 }
-main().catch(function (err) {
+main().catch((err) => {
   log('error', 'Необработанная ошибка при запуске', {
     message: err === null || err === void 0 ? void 0 : err.message,
     stack: err === null || err === void 0 ? void 0 : err.stack,

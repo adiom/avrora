@@ -6,7 +6,6 @@
 import { config } from 'dotenv';
 import { generateEmbedding } from '../lib/ai/embeddings';
 import {
-  addInterest,
   searchMemoryByVector,
   closeConnection,
 } from '../lib/avrora/reflection-queries';

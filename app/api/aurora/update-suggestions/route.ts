@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 import { createSuggestionSet } from '@/lib/aurora-suggestions';
 
 // Проверка авторизации (только для Авроры)

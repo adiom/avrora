@@ -2,10 +2,8 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { MessageSquare, Folder, FileText, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { RoomMeta } from '@/lib/types/room';
-import type { Chat } from '@/lib/db/schema';
 
 interface ChatCard {
   id: string;
@@ -160,7 +158,7 @@ export function HomeCards({
                 <Link href={`/chat/${chat.id}`} className="block group">
                   <div className="bg-gradient-to-br from-blue-50/80 to-indigo-50/80 dark:from-slate-800/60 dark:to-slate-700/60 backdrop-blur-sm rounded-2xl p-4 border border-blue-200/50 dark:border-slate-600/50 hover:border-blue-300/70 dark:hover:border-slate-500/70 transition-all duration-300 hover:shadow-lg hover:shadow-blue-200/20 dark:hover:shadow-slate-600/20 relative overflow-hidden">
                     {/* Индикатор чата */}
-                    <div className="absolute top-2 right-2 w-2 h-2 bg-blue-400 rounded-full"></div>
+                    <div className="absolute top-2 right-2 w-2 h-2 bg-blue-400 rounded-full" />
                     <div className="flex items-start justify-between mb-2">
                       <h4 className="font-medium text-foreground group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors duration-300">
                         {chat.title}
@@ -212,7 +210,7 @@ export function HomeCards({
                     <div
                       className="absolute top-2 right-2 w-3 h-3 rounded-full"
                       style={{ backgroundColor: room.color }}
-                    ></div>
+                    />
                     <div className="flex items-center gap-3 mb-3">
                       <div
                         className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-semibold shadow-sm"
@@ -291,7 +289,7 @@ export function HomeCards({
             >
               <div className="bg-gradient-to-br from-violet-50/80 to-purple-50/80 dark:from-slate-800/80 dark:to-slate-700/80 backdrop-blur-sm rounded-2xl p-4 border border-violet-200/50 dark:border-slate-600/50 hover:border-violet-300/70 dark:hover:border-slate-500/70 transition-all duration-300 hover:shadow-lg hover:shadow-violet-200/20 dark:hover:shadow-slate-600/20 cursor-pointer relative overflow-hidden">
                 {/* Индикатор предложения */}
-                <div className="absolute top-2 right-2 w-2 h-2 bg-violet-400 rounded-full animate-pulse"></div>
+                <div className="absolute top-2 right-2 w-2 h-2 bg-violet-400 rounded-full animate-pulse" />
                 <div className="flex flex-col gap-2">
                   <span className="font-medium text-foreground group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors duration-300">
                     {suggestion.title}
@@ -324,7 +322,7 @@ export function HomeCards({
             >
               <div className="bg-gradient-to-br from-amber-50/80 to-orange-50/80 dark:from-slate-800/40 dark:to-slate-700/40 backdrop-blur-sm rounded-2xl p-4 border border-amber-200/50 dark:border-slate-600/30 hover:border-amber-300/70 dark:hover:border-slate-500/50 transition-all duration-300 hover:shadow-lg hover:shadow-amber-200/20 dark:hover:shadow-slate-600/20 cursor-pointer relative overflow-hidden">
                 {/* Индикатор данных */}
-                <div className="absolute top-2 right-2 w-2 h-2 bg-amber-400 rounded-full animate-pulse"></div>
+                <div className="absolute top-2 right-2 w-2 h-2 bg-amber-400 rounded-full animate-pulse" />
                 <div className="flex items-center justify-center h-20">
                   <div className="text-center">
                     <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-700 mx-auto mb-2 animate-pulse" />

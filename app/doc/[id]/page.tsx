@@ -2,7 +2,6 @@ import { getDocumentById } from '@/lib/db/queries';
 import { redirect } from 'next/navigation';
 import DocumentView from './document-view';
 import type { Metadata, ResolvingMetadata } from 'next';
-import { auth } from '@/app/(auth)/auth';
 
 interface PageProps {
   params: {
@@ -36,7 +35,7 @@ export async function generateMetadata(
     title: fullTitle,
     description: `${description} - Создано с помощью Avrora - умного помощника для работы с документами и кодом.`,
     keywords: [
-      'Аврора',
+      'Avrora',
       'Canfly',
       'AI',
       'искусственный интеллект',

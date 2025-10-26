@@ -1,6 +1,4 @@
 'use server';
-
-import { redirect } from 'next/navigation';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { magicToken, user } from '@/lib/db/schema';

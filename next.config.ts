@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
         '*.avrora.click',
         '192.168.199.15',
         'gold.local',
+        'localhost:3000',
+        '127.0.0.1:3000',
       ],
       bodySizeLimit: '2mb',
     },

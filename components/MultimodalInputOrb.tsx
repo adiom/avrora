@@ -45,7 +45,7 @@ function MultimodalInputOrbComponent({
         damping: 20,
         x: {
           duration: 8,
-          repeat: Infinity,
+          repeat: Number.POSITIVE_INFINITY,
           ease: 'easeInOut',
         },
       }}

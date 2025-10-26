@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { randomBytes } from 'crypto';
+import { randomBytes } from 'node:crypto';
 
 const CSRF_COOKIE_NAME = 'csrf-token';
 const CSRF_HEADER_NAME = 'x-csrf-token';

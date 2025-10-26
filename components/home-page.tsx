@@ -136,7 +136,7 @@ export function HomePage({
                   </div>
                   <div className="flex-1">
                     <div className="text-sm text-muted-foreground mb-1">
-                      {message.role === 'user' ? 'Вы' : 'Аврора'}
+                      {message.role === 'user' ? 'Вы' : 'Avrora'}
                     </div>
                     <div className="text-foreground">
                       {message.parts?.map((part: UIMessage['parts'][number], partIndex: number) => (

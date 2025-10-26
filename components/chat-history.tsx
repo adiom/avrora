@@ -2,9 +2,8 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { MessageSquare, Clock, Eye } from 'lucide-react';
+import { Clock, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { Chat } from '@/lib/db/schema';
 
 interface ChatHistoryProps {
   chats: Array<{

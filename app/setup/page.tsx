@@ -93,7 +93,7 @@ export default function SetupPage() {
                 </div>
                 <span className="ml-2 text-sm font-medium">Миграции БД</span>
               </div>
-              <div className="w-8 h-px bg-gray-300"></div>
+              <div className="w-8 h-px bg-gray-300" />
               <div className="flex items-center">
                 <div
                   className={`w-8 h-8 rounded-full flex items-center justify-center ${

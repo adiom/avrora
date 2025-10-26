@@ -21,7 +21,7 @@
     "db:check": "drizzle-kit check",
     "db:up": "drizzle-kit up",
     "test": "export PLAYWRIGHT=True && pnpm exec playwright test",
-    "test:setup": "vitest run __tests__/setup.test.tsx",
+    "test:setup": "vitest run __tests__/",
     "test:setup:auto": "tsx scripts/test-setup.ts",
     "test:migrations": "tsx scripts/test-migrations.ts",
     "test:watch": "vitest --watch",

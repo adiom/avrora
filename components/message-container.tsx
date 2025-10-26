@@ -9,8 +9,6 @@ import type { ChatMessage } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useDataStream } from './data-stream-provider';
 import { MessageActions } from './message-actions';
-import { MessageEditor } from './message-editor';
-import { PreviewAttachment } from './preview-attachment';
 
 export function MessageContainer({
   chatId,

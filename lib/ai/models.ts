@@ -9,7 +9,7 @@ export interface ChatModel {
 export const chatModels: Array<ChatModel> = [
   {
     id: 'chat-model',
-    name: 'Аврора',
+    name: 'Avrora',
     description: 'из Canfly',
   },
   {

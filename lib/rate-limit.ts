@@ -3,7 +3,7 @@ const attempts = new Map<string, { count: number; resetTime: number }>();
 
 export function checkRateLimit(
   key: string,
-  maxAttempts: number = 5,
+  maxAttempts = 5,
   windowMs: number = 15 * 60 * 1000, // 15 минут
 ): { allowed: boolean; remaining: number; resetTime: number } {
   const now = Date.now();

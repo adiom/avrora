@@ -13,7 +13,12 @@ import { Key, Loader2 } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 
-export function MagicLinkForm() {
+interface MagicLinkFormProps {
+  onFocus?: () => void;
+  onBlur?: () => void;
+}
+
+export function MagicLinkForm({ onFocus, onBlur }: MagicLinkFormProps) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [showCodeInput, setShowCodeInput] = useState(false);
@@ -213,6 +218,8 @@ export function MagicLinkForm() {
           placeholder="your@email.com"
           className="mt-1 block w-full appearance-none rounded-md border border-gray-300 px-3 py-2 placeholder-gray-400 shadow-sm focus:border-black focus:outline-none focus:ring-black dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50 sm:text-sm"
           disabled={isLoading}
+          onFocus={onFocus}
+          onBlur={onBlur}
         />
       </div>
 

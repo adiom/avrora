@@ -32,7 +32,7 @@ export const Greeting = () => {
         transition={{ delay: 0.9, duration: 0.6, ease: 'easeOut' }}
         className="mt-8 flex justify-center"
       >
-        <div className="w-16 h-1 bg-gradient-to-r from-orange-300 via-pink-300 to-violet-300 rounded-full"></div>
+        <div className="w-16 h-1 bg-gradient-to-r from-orange-300 via-pink-300 to-violet-300 rounded-full" />
       </motion.div>
     </div>
   );

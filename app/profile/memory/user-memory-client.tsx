@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { AvroraMemory } from '@/lib/db/schema';
-import { MemoryStats } from '@/lib/db/queries';
+import { useState, } from 'react';
+import type { AvroraMemory } from '@/lib/db/schema';
+import type { MemoryStats } from '@/lib/db/queries';
 
 interface UserMemoryClientProps {
   initialMemories: AvroraMemory[];
