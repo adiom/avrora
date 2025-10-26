@@ -84,7 +84,7 @@ def transcribe():
         return jsonify({'error': str(e), 'success': False}), 500
 
 if __name__ == '__main__':
-    port = int(os.getenv('PORT', 5000))
+    port = int(os.getenv('PORT', 5001))
     print(f"Starting audio transcription service on port {port}")
     app.run(host='0.0.0.0', port=port, debug=False)
 

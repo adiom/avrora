@@ -1,6 +1,6 @@
 import type { ToolUIPart } from 'ai';
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from './tool';
-import { ServerCodeBlock } from './server-code-block';
+import React from 'react';
 import { Weather } from '../weather';
 import { MemorySaveResult, MemorySearchResult } from '../memory-tool-results';
 import { GenerateSuggestions } from '../avrora/generate-suggestions';
@@ -55,17 +55,23 @@ export function ToolWithCode({ part, isReadonly }: ToolWithCodeProps) {
       <ToolContent>
         {(state === 'input-streaming' || state === 'input-available') && (
           <ToolInput>
-            <ServerCodeBlock
-              code={JSON.stringify(partAny.input, null, 2)}
-              language="json"
-            />
+            <div className="mb-1 text-xs opacity-70">Input</div>
+            <pre className="text-sm p-2 overflow-x-auto border rounded bg-muted">
+              {JSON.stringify(partAny.input, null, 2)}
+            </pre>
           </ToolInput>
         )}
         {state === 'output-available' && (
-          <ToolOutput errorText={undefined} output={renderOutput()} />
+          <div>
+            <div className="mb-1 mt-3 text-xs opacity-70">Output</div>
+            <ToolOutput errorText={undefined} output={renderOutput()} />
+          </div>
         )}
         {state === 'output-error' && (
-          <ToolOutput errorText={partAny.errorText} output={undefined} />
+          <div>
+            <div className="mb-1 mt-3 text-xs opacity-70">Output</div>
+            <ToolOutput errorText={partAny.errorText} output={undefined} />
+          </div>
         )}
       </ToolContent>
     </Tool>

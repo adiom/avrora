@@ -89,8 +89,12 @@ export async function POST(request: NextRequest) {
 
     const botUsername = botInfo.result.username;
 
-    // Устанавливаем webhook для бота
-    const webhookUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://192.168.199.15:3000'}/api/telegram/inbox/${session.user.id}`;
+    // Формируем базовый адрес для webhook (берём домен из NEXT_PUBLIC_APP_URL или localhost)
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL 
+      ? `https://${process.env.NEXT_PUBLIC_APP_URL}`
+      : 'http://localhost:3000';
+    // Адрес webhook для конкретного пользователя (используется user.id для разделения)
+    const webhookUrl = `${baseUrl}/api/telegram/inbox/${session.user.id}`;
 
     console.log('🔗 Setting webhook:', webhookUrl);
 

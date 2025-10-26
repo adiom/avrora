@@ -18,6 +18,7 @@ import {
 import { uploadPhotoToVercelBlob } from '../services/blob-upload';
 import { sendToAuroraAPI } from '../services/aurora-api';
 import { replaceWords } from '../utils/format';
+import { getUserByTelegramId } from '@/lib/db/queries';
 import type { TelegramMessage } from '../types';
 import { generateUUID } from '@/lib/utils';
 
@@ -103,7 +104,7 @@ export async function handleUserMessage(
 
     await sendMessage({
       chat_id: chatId,
-      text: 'canfly-avrora начала новый чат',
+      text: 'Avrora начала новый чат',
       parse_mode: 'Markdown',
     });
 
@@ -274,6 +275,16 @@ export async function handleUserMessage(
   }
 
   console.log(`User ${telegramId} sent message (${messageType}): ${userInput}`);
+
+  // Получаем пользователя по Telegram ID для проверки привязки
+  const user = await getUserByTelegramId(telegramId);
+  if (!user) {
+    await sendMessage({
+      chat_id: chatId,
+      text: '❌ Сначала нужно привязать аккаунт командой /link',
+    });
+    return;
+  }
 
   // Логируем сообщение пользователя
   if (chatLogFile) {

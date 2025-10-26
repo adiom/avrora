@@ -44,6 +44,8 @@ import {
   avroraInterests,
   type AvroraInterest,
   messageAnalytics,
+  avroraNotes,
+  type AvroraNote,
 } from './schema';
 import type { McpModule, BillingInfo } from '../types/profile';
 import type { MessageAnalyticsData } from '../types/analytics';
@@ -324,10 +326,13 @@ export async function saveMessages({
 }) {
   try {
     // Проверяем существующие сообщения по ID
-    const existingIds = await db
-      .select({ id: message.id })
-      .from(message)
-      .where(inArray(message.id, messages.map(m => m.id)));
+    const messageIds = messages.map(m => m.id);
+    const existingIds = messageIds.length > 0 
+      ? await db
+          .select({ id: message.id })
+          .from(message)
+          .where(inArray(message.id, messageIds))
+      : [];
     
     const existingIdSet = new Set(existingIds.map(row => row.id));
     const newMessages = messages.filter(m => !existingIdSet.has(m.id));
@@ -899,9 +904,14 @@ export async function updateRoom({
       patch.color = color;
     }
 
+    // Удаляем undefined значения для Drizzle ORM
+    const cleanPatch = Object.fromEntries(
+      Object.entries(patch).filter(([_, value]) => value !== undefined)
+    );
+
     const [folder] = await db
       .update(room)
-      .set(patch)
+      .set(cleanPatch)
       .where(and(eq(room.id, roomId), eq(room.userId, userId)))
       .returning();
 
@@ -2577,4 +2587,69 @@ export async function getChatAnalytics({
     console.error('Failed to get chat analytics:', error);
     throw error;
   }
+}
+
+// ===== Avrora Notes (Fallback для памяти) =====
+
+export interface SaveNoteInput {
+  category: 'insight' | 'pattern' | 'knowledge' | 'decision' | 'reflection';
+  content: string;
+  importance: number;
+  tags?: string[];
+  context?: Record<string, any>;
+  userId?: string | null;
+}
+
+/**
+ * Сохранить заметку в AvroraNotes (fallback когда embedding недоступен)
+ */
+export async function saveNote(input: SaveNoteInput): Promise<AvroraNote> {
+  const db = drizzle(client);
+
+  const [note] = await db
+    .insert(avroraNotes)
+    .values({
+      category: input.category,
+      content: input.content,
+      importance: input.importance,
+      tags: input.tags || [],
+      context: input.context,
+      userId: input.userId || null,
+    })
+    .returning();
+
+  return note;
+}
+
+/**
+ * Получить последние заметки Avrora
+ */
+export async function getRecentNotes(
+  options: {
+    limit?: number;
+    category?: 'insight' | 'pattern' | 'knowledge' | 'decision' | 'reflection';
+    userId?: string | null;
+  } = {},
+): Promise<AvroraNote[]> {
+  const { limit = 10, category, userId } = options;
+  const db = drizzle(client);
+
+  const conditions: SQL[] = [];
+
+  if (category) {
+    conditions.push(eq(avroraNotes.category, category));
+  }
+
+  if (userId !== undefined) {
+    conditions.push(eq(avroraNotes.userId, userId));
+  }
+
+  const notes = await db
+    .select()
+    .from(avroraNotes)
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(avroraNotes.createdAt))
+    .limit(limit);
+
+  return notes;
 }

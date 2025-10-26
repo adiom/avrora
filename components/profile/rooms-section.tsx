@@ -109,7 +109,7 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
       if (isSubmitting) return;
 
       if (!createState.name.trim()) {
-        toast({ type: 'error', description: 'Название комнаты обязательно' });
+        console.log('❌ Название комнаты обязательно');
         return;
       }
 
@@ -133,17 +133,14 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
           throw new Error(body?.message ?? 'Ошибка создания комнати');
         }
 
-        toast({
-          type: 'success',
-          description: 'Папка создана',
-        });
+        console.log('✅ Папка создана');
         resetCreateState();
         setCreateDialogOpen(false);
         await mutate();
       } catch (error: unknown) {
         const message =
           error instanceof Error ? error.message : 'Ошибка создания комнати';
-        toast({ type: 'error', description: message });
+        console.log('❌ Ошибка создания комнати:', message);
       } finally {
         setIsSubmitting(false);
       }
@@ -187,16 +184,13 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
           throw new Error(body?.message ?? 'Ошибка обновления комнати');
         }
 
-        toast({
-          type: 'success',
-          description: 'Папка обновлена',
-        });
+        console.log('✅ Папка обновлена');
         setEditDialogOpen(false);
         await mutate();
       } catch (error: unknown) {
         const message =
           error instanceof Error ? error.message : 'Ошибка обновления комнати';
-        toast({ type: 'error', description: message });
+        console.log('❌ Ошибка обновления комнати:', message);
       } finally {
         setIsSubmitting(false);
       }
@@ -217,15 +211,12 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
         throw new Error(body?.message ?? 'Ошибка удаления комнати');
       }
 
-      toast({
-        type: 'success',
-        description: 'Папка удалена',
-      });
+      console.log('✅ Папка удалена');
       await mutate();
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : 'Ошибка удаления комнати';
-      toast({ type: 'error', description: message });
+      console.log('❌ Ошибка удаления комнати:', message);
     } finally {
       setFolderToDelete(null);
     }

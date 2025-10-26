@@ -38,10 +38,6 @@
     "next-env.d.ts",
     "next.config.js",
     ".next/types/**/*.ts",
-<<<<<<< HEAD
-    "next.config.js",
-=======
->>>>>>> preview
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [

@@ -457,3 +457,19 @@ export const messageAnalytics = pgTable('MessageAnalytics', {
 });
 
 export type MessageAnalytics = InferSelectModel<typeof messageAnalytics>;
+
+// Заметки Avrora - fallback когда embedding API недоступен
+export const avroraNotes = pgTable('AvroraNotes', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  category: varchar('category', {
+    enum: ['insight', 'pattern', 'knowledge', 'decision', 'reflection'],
+  }).notNull(),
+  content: text('content').notNull(),
+  importance: integer('importance').notNull(),
+  tags: json('tags').$type<string[]>().notNull().default([]),
+  context: json('context').$type<Record<string, any>>(),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  userId: uuid('userId').references(() => user.id),
+});
+
+export type AvroraNote = InferSelectModel<typeof avroraNotes>;

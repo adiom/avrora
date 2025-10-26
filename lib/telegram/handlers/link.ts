@@ -31,8 +31,9 @@ export async function handleLinkCommand(
   }
 
   try {
-    const baseUrl =
-      process.env.NEXT_PUBLIC_APP_URL || 'http://192.168.199.15:3000';
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL 
+      ? `https://${process.env.NEXT_PUBLIC_APP_URL}`
+      : 'http://localhost:3000';
 
     // Отправляем запрос на подтверждение привязки
     const response = await fetch(`${baseUrl}/api/telegram/link-confirm`, {
