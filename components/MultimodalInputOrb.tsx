@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
+import { memo } from 'react';
 
 const LiquidMetal = dynamic(
   () =>
@@ -22,7 +23,7 @@ const orbLayers = [
   { key: 'solid', style: {} },
 ];
 
-export function MultimodalInputOrb({
+function MultimodalInputOrbComponent({
   isActive,
   className,
 }: MultimodalInputOrbProps) {
@@ -76,3 +77,5 @@ export function MultimodalInputOrb({
     </motion.div>
   );
 }
+
+export const MultimodalInputOrb = memo(MultimodalInputOrbComponent);

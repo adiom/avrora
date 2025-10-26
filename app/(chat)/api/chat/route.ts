@@ -375,15 +375,35 @@ export async function POST(request: Request) {
       weather: true,
     };
 
-    // Создаем v5 сообщение
-    const v5Message: any = {
-      id: message.id,
-      role: 'user',
-      parts: message.parts,
-      createdAt: new Date(),
-    };
+    // Save user message to database
+    console.log('🔄 Attempting to save user message:', {
+      messageId: message.id,
+      chatId: id,
+      partsCount: message.parts?.length || 0,
+      attachmentsCount: message.attachments?.length || 0,
+      timestamp: new Date().toISOString()
+    });
 
-    // Сообщение уже сохранено в onFinish, не сохраняем повторно
+    try {
+      await saveMessages({
+        messages: [{
+          id: message.id,
+          chatId: id,
+          role: 'user',
+          parts: message.parts,
+          createdAt: new Date(),
+          attachments: message.attachments || [],
+        }],
+      });
+      console.log('✅ Successfully saved user message:', message.id);
+    } catch (error) {
+      console.error('❌ Failed to save user message:', {
+        messageId: message.id,
+        error: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined
+      });
+      throw error; // Re-throw to maintain existing error handling
+    }
 
     const streamId = generateUUID();
     console.log('🔄 Stream ID:', streamId);

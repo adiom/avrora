@@ -12,6 +12,8 @@ import type { UIMessage } from '@/lib/types/messages';
 import type { Attachment } from '@/lib/types/index';
 import type { UseChatHelpers } from '@ai-sdk/react';
 import { ChatHistory } from '@/components/chat-history';
+import { generateUUID } from '@/lib/utils';
+
 
 interface HomePageProps {
   session: Session;
@@ -40,10 +42,11 @@ export function HomePage({
   const [hasStartedChat, setHasStartedChat] = useState(false);
   const [showHomeCards, setShowHomeCards] = useState(true);
   const [selectedModelId, setSelectedModelId] = useState(initialChatModel);
+  const [chatSessionId] = useState(() => generateUUID());
 
   const chat = useChat<UIMessage>({
     transport: new DefaultChatTransport({ api: '/api/chat' }),
-    id: 'home-chat',
+    id: chatSessionId,
     onFinish: async ({ messages }) => {
       console.log('Чат завершен на главной странице', messages.length);
     },
@@ -72,9 +75,9 @@ export function HomePage({
     setShowHomeCards(false);
 
     const requestBody = {
-      id: 'home-chat',
+      id: chatSessionId,
       message: {
-        id: message.id || crypto.randomUUID(),
+        id: message.id || generateUUID(),
         createdAt: new Date(),
         role: 'user' as const,
         parts: message.parts,

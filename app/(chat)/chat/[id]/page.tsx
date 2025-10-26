@@ -17,6 +17,12 @@ import type { UIMessage } from '@/lib/types/messages';
 import { convertV4MessageToV5 } from '@/lib/convert-messages';
 import type { RoomMeta } from '@/lib/types/room';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isValidUUID(value: string) {
+  return UUID_REGEX.test(value);
+}
+
 export default async function Page({
   params,
   searchParams,
@@ -25,6 +31,10 @@ export default async function Page({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
+
+  if (!isValidUUID(id)) {
+    notFound();
+  }
   const chat = await getChatById({ id });
 
   if (!chat) {

@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import dynamic from 'next/dynamic';
-// import { MultimodalInputOrb } from '@/components/MultimodalInputOrb';
+import { MultimodalInputOrb } from '@/components/MultimodalInputOrb';
 
 const PulsingBorder = dynamic(
   () =>
@@ -38,7 +38,7 @@ import { cn } from '@/lib/utils';
 import type { UIMessage } from '@/lib/types/messages';
 import type { UseChatHelpers } from '@ai-sdk/react';
 import type { VisibilityType } from './visibility-selector';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { chatModels } from '@/lib/ai/models';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
 import type { Session } from 'next-auth';
@@ -89,103 +89,128 @@ export function MultimodalInputV2({
   const userType = session?.user?.type || 'guest';
   const { availableChatModelIds } = entitlementsByUserType[userType];
 
-  const availableChatModels = useMemo(
-    () => chatModels.filter((chatModel) =>
-      availableChatModelIds.includes(chatModel.id),
-    ),
+  const allowedChatModelIds = useMemo(
+    () => new Set(availableChatModelIds),
     [availableChatModelIds],
   );
 
-  const handleModelSelect = (modelId: string) => {
-    console.log('Select onChange:', { oldValue: selectedModelId, newValue: modelId });
+  const availableChatModels = useMemo(
+    () => chatModels.filter((chatModel) => allowedChatModelIds.has(chatModel.id)),
+    [allowedChatModelIds],
+  );
+
+  const handleModelSelect = useCallback((modelId: string) => {
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('Select onChange:', { oldValue: selectedModelId, newValue: modelId });
+    }
     setSelectedModelId(modelId);
-    
- 
-  };
+  }, [selectedModelId, setSelectedModelId]);
+
+  const handleDragOver = useCallback((e: DragEvent) => {
+    if (e.dataTransfer?.types?.includes('Files')) {
+      e.preventDefault();
+      setIsDragging(true);
+    }
+  }, []);
+
+  const handleDragLeave = useCallback((e: DragEvent) => {
+    if (!e.relatedTarget || !(e.relatedTarget as Element).closest('body')) {
+      setIsDragging(false);
+    }
+  }, []);
+
+  const handleDropGlobal = useCallback((e: DragEvent) => {
+    if (e.dataTransfer?.types?.includes('Files')) {
+      e.preventDefault();
+    }
+    setIsDragging(false);
+  }, []);
 
   useEffect(() => {
-    const handleDragOver = (e: DragEvent) => {
-      if (e.dataTransfer?.types?.includes('Files')) {
-        setIsDragging(true);
-      }
-    };
+    const controller = new AbortController();
+    const options = { signal: controller.signal } as AddEventListenerOptions;
 
-    const handleDragLeave = (e: DragEvent) => {
-      // Проверяем, что мы действительно покидаем область документа
-      if (!e.relatedTarget || !(e.relatedTarget as Element).closest('body')) {
-        setIsDragging(false);
-      }
-    };
+    document.addEventListener('dragover', handleDragOver, options);
+    document.addEventListener('dragleave', handleDragLeave, options);
+    document.addEventListener('drop', handleDropGlobal, options);
 
-    const handleDrop = () => {
-      setIsDragging(false);
-    };
-
-    document.addEventListener('dragover', handleDragOver);
-    document.addEventListener('dragleave', handleDragLeave);
-    document.addEventListener('drop', handleDrop);
-
-    return () => {
-      document.removeEventListener('dragover', handleDragOver);
-      document.removeEventListener('dragleave', handleDragLeave);
-      document.removeEventListener('drop', handleDrop);
-    };
-  }, []);
+    return () => controller.abort();
+  }, [handleDragLeave, handleDragOver, handleDropGlobal]);
 
   // Сбрасываем локальное состояние отправки когда статус изменяется
   useEffect(() => {
     if (status === 'streaming') {
       // Очищаем поле только когда начинается стриминг ответа (сообщение принято)
-      setInput('');
-      setAttachments([]);
+      if (input !== '') {
+        setInput('');
+      }
+      if (attachments.length > 0) {
+        setAttachments([]);
+      }
       setIsSubmitting(false);
     } else if (status === 'error' || status === 'ready') {
       setIsSubmitting(false);
     }
-  }, [status]);
+  }, [attachments.length, input, setAttachments, setInput, status]);
 
-  const handleSubmit = (message: PromptInputMessage) => {
-    console.log('🚀 handleSubmit called with message:', message);
+  const fileParts = useMemo(
+    () => attachments.map((attachment) => ({
+      type: 'file' as const,
+      url: attachment.url,
+      mediaType: attachment.contentType,
+    })),
+    [attachments],
+  );
 
-    const text = message.text || '';
+  const canSubmit = useMemo(
+    () => input.trim().length > 0 || attachments.length > 0,
+    [attachments.length, input],
+  );
 
-    if (!text.trim() && attachments.length === 0) {
-      console.warn('❌ No text or attachments to send');
+  const handleSubmit = useCallback((message: PromptInputMessage) => {
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('🚀 handleSubmit called with message:', message);
+    }
+
+    const rawText = message.text ?? '';
+    const trimmedText = rawText.trim();
+
+    if (!trimmedText && attachments.length === 0) {
+      if (process.env.NODE_ENV !== 'production') {
+        console.warn('❌ No text or attachments to send');
+      }
       return;
     }
 
-    // Устанавливаем состояние отправки
     setIsSubmitting(true);
 
-    // Конвертируем в новый формат v5
     const uiMessage: UIMessage = {
       id: crypto.randomUUID(),
       role: 'user',
       parts: [
-        { type: 'text', text },
-        ...attachments.map((attachment) => ({
-          type: 'file' as const,
-          url: attachment.url,
-          mediaType: attachment.contentType,
-        })),
+        { type: 'text', text: rawText },
+        ...fileParts,
       ],
     };
 
-    // Передаем выбранную модель в sendMessage
-    console.log('📤 Sending message with model:', selectedModelId, 'attachments:', attachments);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('📤 Sending message with model:', selectedModelId, 'attachments:', attachments);
+    }
     try {
       sendMessage(uiMessage, {
         body: {
           selectedChatModel: selectedModelId,
         },
       });
-      console.log('✅ Message sent successfully');
+      if (process.env.NODE_ENV !== 'production') {
+        console.log('✅ Message sent successfully');
+      }
       // Не очищаем поле здесь - очищаем в useEffect когда статус изменится
     } catch (error) {
       console.error('❌ Error sending message:', error);
       setIsSubmitting(false);
     }
-  };
+  }, [attachments, attachments.length, fileParts, selectedModelId, sendMessage]);
 
   return (
     <div className="w-full max-w-4xl relative mx-auto">
@@ -228,7 +253,7 @@ export function MultimodalInputV2({
         </motion.div>
 
         {/* LiquidMetal animations positioned around input field */}
-         {/* <MultimodalInputOrb isActive={isFocused} /> */}
+        <MultimodalInputOrb isActive={isFocused} />
         {/* Input Field */}
         <motion.div
           className="relative bg-transparent dark:bg-transparent backdrop-blur-sm rounded-2xl p-4 z-10 shadow-lg"
@@ -344,7 +369,8 @@ export function MultimodalInputV2({
                     status === 'submitted' || isSubmitting ? 'submitted' :
                     'ready'
                   }
-                  disabled={!input.trim() && attachments.length === 0}                />
+                  disabled={!canSubmit}
+                />
               </PromptInputFooter>
             </PromptInput>
           </div>

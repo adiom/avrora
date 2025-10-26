@@ -30,6 +30,7 @@ import { MultimodalInputV2 } from './multimodal-input-v2';
 import { getChatHistoryPaginationKey } from './sidebar-history';
 import { toast } from './toast';
 import type { VisibilityType } from './visibility-selector';
+import { generateUUID } from '@/lib/utils';
 
 export default function Chat({
   id,
@@ -69,12 +70,7 @@ export default function Chat({
   const [currentModelId, setCurrentModelId] = useState(initialChatModel);
   const currentModelIdRef = useRef(currentModelId);
 
-  // Отладка
-  console.log('Chat Debug:', {
-    currentModelId,
-    setCurrentModelId: typeof setCurrentModelId,
-    initialChatModel,
-  });
+ 
 
   useEffect(() => {
     currentModelIdRef.current = currentModelId;
@@ -87,18 +83,23 @@ export default function Chat({
       mutate(unstable_serialize(getChatHistoryPaginationKey));
     },
     onError: (error) => {
-      if (error instanceof ChatSDKError) {
-        // Check if it's a credit card error
-        if (
-          error.message?.includes('AI Gateway requires a valid credit card')
-        ) {
-          setShowCreditCardAlert(true);
-        } else {
-          toast({
-            type: 'error',
-            description: error.message,
-          });
+      // Показываем любые ошибки, а не только ChatSDKError
+      try {
+        if (error instanceof ChatSDKError) {
+          // Check if it's a credit card error
+          if (
+            error.message?.includes('AI Gateway requires a valid credit card')
+          ) {
+            setShowCreditCardAlert(true);
+            return;
+          }
         }
+
+        const message = (error as any)?.message || 'Ошибка отправки сообщения';
+        console.error('❌ Chat error:', error);
+        toast({ type: 'error', description: message });
+      } catch (e) {
+        console.error('❌ Unhandled chat error:', error);
       }
     },
   });
@@ -121,13 +122,27 @@ export default function Chat({
       return originalSendMessage(message, options);
     }
 
+    // Формируем полный body запроса (как на главной странице),
+    // чтобы API /api/chat корректно парсил и сохранял пользовательское сообщение в БД
+    const requestBody = {
+      id,
+      message: {
+        id: message.id || generateUUID(),
+        createdAt: new Date(),
+        role: 'user' as const,
+        parts: message.parts,
+      },
+      selectedChatModel:
+        (options?.body as any)?.selectedChatModel || currentModelIdRef.current,
+      selectedVisibilityType: visibilityType,
+      roomId,
+    };
+
+    console.log('📤 Chat sendMessage payload:', requestBody);
+
     const mergedOptions = {
       ...options,
-      body: {
-        ...(options?.body as Record<string, unknown> | undefined),
-        roomId,
-        selectedChatModel: (options?.body as any)?.selectedChatModel || currentModelIdRef.current,
-      },
+      body: requestBody,
     };
 
     return originalSendMessage(message, mergedOptions);

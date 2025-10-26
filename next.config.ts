@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
     // Включаем оптимизацию сборки
     optimizeCss: false,
   },
-  // Отключаем генерацию source maps в production
+  // Включаем source maps для разработки
   productionBrowserSourceMaps: false,
   // Оптимизируем изображения
   images: {
@@ -55,8 +55,13 @@ const nextConfig: NextConfig = {
     },
   },
   // Webpack оптимизации
-  webpack: (config, { isServer }) => {
+  webpack: (config, { dev, isServer }) => {
     if (!isServer) {
+      // Включаем source maps для разработки
+      if (dev) {
+        config.devtool = 'eval-source-map';
+      }
+      
       config.optimization = {
         ...config.optimization,
         splitChunks: {
