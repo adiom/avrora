@@ -68,7 +68,7 @@ async function getSessionFromRequest(
       user: {
         id: '207997d7-836b-4691-960a-e13b8fed5eb6',
         type: 'premium' as UserType,
-        email: 'adiom@canfly.org',
+        email: 'adiom@avrora.click',
         name: 'API User',
       },
     } as Session;

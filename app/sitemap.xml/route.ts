@@ -5,7 +5,7 @@ export async function GET(request: NextRequest) {
   try {
     const documents = await getLatestPublicDocuments();
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://canfly.org';
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://avrora.click';
 
     const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
     console.error('Failed to generate sitemap:', error);
 
     // Возвращаем базовый sitemap в случае ошибки
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://canfly.org';
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://avrora.click';
     const fallbackSitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>

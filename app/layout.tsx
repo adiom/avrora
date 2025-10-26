@@ -10,20 +10,20 @@ import { DataStreamProvider } from '@/components/data-stream-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://canfly.org'),
-  title: 'Аврора Canfly',
+  metadataBase: new URL('https://avrora.click'),
+  title: 'Avrora',
   description: 'Спроси Аврору',
   openGraph: {
-    title: 'Аврора Canfly',
+    title: 'Avrora',
     description: 'Спроси Аврору',
-    url: 'https://canfly.org',
-    siteName: 'Аврора Canfly',
+    url: 'https://avrora.click',
+    siteName: 'Avrora',
     images: [
       {
-        url: 'https://canfly.org/og-image.png',
+        url: 'https://avrora.click/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Аврора Canfly',
+        alt: 'Avrora',
       },
     ],
     locale: 'ru_RU',
@@ -31,9 +31,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Аврора Canfly',
+    title: 'Avrora',
     description: 'Спроси Аврору',
-    images: ['https://canfly.org/og-image.png'],
+    images: ['https://avrora.click/og-image.png'],
   },
   icons: {
     icon: '/favicon.ico',

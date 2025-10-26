@@ -6,11 +6,11 @@ const nextConfig: NextConfig = {
     // Настройки Server Actions
     serverActions: {
       allowedOrigins: [
-        'canfly.org',
-        'www.canfly.org',
-        '*.canfly.org',
+        'avrora.click',
+        'www.avrora.click',
+        '*.avrora.click',
         '192.168.199.15',
-        'gold.local'
+        'gold.local',
       ],
       bodySizeLimit: '2mb',
     },
@@ -30,10 +30,7 @@ const nextConfig: NextConfig = {
         hostname: 'avrora-2.vercel.app',
       },
       {
-        hostname: 'canfly.org',
-      },
-      {
-        hostname: 'page-hash-adioms-projects.vercel.app',
+        hostname: 'avrora.click',
       },
     ],
   },
@@ -41,9 +38,9 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  compiler: {
-    removeConsole: process.env.NODE_ENV === 'production',
-  },
+  //  compiler: {
+  //    removeConsole: process.env.NODE_ENV === 'production',
+  //  },
   // Turbopack configuration to resolve webpack conflicts
   turbopack: {},
   // Модульные импорты библиотек
@@ -55,26 +52,43 @@ const nextConfig: NextConfig = {
 
     return [
       {
-        source: '/:path*',
+        source: '/api/:path*',
         headers: [
           {
             key: 'Access-Control-Allow-Origin',
             value: isDevelopment
               ? '*' // В разработке разрешаем все домены
-              : 'https://canfly.org', // В продакшене только canfly.org
+              : 'https://avrora.click, https://www.avrora.click', // В продакшене только avrora.click
           },
           {
             key: 'Access-Control-Allow-Methods',
-            value: 'GET, POST, PUT, DELETE, OPTIONS',
+            value: 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
           },
           {
             key: 'Access-Control-Allow-Headers',
             value:
-              'X-Requested-With, Content-Type, Authorization, X-Forwarded-Host, Origin',
+              'X-Requested-With, Content-Type, Authorization, X-Forwarded-Host, Origin, Accept',
           },
           {
             key: 'Access-Control-Allow-Credentials',
             value: 'true',
+          },
+        ],
+      },
+      {
+        source: '/:path*',
+        headers: [
+          {
+            key: 'X-Frame-Options',
+            value: 'DENY',
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'origin-when-cross-origin',
           },
         ],
       },
