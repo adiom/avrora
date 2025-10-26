@@ -24,13 +24,15 @@ export async function POST(request: NextRequest) {
     console.log('📥 Received auth header:', authHeader);
     console.log('🔑 Expected webhook secret:', webhookSecret);
     
-    if (webhookSecret) {
+    if (webhookSecret && webhookSecret !== 'RANDOM') {
       if (authHeader !== webhookSecret) {
         console.error('❌ Invalid webhook secret - values don\'t match');
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       } else {
         console.log('✅ Webhook secret valid');
       }
+    } else {
+      console.log('⚠️ Webhook secret not configured, skipping validation');
     }
 
     // Парсим update от Telegram

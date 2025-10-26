@@ -209,24 +209,6 @@ function LoginContent() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <div className="flex flex-col items-center justify-center gap-2 px-4 text-center sm:px-16">
-          <motion.h3 
-            className="text-xl font-semibold dark:text-zinc-50"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2, duration: 0.5 }}
-          >
-            Вход
-          </motion.h3>
-          <motion.p 
-            className="text-sm text-gray-500 dark:text-zinc-400"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.3, duration: 0.5 }}
-          >
-            Введите email для получения ссылки входа
-          </motion.p>
-        </div>
 
         <motion.div
           className="relative bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm rounded-2xl p-4 z-10 shadow-lg border border-orange-200/50 dark:border-slate-600/50"
