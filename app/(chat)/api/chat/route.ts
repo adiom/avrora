@@ -62,7 +62,7 @@ async function getSessionFromRequest(
 ): Promise<Session | null> {
   // Проверяем API KEY из заголовка
   const apiKey = request.headers.get('x-api-key');
-  if (apiKey && apiKey === "YOUR_API_KEY") {
+  if (apiKey && apiKey === 'YOUR_API_KEY') {
     // Возвращаем фиктивную сессию для API KEY
     return {
       user: {
@@ -73,7 +73,7 @@ async function getSessionFromRequest(
       },
     } as Session;
   }
-  
+
   // Fallback на NextAuth
   return await auth();
 }
@@ -93,8 +93,13 @@ function getStreamContext() {
         console.log(
           '⚠️ Resumable streams are disabled due to missing REDIS_URL',
         );
-      } else if (error.code === 'ECONNREFUSED' || error.message.includes('ECONNREFUSED')) {
-        console.log('⚠️ Redis connection refused, falling back to regular streaming');
+      } else if (
+        error.code === 'ECONNREFUSED' ||
+        error.message.includes('ECONNREFUSED')
+      ) {
+        console.log(
+          '⚠️ Redis connection refused, falling back to regular streaming',
+        );
       } else {
         console.error('❌ Error creating resumable stream context:', error);
         console.error('❌ Error details:', {
@@ -184,7 +189,7 @@ export async function POST(request: Request) {
 
     const session = await getSessionFromRequest(request);
     console.log('👤 Session:', session?.user?.id);
-    
+
     // Логируем тип аутентификации
     const apiKey = request.headers.get('x-api-key');
     if (apiKey) {
@@ -343,18 +348,21 @@ export async function POST(request: Request) {
       ...cleanedPreviousMessages.map((msg) => ({
         id: msg.id,
         role: msg.role as 'user' | 'assistant' | 'system',
-        parts: msg.parts.map(part => {
+        parts: msg.parts.map((part) => {
           if (part.type === 'text') {
             return { type: 'text' as const, text: part.text };
           }
           if (part.type === 'reasoning') {
-            return { type: 'reasoning' as const, text: part.reasoning || part.details?.[0]?.text || '' };
+            return {
+              type: 'reasoning' as const,
+              text: part.reasoning || part.details?.[0]?.text || '',
+            };
           }
           if (part.type === 'file') {
-            return { 
-              type: 'file' as const, 
+            return {
+              type: 'file' as const,
               url: part.file?.url || '',
-              mediaType: part.file?.mediaType || 'text/plain'
+              mediaType: part.file?.mediaType || 'text/plain',
             };
           }
           return part;
@@ -364,15 +372,15 @@ export async function POST(request: Request) {
       {
         id: message.id,
         role: 'user' as const,
-        parts: message.parts.map(part => {
+        parts: message.parts.map((part) => {
           if (part.type === 'text') {
             return { type: 'text' as const, text: part.text };
           }
           if (part.type === 'file') {
-            return { 
-              type: 'file' as const, 
+            return {
+              type: 'file' as const,
               url: part.url || '',
-              mediaType: part.mediaType || 'text/plain'
+              mediaType: part.mediaType || 'text/plain',
             };
           }
           return part;
@@ -396,7 +404,7 @@ export async function POST(request: Request) {
     const features = {
       artifacts: true,
       memory: true,
-      parseUrl: true,
+      parseUrl: false,
       weather: true,
     };
 
@@ -406,26 +414,28 @@ export async function POST(request: Request) {
       chatId: id,
       partsCount: message.parts?.length || 0,
       attachmentsCount: message.attachments?.length || 0,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
 
     try {
       await saveMessages({
-        messages: [{
-          id: message.id,
-          chatId: id,
-          role: 'user',
-          parts: message.parts,
-          createdAt: new Date(),
-          attachments: message.attachments || [],
-        }],
+        messages: [
+          {
+            id: message.id,
+            chatId: id,
+            role: 'user',
+            parts: message.parts,
+            createdAt: new Date(),
+            attachments: message.attachments || [],
+          },
+        ],
       });
       console.log('✅ Successfully saved user message:', message.id);
     } catch (error) {
       console.error('❌ Failed to save user message:', {
         messageId: message.id,
         error: error instanceof Error ? error.message : 'Unknown error',
-        stack: error instanceof Error ? error.stack : undefined
+        stack: error instanceof Error ? error.stack : undefined,
       });
       throw error; // Re-throw to maintain existing error handling
     }
@@ -516,27 +526,35 @@ export async function POST(request: Request) {
                   modelId: selectedChatModel,
                   resolvedModelId: getLanguageModelId(selectedChatModel),
                 };
-                
-                console.log('🔍 Full model data collected via messageMetadata:', {
-                  textLength: part.text?.length || 0,
-                  reasoningLength: part.reasoning?.length || 0,
-                  sourcesCount: part.sources?.length || 0,
-                  filesCount: part.files?.length || 0,
-                  toolCallsCount: part.toolCalls?.length || 0,
-                  toolResultsCount: part.toolResults?.length || 0,
-                  finishReason: part.finishReason,
-                  warningsCount: part.warnings?.length || 0,
-                  totalTokens: part.totalUsage?.totalTokens || 0,
-                });
+
+                console.log(
+                  '🔍 Full model data collected via messageMetadata:',
+                  {
+                    textLength: part.text?.length || 0,
+                    reasoningLength: part.reasoning?.length || 0,
+                    sourcesCount: part.sources?.length || 0,
+                    filesCount: part.files?.length || 0,
+                    toolCallsCount: part.toolCalls?.length || 0,
+                    toolResultsCount: part.toolResults?.length || 0,
+                    finishReason: part.finishReason,
+                    warningsCount: part.warnings?.length || 0,
+                    totalTokens: part.totalUsage?.totalTokens || 0,
+                  },
+                );
               }
               return null; // Не возвращаем метаданные в UI
             },
             onFinish: async ({ messages, responseMessage }) => {
-              console.log('🏁 UI Stream onFinish called with messages:', messages.length);
-              
+              console.log(
+                '🏁 UI Stream onFinish called with messages:',
+                messages.length,
+              );
+
               try {
                 // Сохраняем только новые сообщения (исключаем уже сохраненное сообщение пользователя)
-                const newMessages = messages.filter((m: any) => m.role === 'assistant');
+                const newMessages = messages.filter(
+                  (m: any) => m.role === 'assistant',
+                );
                 if (newMessages.length > 0) {
                   await saveMessages({
                     messages: newMessages.map((m: any) => {
@@ -560,40 +578,57 @@ export async function POST(request: Request) {
                 }
 
                 // Сохраняем аналитику для последнего сообщения ассистента
-                if (responseMessage?.id && responseMessage.role === 'assistant') {
+                if (
+                  responseMessage?.id &&
+                  responseMessage.role === 'assistant'
+                ) {
                   const streamEndTime = Date.now();
                   const modelData = finalModelData || {};
                   const usage = modelData.usage || finalMergedUsage || {};
-                  
+
                   const totalTokens = Number(usage.totalTokens ?? 0);
-                  const promptTokens = Number(usage.promptTokens ?? usage.inputTokens ?? 0);
-                  const completionTokens = Number(usage.completionTokens ?? usage.outputTokens ?? 0);
+                  const promptTokens = Number(
+                    usage.promptTokens ?? usage.inputTokens ?? 0,
+                  );
+                  const completionTokens = Number(
+                    usage.completionTokens ?? usage.outputTokens ?? 0,
+                  );
                   const reasoningTokens = Number(usage.reasoningTokens ?? 0);
-                  const cachedInputTokens = Number(usage.cachedInputTokens ?? 0);
+                  const cachedInputTokens = Number(
+                    usage.cachedInputTokens ?? 0,
+                  );
 
                   // Обрабатываем tool calls
-                  const processedToolCalls = (modelData.toolCalls || []).map((tc: any) => ({
-                    toolName: tc.toolName,
-                    toolCallId: tc.toolCallId,
-                    input: tc.input,
-                    timestamp: new Date(),
-                  }));
+                  const processedToolCalls = (modelData.toolCalls || []).map(
+                    (tc: any) => ({
+                      toolName: tc.toolName,
+                      toolCallId: tc.toolCallId,
+                      input: tc.input,
+                      timestamp: new Date(),
+                    }),
+                  );
 
                   // Обрабатываем reasoning steps
-                  const reasoningSteps = modelData.reasoning ? [{
-                    type: 'reasoning',
-                    text: modelData.reasoning,
-                    timestamp: new Date(),
-                  }] : [];
+                  const reasoningSteps = modelData.reasoning
+                    ? [
+                        {
+                          type: 'reasoning',
+                          text: modelData.reasoning,
+                          timestamp: new Date(),
+                        },
+                      ]
+                    : [];
 
                   // Обрабатываем sources
-                  const processedSources = (modelData.sources || []).map((source: any) => ({
-                    sourceType: source.sourceType || 'url',
-                    id: source.id,
-                    url: source.url,
-                    title: source.title,
-                    timestamp: new Date(),
-                  }));
+                  const processedSources = (modelData.sources || []).map(
+                    (source: any) => ({
+                      sourceType: source.sourceType || 'url',
+                      id: source.id,
+                      url: source.url,
+                      title: source.title,
+                      timestamp: new Date(),
+                    }),
+                  );
 
                   await saveMessageAnalytics({
                     messageId: responseMessage.id,
@@ -610,7 +645,9 @@ export async function POST(request: Request) {
                       contextWindow: {
                         maxOutputTokens: 128000,
                         usedTokens: totalTokens,
-                        utilizationPercent: Math.round((totalTokens / 128000) * 100),
+                        utilizationPercent: Math.round(
+                          (totalTokens / 128000) * 100,
+                        ),
                       },
                       timing: {
                         total: Math.round(streamEndTime - streamStartTime),
@@ -664,168 +701,187 @@ export async function POST(request: Request) {
       // Fallback: обычный стриминг без resumable streams
       console.log('⚠️ Using fallback streaming without resumable streams');
       return result.toUIMessageStreamResponse({
-      originalMessages: uiMessages,
-      generateMessageId: generateUUID,
-      messageMetadata: ({ part }) => {
-        // Собираем данные модели при завершении
-        if (part.type === 'finish') {
-          finalMergedUsage = part.totalUsage;
-          finalModelData = {
-            usage: part.totalUsage,
-            text: part.text,
-            reasoning: part.reasoning,
-            sources: part.sources || [],
-            files: part.files || [],
-            toolCalls: part.toolCalls || [],
-            toolResults: part.toolResults || [],
-            finishReason: part.finishReason,
-            response: part.response,
-            warnings: part.warnings || [],
-            providerMetadata: part.providerMetadata || {},
-            modelId: selectedChatModel,
-            resolvedModelId: getLanguageModelId(selectedChatModel),
-          };
-          
-          console.log('🔍 Full model data collected via messageMetadata:', {
-            textLength: part.text?.length || 0,
-            reasoningLength: part.reasoning?.length || 0,
-            sourcesCount: part.sources?.length || 0,
-            filesCount: part.files?.length || 0,
-            toolCallsCount: part.toolCalls?.length || 0,
-            toolResultsCount: part.toolResults?.length || 0,
-            finishReason: part.finishReason,
-            warningsCount: part.warnings?.length || 0,
-            totalTokens: part.totalUsage?.totalTokens || 0,
-          });
-        }
-        return null; // Не возвращаем метаданные в UI
-      },
-      onFinish: async ({ messages, responseMessage }) => {
-        console.log('🏁 UI Stream onFinish called with messages:', messages.length);
-        
-        try {
-          // Сохраняем только новые сообщения (исключаем уже сохраненное сообщение пользователя)
-          const newMessages = messages.filter((m: any) => m.role === 'assistant');
-          if (newMessages.length > 0) {
-            await saveMessages({
-              messages: newMessages.map((m: any) => {
-                const legacyMessage = convertV5MessageToV4(m);
-                const attachments = Array.isArray(m.attachments)
-                  ? m.attachments
-                  : Array.isArray((legacyMessage as any).attachments)
-                    ? (legacyMessage as any).attachments
-                    : [];
+        originalMessages: uiMessages,
+        generateMessageId: generateUUID,
+        messageMetadata: ({ part }) => {
+          // Собираем данные модели при завершении
+          if (part.type === 'finish') {
+            finalMergedUsage = part.totalUsage;
+            finalModelData = {
+              usage: part.totalUsage,
+              text: part.text,
+              reasoning: part.reasoning,
+              sources: part.sources || [],
+              files: part.files || [],
+              toolCalls: part.toolCalls || [],
+              toolResults: part.toolResults || [],
+              finishReason: part.finishReason,
+              response: part.response,
+              warnings: part.warnings || [],
+              providerMetadata: part.providerMetadata || {},
+              modelId: selectedChatModel,
+              resolvedModelId: getLanguageModelId(selectedChatModel),
+            };
 
-                return {
-                  id: legacyMessage.id,
-                  chatId: id,
-                  role: legacyMessage.role,
-                  parts: legacyMessage.parts,
-                  createdAt: new Date(),
-                  attachments,
-                };
-              }),
+            console.log('🔍 Full model data collected via messageMetadata:', {
+              textLength: part.text?.length || 0,
+              reasoningLength: part.reasoning?.length || 0,
+              sourcesCount: part.sources?.length || 0,
+              filesCount: part.files?.length || 0,
+              toolCallsCount: part.toolCalls?.length || 0,
+              toolResultsCount: part.toolResults?.length || 0,
+              finishReason: part.finishReason,
+              warningsCount: part.warnings?.length || 0,
+              totalTokens: part.totalUsage?.totalTokens || 0,
             });
           }
+          return null; // Не возвращаем метаданные в UI
+        },
+        onFinish: async ({ messages, responseMessage }) => {
+          console.log(
+            '🏁 UI Stream onFinish called with messages:',
+            messages.length,
+          );
 
-          // Сохраняем аналитику для последнего сообщения ассистента
-          if (responseMessage?.id && responseMessage.role === 'assistant') {
-            const streamEndTime = Date.now();
-            const modelData = finalModelData || {};
-            const usage = modelData.usage || finalMergedUsage || {};
-            
-            const totalTokens = Number(usage.totalTokens ?? 0);
-            const promptTokens = Number(usage.promptTokens ?? usage.inputTokens ?? 0);
-            const completionTokens = Number(usage.completionTokens ?? usage.outputTokens ?? 0);
-            const reasoningTokens = Number(usage.reasoningTokens ?? 0);
-            const cachedInputTokens = Number(usage.cachedInputTokens ?? 0);
+          try {
+            // Сохраняем только новые сообщения (исключаем уже сохраненное сообщение пользователя)
+            const newMessages = messages.filter(
+              (m: any) => m.role === 'assistant',
+            );
+            if (newMessages.length > 0) {
+              await saveMessages({
+                messages: newMessages.map((m: any) => {
+                  const legacyMessage = convertV5MessageToV4(m);
+                  const attachments = Array.isArray(m.attachments)
+                    ? m.attachments
+                    : Array.isArray((legacyMessage as any).attachments)
+                      ? (legacyMessage as any).attachments
+                      : [];
 
-            // Обрабатываем tool calls
-            const processedToolCalls = (modelData.toolCalls || []).map((tc: any) => ({
-              toolName: tc.toolName,
-              toolCallId: tc.toolCallId,
-              input: tc.input,
-              timestamp: new Date(),
-            }));
+                  return {
+                    id: legacyMessage.id,
+                    chatId: id,
+                    role: legacyMessage.role,
+                    parts: legacyMessage.parts,
+                    createdAt: new Date(),
+                    attachments,
+                  };
+                }),
+              });
+            }
 
-            // Обрабатываем reasoning steps
-            const reasoningSteps = modelData.reasoning ? [{
-              type: 'reasoning',
-              text: modelData.reasoning,
-              timestamp: new Date(),
-            }] : [];
+            // Сохраняем аналитику для последнего сообщения ассистента
+            if (responseMessage?.id && responseMessage.role === 'assistant') {
+              const streamEndTime = Date.now();
+              const modelData = finalModelData || {};
+              const usage = modelData.usage || finalMergedUsage || {};
 
-            // Обрабатываем sources
-            const processedSources = (modelData.sources || []).map((source: any) => ({
-              sourceType: source.sourceType || 'url',
-              id: source.id,
-              url: source.url,
-              title: source.title,
-              timestamp: new Date(),
-            }));
+              const totalTokens = Number(usage.totalTokens ?? 0);
+              const promptTokens = Number(
+                usage.promptTokens ?? usage.inputTokens ?? 0,
+              );
+              const completionTokens = Number(
+                usage.completionTokens ?? usage.outputTokens ?? 0,
+              );
+              const reasoningTokens = Number(usage.reasoningTokens ?? 0);
+              const cachedInputTokens = Number(usage.cachedInputTokens ?? 0);
 
-            await saveMessageAnalytics({
-              messageId: responseMessage.id,
-              analytics: {
-                modelId: selectedChatModel,
-                resolvedModelId: getLanguageModelId(selectedChatModel),
-                usage: {
-                  promptTokens,
-                  completionTokens,
-                  totalTokens,
-                  reasoningTokens,
-                  cachedInputTokens,
+              // Обрабатываем tool calls
+              const processedToolCalls = (modelData.toolCalls || []).map(
+                (tc: any) => ({
+                  toolName: tc.toolName,
+                  toolCallId: tc.toolCallId,
+                  input: tc.input,
+                  timestamp: new Date(),
+                }),
+              );
+
+              // Обрабатываем reasoning steps
+              const reasoningSteps = modelData.reasoning
+                ? [
+                    {
+                      type: 'reasoning',
+                      text: modelData.reasoning,
+                      timestamp: new Date(),
+                    },
+                  ]
+                : [];
+
+              // Обрабатываем sources
+              const processedSources = (modelData.sources || []).map(
+                (source: any) => ({
+                  sourceType: source.sourceType || 'url',
+                  id: source.id,
+                  url: source.url,
+                  title: source.title,
+                  timestamp: new Date(),
+                }),
+              );
+
+              await saveMessageAnalytics({
+                messageId: responseMessage.id,
+                analytics: {
+                  modelId: selectedChatModel,
+                  resolvedModelId: getLanguageModelId(selectedChatModel),
+                  usage: {
+                    promptTokens,
+                    completionTokens,
+                    totalTokens,
+                    reasoningTokens,
+                    cachedInputTokens,
+                  },
+                  contextWindow: {
+                    maxOutputTokens: 128000,
+                    usedTokens: totalTokens,
+                    utilizationPercent: Math.round(
+                      (totalTokens / 128000) * 100,
+                    ),
+                  },
+                  timing: {
+                    total: Math.round(streamEndTime - streamStartTime),
+                    firstToken: firstTokenTime
+                      ? Math.round(firstTokenTime - streamStartTime)
+                      : 0,
+                    chunks: streamingLatency,
+                  },
+                  toolCalls: processedToolCalls,
+                  reasoningSteps: reasoningSteps,
+                  finishReason: modelData.finishReason || 'stop',
+                  systemPrompt: systemPrompt,
+                  params: {
+                    temperature: 0,
+                    maxOutputTokens: undefined,
+                  },
+                  // Дополнительные данные
+                  textLength: modelData.text?.length || 0,
+                  reasoningLength: modelData.reasoning?.length || 0,
+                  sourcesCount: processedSources.length,
+                  filesCount: modelData.files?.length || 0,
+                  toolCallsCount: processedToolCalls.length,
+                  toolResultsCount: modelData.toolResults?.length || 0,
+                  warningsCount: modelData.warnings?.length || 0,
+                  sources: processedSources,
+                  files: modelData.files || [],
+                  warnings: modelData.warnings || [],
+                  providerMetadata: modelData.providerMetadata || {},
+                  response: modelData.response || {},
                 },
-                contextWindow: {
-                  maxOutputTokens: 128000,
-                  usedTokens: totalTokens,
-                  utilizationPercent: Math.round((totalTokens / 128000) * 100),
-                },
-                timing: {
-                  total: Math.round(streamEndTime - streamStartTime),
-                  firstToken: firstTokenTime
-                    ? Math.round(firstTokenTime - streamStartTime)
-                    : 0,
-                  chunks: streamingLatency,
-                },
-                toolCalls: processedToolCalls,
-                reasoningSteps: reasoningSteps,
-                finishReason: modelData.finishReason || 'stop',
-                systemPrompt: systemPrompt,
-                params: {
-                  temperature: 0,
-                  maxOutputTokens: undefined,
-                },
-                // Дополнительные данные
-                textLength: modelData.text?.length || 0,
-                reasoningLength: modelData.reasoning?.length || 0,
+              });
+
+              console.log('💾 Analytics saved with full model data:', {
+                messageId: responseMessage.id,
+                totalTokens,
+                toolCallsCount: processedToolCalls.length,
+                reasoningStepsCount: reasoningSteps.length,
                 sourcesCount: processedSources.length,
                 filesCount: modelData.files?.length || 0,
-                toolCallsCount: processedToolCalls.length,
-                toolResultsCount: modelData.toolResults?.length || 0,
-                warningsCount: modelData.warnings?.length || 0,
-                sources: processedSources,
-                files: modelData.files || [],
-                warnings: modelData.warnings || [],
-                providerMetadata: modelData.providerMetadata || {},
-                response: modelData.response || {},
-              },
-            });
-
-            console.log('💾 Analytics saved with full model data:', {
-              messageId: responseMessage.id,
-              totalTokens,
-              toolCallsCount: processedToolCalls.length,
-              reasoningStepsCount: reasoningSteps.length,
-              sourcesCount: processedSources.length,
-              filesCount: modelData.files?.length || 0,
-            });
+              });
+            }
+          } catch (err) {
+            console.error('❌ Failed to save messages:', err);
           }
-        } catch (err) {
-          console.error('❌ Failed to save messages:', err);
-        }
-      },
-    });
+        },
+      });
     }
   } catch (error) {
     console.error('❌ Unhandled error:', error);
@@ -847,7 +903,9 @@ export async function GET(request: Request) {
     );
 
     if (!streamContext) {
-      console.log('⚠️ No stream context available (Redis unavailable), returning 204');
+      console.log(
+        '⚠️ No stream context available (Redis unavailable), returning 204',
+      );
       return new Response(null, { status: 204 });
     }
 
