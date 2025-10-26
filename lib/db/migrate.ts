@@ -12,7 +12,10 @@ const runMigrate = async () => {
     throw new Error('POSTGRES_URL is not defined');
   }
 
-  const connection = postgres(process.env.POSTGRES_URL, { max: 1 });
+  const connection = postgres(process.env.POSTGRES_URL, {
+    max: 1,
+    idle_timeout: 20, // Добавляем таймаут в 20 секунд
+  });
   const db = drizzle(connection);
 
   console.log('⏳ Running migrations...');

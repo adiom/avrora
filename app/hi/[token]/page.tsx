@@ -2,12 +2,13 @@ import { redirect } from 'next/navigation';
 import { validateMagicToken } from './actions';
 import { ClientMagicLinkSection } from './client-magic-link-section';
 
-interface MagicLinkPageProps {
-  params: { token: string };
-}
+type MagicLinkPageProps = {
+  params: Promise<{ token: string }>;
+};
 
 export default async function MagicLinkPage({ params }: MagicLinkPageProps) {
-  const { token } = params;
+  // Внимание: здесь должен быть await
+  const { token } = await params;
 
   if (!token) {
     redirect('/login?error=invalid_token');
@@ -49,4 +50,3 @@ export default async function MagicLinkPage({ params }: MagicLinkPageProps) {
     </div>
   );
 }
-

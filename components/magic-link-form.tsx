@@ -68,7 +68,7 @@ export function MagicLinkForm() {
   };
 
   // Показываем ввод кода в dev режиме
-  if (isSuccess && isDev && magicLink && !showCodeInput) {
+  if (isSuccess && magicLink && !showCodeInput) {
     return (
       <div className="space-y-4 text-center px-4 sm:px-16">
         <Alert className="border-green-200 bg-green-50 dark:bg-green-900/20">
@@ -150,7 +150,7 @@ export function MagicLinkForm() {
           </div>
         </div>
 
-        {isDev && magicLink ? (
+        {magicLink ? (
           <div className="space-y-3">
             <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-900/20">
               <AlertDescription className="text-blue-700 dark:text-blue-200">
