@@ -16,7 +16,7 @@ export const maxDuration = 60;
 export async function POST(request: NextRequest) {
   try {
     // Проверка токена (опционально, для дополнительной безопасности)
-    const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET || 'RANDOM';
     if (webhookSecret) {
       const authHeader = request.headers.get('x-telegram-bot-api-secret-token');
       if (authHeader !== webhookSecret) {
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
       const token = text.split(' ')[1];
       await handleLinkCommand(message, token);
     } else {
-      // Обрабатываем как обычное сообщение (текст, фото, аудио)
+      // Обрабатываем как обычное сообщение (tekст, фото, аудио)
       await handleUserMessage(message);
     }
 

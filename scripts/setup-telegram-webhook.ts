@@ -21,7 +21,7 @@ const httpsAgent = new Agent({
 });
 
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://192.168.199.15:3000';
+const APP_URL = 'https://avrora.click';
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
 
 if (!TELEGRAM_BOT_TOKEN) {

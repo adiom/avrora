@@ -5,7 +5,6 @@ import type { Session } from 'next-auth';
 import { generateUUID } from '@/lib/utils';
 import { chromium } from 'playwright';
 import * as cheerio from 'cheerio';
-import { JSDOM } from 'jsdom';
 
 // Удалены кастомные псевдо-потоки, используем UIMessageStreamWriter из сервера
 
@@ -264,16 +263,7 @@ async function fetchUrlContent(url: string): Promise<ParsedContent | null> {
       return cheerioResult.content;
     }
 
-    // Метод 3: JSDOM парсинг - альтернативный DOM парсер
-    const jsdomResult = await parseWithJSDOM(url);
-    methods.push(jsdomResult);
-
-    if (jsdomResult.success && jsdomResult.content) {
-      console.log('fetchUrlContent: успешно использован JSDOM');
-      return jsdomResult.content;
-    }
-
-    // Метод 4: Базовый regex парсинг - fallback
+    // Метод 3: Базовый regex парсинг - fallback
     const regexResult = await parseWithRegex(url);
     methods.push(regexResult);
 
@@ -501,120 +491,7 @@ async function parseWithCheerio(url: string): Promise<ParsingMethod> {
 }
 
 /**
- * Метод 3: Парсинг с помощью JSDOM
- */
-async function parseWithJSDOM(url: string): Promise<ParsingMethod> {
-  const startTime = Date.now();
-
-  try {
-    console.log('parseWithJSDOM: запрос к URL');
-
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-      },
-      signal: AbortSignal.timeout(10000),
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-
-    const html = await response.text();
-    const dom = new JSDOM(html);
-    const document = dom.window.document;
-
-    // Удаляем ненужные элементы
-    const unwantedElements = document.querySelectorAll(
-      'script, style, noscript, nav, header, footer, aside',
-    );
-    unwantedElements.forEach((el: any) => el.remove());
-
-    // Извлекаем заголовок
-    const title =
-      document.title ||
-      document.querySelector('h1')?.textContent?.trim() ||
-      'Без названия';
-
-    // Извлекаем описание
-    const metaDesc = document.querySelector(
-      'meta[name="description"]',
-    ) as HTMLMetaElement;
-    const ogDesc = document.querySelector(
-      'meta[property="og:description"]',
-    ) as HTMLMetaElement;
-    const description = metaDesc?.content || ogDesc?.content || '';
-
-    // Извлекаем основной контент
-    const contentSelectors = [
-      'main',
-      'article',
-      '.content',
-      '.post',
-      '.entry',
-      '#content',
-      '.main-content',
-      '.article-content',
-      '.post-content',
-      '.entry-content',
-      '[role="main"]',
-      '.page-content',
-      '.text-content',
-    ];
-
-    let mainContent = '';
-    for (const selector of contentSelectors) {
-      const element = document.querySelector(selector);
-      if (element) {
-        mainContent = element.textContent || '';
-        break;
-      }
-    }
-
-    // Если не нашли специальный контейнер, используем body
-    if (!mainContent) {
-      mainContent = document.body?.textContent || '';
-    }
-
-    const cleanContent = mainContent.replace(/\s+/g, ' ').trim();
-    const wordCount = cleanContent
-      .split(/\s+/)
-      .filter((word) => word.length > 0).length;
-
-    const duration = Date.now() - startTime;
-
-    return {
-      name: 'JSDOM',
-      success: true,
-      content: {
-        title,
-        description,
-        content: cleanContent,
-        wordCount,
-        url,
-        metadata: {
-          method: 'jsdom',
-          contentType: response.headers.get('content-type') || 'text/html',
-        },
-      },
-      duration,
-    };
-  } catch (error) {
-    const duration = Date.now() - startTime;
-    console.error('parseWithJSDOM: ошибка:', error);
-
-    return {
-      name: 'JSDOM',
-      success: false,
-      error: error instanceof Error ? error.message : String(error),
-      duration,
-    };
-  }
-}
-
-/**
- * Метод 4: Базовый regex парсинг (fallback)
+ * Метод 3: Базовый regex парсинг (fallback)
  */
 async function parseWithRegex(url: string): Promise<ParsingMethod> {
   const startTime = Date.now();
