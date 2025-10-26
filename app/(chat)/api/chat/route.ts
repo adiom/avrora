@@ -1,14 +1,13 @@
-import {
-  streamText,
-  convertToModelMessages,
-} from 'ai';
+import { streamText, convertToModelMessages, stepCountIs } from 'ai';
 import { convertV5MessageToV4 } from '@/lib/convert-messages';
 import type { UIMessage } from '@/lib/types/messages';
 import { auth, type UserType } from '@/app/(auth)/auth';
+import { safeLog } from '@/lib/utils/safe-logger';
 import { buildSystemPrompt, type PromptContext } from '@/lib/ai/prompts';
 import {
   createStreamId,
   deleteChatById,
+  killChatById,
   getChatById,
   getMessageCountByUserId,
   getMessagesByChatId,
@@ -47,6 +46,8 @@ import {
 } from 'resumable-stream';
 import { after } from 'next/server';
 import type { Chat } from '@/lib/db/schema';
+import { user } from '@/lib/db/schema';
+import { db } from '@/lib/db/queries';
 import type { Session } from 'next-auth';
 
 export const maxDuration = 60;
@@ -115,10 +116,8 @@ function getStreamContext() {
 
 export async function POST(request: Request) {
   const startTime = Date.now();
-  console.log('🔍 Environment check:', {
-    BOT_TOKEN: process.env.BOT_TOKEN ? 'SET' : 'NOT SET',
-    BOT_USER_ID: process.env.BOT_USER_ID || 'NOT SET',
-  });
+  // Отключаем избыточное логирование для предотвращения EPIPE ошибок
+  const enableDetailedLogs = false;
   let requestBody: PostRequestBody;
 
   try {
@@ -127,13 +126,13 @@ export async function POST(request: Request) {
       throw new Error('Empty request body');
     }
     const json = JSON.parse(body);
-    console.log('📥 Received request body:', json);
+    if (enableDetailedLogs) safeLog.log('📥 Received request body:', json);
     try {
       // Пробуем стандартную схему
       requestBody = postRequestBodySchema.parse(json);
     } catch (e) {
       // Fallback: поддержка формы v5 из useChat (id, messages[], trigger)
-      console.log('ℹ️ Falling back to v5 body adapter');
+      if (enableDetailedLogs) safeLog.log('ℹ️ Falling back to v5 body adapter');
       const id =
         typeof json?.id === 'string' &&
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -179,21 +178,25 @@ export async function POST(request: Request) {
   try {
     const { id, message, selectedChatModel, selectedVisibilityType, roomId } =
       requestBody;
-    console.log('🤖 Processing request:', {
-      id,
-      selectedChatModel,
-      selectedVisibilityType,
-    });
+    if (enableDetailedLogs) {
+      safeLog.log('🤖 Processing request:', {
+        id,
+        selectedChatModel,
+        selectedVisibilityType,
+      });
+    }
 
     const session = await getSessionFromRequest(request);
-    console.log('👤 Session:', session?.user?.id);
+    if (enableDetailedLogs) safeLog.log('👤 Session:', session?.user?.id);
 
     // Логируем тип аутентификации
     const apiKey = request.headers.get('x-api-key');
-    if (apiKey) {
-      console.log('🔑 API Key authentication used');
-    } else {
-      console.log('🔐 NextAuth session authentication used');
+    if (enableDetailedLogs) {
+      if (apiKey) {
+        safeLog.log('🔑 API Key authentication used');
+      } else {
+        safeLog.log('🔐 NextAuth session authentication used');
+      }
     }
 
     // Запросы телеграм-бота перенесены в /api/telegram
@@ -207,7 +210,7 @@ export async function POST(request: Request) {
     }
 
     const userType: UserType = session.user.type;
-    console.log('👤 User type:', userType);
+    if (enableDetailedLogs) safeLog.log('👤 User type:', userType);
 
     // Parallelize independent DB calls for lower latency
     const [messageCount, chat, previousMessages, userData, roomContext] =
@@ -218,7 +221,7 @@ export async function POST(request: Request) {
         getUserById(session.user.id),
         roomId ? getRoomContext({ roomId, userId: session.user.id }) : null,
       ]);
-    console.log('📊 Message count:', messageCount);
+    if (enableDetailedLogs) safeLog.log('📊 Message count:', messageCount);
 
     const userEntitlements = entitlementsByUserType[userType];
     const messageCountNum = typeof messageCount === 'number' ? messageCount : 0;
@@ -238,12 +241,24 @@ export async function POST(request: Request) {
       );
     }
 
-    console.log('💬 Chat:', chat?.id);
-    console.log('💬 Chat userId:', chat?.userId);
-    console.log('💬 Session userId:', session.user.id);
+    if (enableDetailedLogs) {
+      safeLog.log('💬 Chat:', chat?.id);
+      safeLog.log('💬 Chat userId:', chat?.userId);
+      safeLog.log('💬 Session userId:', session.user.id);
+    }
+
+    // Ensure user exists in database
+    if (!userData) {
+      if (enableDetailedLogs) safeLog.log('⚠️ User not found in database, creating...');
+      await db.insert(user).values({
+        id: session.user.id,
+        email: session.user.email || `user-${session.user.id}@unknown`,
+      }).onConflictDoNothing();
+      if (enableDetailedLogs) safeLog.log('✅ User created:', session.user.id);
+    }
 
     if (!chat) {
-      console.log('📝 Creating new chat');
+      if (enableDetailedLogs) safeLog.log('📝 Creating new chat');
       const title = await generateTitleFromUserMessage({
         // AI SDK v5: добавляем пустой content для совместимости типов
         message: { ...message, content: '' } as any,
@@ -266,15 +281,17 @@ export async function POST(request: Request) {
       }
     }
 
-    console.log('💬 Previous messages count:', previousMessages.length);
+    if (enableDetailedLogs) safeLog.log('💬 Previous messages count:', previousMessages.length);
 
     // Очищаем незавершенные tool calls из истории (от предыдущих ошибок)
     const cleanedPreviousMessages = previousMessages.map((msg) => {
       if (msg.role === 'assistant' && Array.isArray(msg.parts)) {
-        console.log(
-          '🔍 DEBUG assistant message parts:',
-          JSON.stringify(msg.parts, null, 2),
-        );
+        if (enableDetailedLogs) {
+          safeLog.log(
+            '🔍 DEBUG assistant message parts:',
+            JSON.stringify(msg.parts, null, 2),
+          );
+        }
 
         // Собираем toolCallId всех завершенных tool-result/tool-{toolName}
         const completedToolCallIds = new Set(
@@ -282,7 +299,7 @@ export async function POST(request: Request) {
             .filter(
               (part: any) =>
                 part.type === 'tool-result' ||
-                (typeof part.type === 'string' && 
+                (typeof part.type === 'string' &&
                   part.type.startsWith('tool-') &&
                   part.state === 'output-available'),
             )
@@ -292,9 +309,13 @@ export async function POST(request: Request) {
 
         // Also include legacy tool-result parts in completed set
         msg.parts
-          .filter((part: any) => 
-            part.type === 'tool-result' || 
-            (part.type === 'tool' && part.toolCallId && part.toolName && part.result !== undefined)
+          .filter(
+            (part: any) =>
+              part.type === 'tool-result' ||
+              (part.type === 'tool' &&
+                part.toolCallId &&
+                part.toolName &&
+                part.result !== undefined),
           )
           .forEach((part: any) => {
             completedToolCallIds.add(part.toolCallId);
@@ -314,7 +335,7 @@ export async function POST(request: Request) {
           if (part.type === 'tool-call') {
             const toolCallId = part.toolCallId;
             const hasResult = completedToolCallIds.has(toolCallId);
-            
+
             console.log(
               '🔍 Checking legacy tool-call:',
               part.toolName,
@@ -370,14 +391,21 @@ export async function POST(request: Request) {
           }
 
           // Include any other valid part types
-          if (part.type === 'reasoning' || part.type === 'file' || part.type === 'text') {
+          if (
+            part.type === 'reasoning' ||
+            part.type === 'file' ||
+            part.type === 'text'
+          ) {
             return true;
           }
 
           // For any other parts starting with 'tool-', validate they have required fields
           if (typeof part.type === 'string' && part.type.startsWith('tool-')) {
             if (!part.toolCallId) {
-              console.log('🧹 Removing tool part without toolCallId:', part.type);
+              console.log(
+                '🧹 Removing tool part without toolCallId:',
+                part.type,
+              );
               return false;
             }
             return true;
@@ -391,7 +419,7 @@ export async function POST(request: Request) {
           if (typeof part === 'string') {
             return { type: 'text', text: part };
           }
-          
+
           // Convert legacy tool-call parts
           if (part.type === 'tool-call') {
             const toolName = part.toolName || 'unknown';
@@ -402,7 +430,7 @@ export async function POST(request: Request) {
               state: 'input-available' as const,
             };
           }
-          
+
           // Convert legacy tool-result parts
           if (part.type === 'tool-result') {
             return {
@@ -413,7 +441,7 @@ export async function POST(request: Request) {
               output: part.output || part.result || {},
             };
           }
-          
+
           // Convert legacy 'tool' parts (this is the format from the error)
           if (part.type === 'tool') {
             return {
@@ -424,7 +452,7 @@ export async function POST(request: Request) {
               output: part.result || part.output || {},
             };
           }
-          
+
           // For AI SDK v5 compatible parts, validate they have required fields
           if (typeof part.type === 'string' && part.type.startsWith('tool-')) {
             if (!part.toolCallId) {
@@ -432,7 +460,7 @@ export async function POST(request: Request) {
             }
             return part;
           }
-          
+
           // Handle other known types
           if (part.type === 'reasoning') {
             return {
@@ -440,7 +468,7 @@ export async function POST(request: Request) {
               text: part.text || part.reasoning || part.reasoningText || '',
             };
           }
-          
+
           if (part.type === 'file') {
             return {
               type: 'file' as const,
@@ -448,7 +476,7 @@ export async function POST(request: Request) {
               mediaType: part.mediaType || part.file?.mediaType || 'text/plain',
             };
           }
-          
+
           // If it's not a recognized type, return as is
           return part;
         });
@@ -631,6 +659,8 @@ export async function POST(request: Request) {
       system: systemPrompt,
       messages: convertToModelMessages(uiMessages as any),
       temperature: 0.7, // Добавляем температуру для более естественных ответов
+      // Multi-step calls: модель может вызывать tools и потом суммировать результат
+      stopWhen: stepCountIs(5), // Максимум 5 шагов (tool calls + responses)
       onChunk: () => {
         const now = Date.now();
         if (!firstTokenTime) firstTokenTime = now;
@@ -858,7 +888,10 @@ export async function POST(request: Request) {
               }
             },
           });
-          return response.body!;
+          if (!response.body) {
+            throw new Error('Response body is missing');
+          }
+          return response.body;
         }),
       );
     } else {
@@ -1171,6 +1204,7 @@ export async function GET(request: Request) {
 export async function DELETE(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');
+  const kill = searchParams.get('kill') === 'true';
 
   if (!id) {
     return new Response('Not Found', { status: 404 });
@@ -1189,7 +1223,9 @@ export async function DELETE(request: Request) {
       return new Response('Forbidden', { status: 403 });
     }
 
-    const deletedChat = await deleteChatById({ id });
+    const deletedChat = kill
+      ? await killChatById({ id })
+      : await deleteChatById({ id });
 
     return Response.json(deletedChat, { status: 200 });
   } catch (error) {

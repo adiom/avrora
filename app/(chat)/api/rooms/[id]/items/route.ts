@@ -4,14 +4,14 @@ import { addItemToRoom } from '@/lib/db/queries';
 import { ROOM_RESOURCE_TYPES } from '@/lib/types/room';
 
 type Params = {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 };
 
 export async function POST(request: NextRequest, context: Params) {
   try {
-    const params = context.params;
+    const params = await context.params;
     const session = await auth();
 
     if (!session?.user?.id) {

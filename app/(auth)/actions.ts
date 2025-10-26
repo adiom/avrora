@@ -7,8 +7,7 @@ import { magicToken } from '@/lib/db/schema';
 import { eq, lt, and } from 'drizzle-orm';
 
 import { signIn } from './auth';
-import { checkRateLimit, } from '@/lib/rate-limit';
-import { validateCSRFToken } from '@/lib/csrf';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 // biome-ignore lint: Forbidden non-null assertion.
 const client = postgres(process.env.POSTGRES_URL!);

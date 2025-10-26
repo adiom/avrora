@@ -1,4 +1,3 @@
-
 import { highlightCode } from '@/lib/shiki';
 import { CodeBlock } from './code-block';
 

@@ -138,9 +138,9 @@ export function LogsClient({ chats }: LogsClientProps) {
       {/* Фильтры */}
       <div className="flex flex-wrap gap-4">
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
+          <div className="mb-2 text-sm font-medium text-gray-700">
             Категория
-          </label>
+          </div>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

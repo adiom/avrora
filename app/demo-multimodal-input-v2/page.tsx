@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { MultimodalInputV2 } from '@/components/multimodal-input-v2';
 import type { UIMessage } from '@/lib/types/messages';
 import type { UseChatHelpers } from '@ai-sdk/react';
+import { DEFAULT_CHAT_MODEL } from '@/lib/ai/models';
 
 export default function DemoMultimodalInputV2Page() {
   const [input, setInput] = useState<string>('');
@@ -11,6 +12,7 @@ export default function DemoMultimodalInputV2Page() {
     Array<{ url: string; name: string; contentType: string }>
   >([]);
   const [messages, setMessages] = useState<Array<UIMessage>>([]);
+  const [selectedModelId, setSelectedModelId] = useState(DEFAULT_CHAT_MODEL);
   const readyStatus: UseChatHelpers<UIMessage>['status'] =
     'idle' as UseChatHelpers<UIMessage>['status'];
 
@@ -60,6 +62,16 @@ export default function DemoMultimodalInputV2Page() {
         setMessages={handleSetMessages}
         status={readyStatus}
         stop={async () => {}}
+        selectedModelId={selectedModelId}
+        setSelectedModelId={setSelectedModelId}
+        session={{
+          user: {
+            id: 'demo-user',
+            type: 'premium',
+            email: 'demo@example.com',
+            name: 'Demo User',
+          },
+        } as any}
       />
     </div>
   );

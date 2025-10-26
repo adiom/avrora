@@ -141,15 +141,11 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
         throw new Error(body?.message ?? 'Не удалось удалить материал');
       }
 
-      toast({
-        type: 'success',
-        description: 'Материал удалён из комнати',
-      });
       await mutate();
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : 'Не удалось удалить материал';
-      toast({ type: 'error', description: message });
+      console.error(message);
     }
   };
 
@@ -176,15 +172,11 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
         );
       }
 
-      toast({
-        type: 'success',
-        description: 'Материал добавлен в комнату',
-      });
       await mutate();
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : 'Не удалось добавить материал';
-      toast({ type: 'error', description: message });
+      console.error(message);
     }
   };
 
@@ -223,16 +215,12 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
           throw new Error(body?.message ?? 'Ошибка обновления комнати');
         }
 
-        toast({
-          type: 'success',
-          description: 'Комната обновлена',
-        });
         setIsEditDialogOpen(false);
         await mutate();
       } catch (error: unknown) {
         const message =
           error instanceof Error ? error.message : 'Ошибка обновления комнати';
-        toast({ type: 'error', description: message });
+        console.error(message);
       } finally {
         setIsSubmitting(false);
       }
@@ -249,7 +237,7 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
 
   return (
     <div className="space-y-6">
-      <Card>
+      <Card className="bg-white/80 backdrop-blur-sm shadow-lg border-orange-200/50 dark:border-slate-600/50">
         <CardHeader>
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div className="space-y-2">
@@ -429,7 +417,7 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
         </CardHeader>
       </Card>
 
-      <Card>
+      <Card className="bg-white/80 backdrop-blur-sm shadow-lg border-orange-200/50 dark:border-slate-600/50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <MessageCircleIcon className="h-5 w-5" />
@@ -499,7 +487,7 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="bg-white/80 backdrop-blur-sm shadow-lg border-orange-200/50 dark:border-slate-600/50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <FileTextIcon className="h-5 w-5" />
@@ -565,7 +553,7 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
       </Card>
 
       {itemsByType.other.length > 0 ? (
-        <Card>
+        <Card className="bg-white/80 backdrop-blur-sm shadow-lg border-orange-200/50 dark:border-slate-600/50">
           <CardHeader>
             <CardTitle>Другие материалы</CardTitle>
             <CardDescription>

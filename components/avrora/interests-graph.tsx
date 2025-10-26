@@ -236,8 +236,8 @@ export function InterestsGraph({ interests }: InterestsGraphProps) {
               Связанные темы:{' '}
               {(selectedNodeData || hoveredNodeData)?.relatedTopics.length || 0}
             </p>
-            {(selectedNodeData || hoveredNodeData)?.relatedTopics.length! >
-              0 && (
+            {((selectedNodeData || hoveredNodeData)?.relatedTopics.length ??
+              0) > 0 && (
               <div className="mt-2 flex flex-wrap gap-1">
                 {(selectedNodeData || hoveredNodeData)?.relatedTopics
                   .slice(0, 5)

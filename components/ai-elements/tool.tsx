@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Badge } from '@/components/ui/badge';
@@ -107,7 +106,11 @@ export const ToolContent = ({ className, ...props }: ToolContentProps) => (
 
 export type ToolInputProps = ComponentProps<'div'>;
 
-export const ToolInput = ({ className, children, ...props }: ToolInputProps) => (
+export const ToolInput = ({
+  className,
+  children,
+  ...props
+}: ToolInputProps) => (
   <div className={cn('space-y-3 overflow-hidden p-4', className)} {...props}>
     <h4 className="font-semibold text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wide">
       Параметры
@@ -162,4 +165,3 @@ export const ToolOutput = ({
     </div>
   );
 };
-

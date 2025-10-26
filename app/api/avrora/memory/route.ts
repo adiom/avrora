@@ -39,7 +39,7 @@ export async function GET(request: Request) {
     }
 
     // Получение воспоминаний
-    let memories;
+    let memories: Awaited<ReturnType<typeof getMemoriesByCategory>>;
     if (category) {
       memories = await getMemoriesByCategory(category, {
         limit,

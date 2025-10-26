@@ -8,6 +8,13 @@
       "when": 1760854217328,
       "tag": "0000_whole_komodo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1761505116564,
+      "tag": "0001_organic_agent_zero",
+      "breakpoints": true
     }
   ]
 }

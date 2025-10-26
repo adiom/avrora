@@ -57,6 +57,7 @@ import type {
 } from '../types/room';
 import type { ArtifactKind } from '@/components/artifact';
 import type { VisibilityType } from '@/components/visibility-selector';
+import { ChatSDKError } from '../errors';
 
 // Optionally, if not using email/pass login, you can
 // use the Drizzle adapter for Auth.js / NextAuth
@@ -102,7 +103,8 @@ export async function getUser(email: string): Promise<Array<User>> {
 export async function getUserById(id: string): Promise<User | null> {
   ensureDbConnected();
   try {
-    const [userData] = await db?.select()
+    const [userData] = await db
+      ?.select()
       .from(user)
       .where(eq(user.id, id))
       .limit(1);
@@ -118,7 +120,8 @@ export async function getUserByTelegramId(
 ): Promise<User | null> {
   ensureDbConnected();
   try {
-    const [userData] = await db?.select()
+    const [userData] = await db
+      ?.select()
       .from(user)
       .where(eq(user.telegramId, telegramId))
       .limit(1);
@@ -166,6 +169,7 @@ export async function saveChat({
         userId,
         title,
         visibility,
+        roomId: roomId || null,
       });
 
       if (!roomId) {
@@ -219,6 +223,25 @@ export async function deleteChatById({ id }: { id: string }) {
   } catch (error) {
     console.error('Failed to hide chat by id from database');
     throw error;
+  }
+}
+
+export async function killChatById({ id }: { id: string }) {
+  try {
+    await db.delete(vote).where(eq(vote.chatId, id));
+    await db.delete(message).where(eq(message.chatId, id));
+    await db.delete(stream).where(eq(stream.chatId, id));
+
+    const [chatsDeleted] = await db
+      .delete(chat)
+      .where(eq(chat.id, id))
+      .returning();
+    return chatsDeleted;
+  } catch (_error) {
+    throw new ChatSDKError(
+      "bad_request:database",
+      "Failed to delete chat by id"
+    );
   }
 }
 
@@ -326,23 +349,26 @@ export async function saveMessages({
 }) {
   try {
     // Проверяем существующие сообщения по ID
-    const messageIds = messages.map(m => m.id);
-    const existingIds = messageIds.length > 0 
-      ? await db
-          .select({ id: message.id })
-          .from(message)
-          .where(inArray(message.id, messageIds))
-      : [];
-    
-    const existingIdSet = new Set(existingIds.map(row => row.id));
-    const newMessages = messages.filter(m => !existingIdSet.has(m.id));
-    
+    const messageIds = messages.map((m) => m.id);
+    const existingIds =
+      messageIds.length > 0
+        ? await db
+            .select({ id: message.id })
+            .from(message)
+            .where(inArray(message.id, messageIds))
+        : [];
+
+    const existingIdSet = new Set(existingIds.map((row) => row.id));
+    const newMessages = messages.filter((m) => !existingIdSet.has(m.id));
+
     if (newMessages.length === 0) {
       console.log('All messages already exist, skipping save');
       return;
     }
-    
-    console.log(`Saving ${newMessages.length} new messages out of ${messages.length} total`);
+
+    console.log(
+      `Saving ${newMessages.length} new messages out of ${messages.length} total`,
+    );
     return await db.insert(message).values(newMessages);
   } catch (error) {
     console.error('Failed to save messages in database', error);
@@ -351,17 +377,17 @@ export async function saveMessages({
 }
 
 export async function getMessagesByChatId({ id }: { id: string }) {
-    if (!db) {
-      throw new Error('Нет подключения к базе данных');
-    }
+  if (!db) {
+    throw new Error('Нет подключения к базе данных');
+  }
 
-    const messages = await db
-      .select()
-      .from(message)
-      .where(eq(message.chatId, id))
-      .orderBy(asc(message.createdAt));
+  const messages = await db
+    .select()
+    .from(message)
+    .where(eq(message.chatId, id))
+    .orderBy(asc(message.createdAt));
 
-    return messages;
+  return messages;
 }
 
 export async function getMessagesByChatIdPaginated({
@@ -373,34 +399,34 @@ export async function getMessagesByChatIdPaginated({
   limit?: number;
   cursor?: string;
 }) {
-    if (!db) {
-      throw new Error('Нет подключения к базе данных');
-    }
+  if (!db) {
+    throw new Error('Нет подключения к базе данных');
+  }
 
-    let query = db
+  let query = db
+    .select()
+    .from(message)
+    .where(eq(message.chatId, id))
+    .orderBy(desc(message.createdAt))
+    .limit(limit);
+
+  if (cursor) {
+    // Загружаем сообщения старше курсора (по дате создания)
+    const cursorMessage = await db
       .select()
       .from(message)
-      .where(eq(message.chatId, id))
-      .orderBy(desc(message.createdAt))
-      .limit(limit);
+      .where(eq(message.id, cursor))
+      .limit(1);
 
-    if (cursor) {
-      // Загружаем сообщения старше курсора (по дате создания)
-      const cursorMessage = await db
-        .select()
-        .from(message)
-        .where(eq(message.id, cursor))
-        .limit(1);
-
-      if (cursorMessage.length > 0) {
-        query = query.where(lt(message.createdAt, cursorMessage[0].createdAt));
-      }
+    if (cursorMessage.length > 0) {
+      query = query.where(lt(message.createdAt, cursorMessage[0].createdAt));
     }
+  }
 
-    const messages = await query;
+  const messages = await query;
 
-    // Возвращаем сообщения в правильном порядке (старые сверху)
-    return messages.reverse();
+  // Возвращаем сообщения в правильном порядке (старые сверху)
+  return messages.reverse();
 }
 
 export async function voteMessage({
@@ -412,22 +438,22 @@ export async function voteMessage({
   messageId: string;
   type: 'up' | 'down';
 }) {
-    const [existingVote] = await db
-      .select()
-      .from(vote)
-      .where(and(eq(vote.messageId, messageId)));
+  const [existingVote] = await db
+    .select()
+    .from(vote)
+    .where(and(eq(vote.messageId, messageId)));
 
-    if (existingVote) {
-      return await db
-        .update(vote)
-        .set({ isUpvoted: type === 'up' })
-        .where(and(eq(vote.messageId, messageId), eq(vote.chatId, chatId)));
-    }
-    return await db.insert(vote).values({
-      chatId,
-      messageId,
-      isUpvoted: type === 'up',
-    });
+  if (existingVote) {
+    return await db
+      .update(vote)
+      .set({ isUpvoted: type === 'up' })
+      .where(and(eq(vote.messageId, messageId), eq(vote.chatId, chatId)));
+  }
+  return await db.insert(vote).values({
+    chatId,
+    messageId,
+    isUpvoted: type === 'up',
+  });
 }
 
 export async function getVotesByChatId({ id }: { id: string }) {
@@ -906,7 +932,7 @@ export async function updateRoom({
 
     // Удаляем undefined значения для Drizzle ORM
     const cleanPatch = Object.fromEntries(
-      Object.entries(patch).filter(([_, value]) => value !== undefined)
+      Object.entries(patch).filter(([_, value]) => value !== undefined),
     );
 
     const [folder] = await db
@@ -1390,7 +1416,7 @@ export async function getRecentChatsForUser({
   limit?: number;
 }) {
   try {
-    return await db
+    const chats = await db
       .select({
         id: chat.id,
         title: chat.title,
@@ -1401,6 +1427,35 @@ export async function getRecentChatsForUser({
       .where(eq(chat.userId, userId))
       .orderBy(desc(chat.createdAt))
       .limit(limit);
+
+    // Получаем последние сообщения для каждого чата
+    const chatsWithMessages = await Promise.all(
+      chats.map(async (chatItem) => {
+        const [lastMessage] = await db
+          .select({
+            parts: message.parts,
+          })
+          .from(message)
+          .where(eq(message.chatId, chatItem.id))
+          .orderBy(desc(message.createdAt))
+          .limit(1);
+
+        // Извлекаем текст из первой текстовой части
+        let lastMessageText: string | undefined;
+        if (lastMessage?.parts) {
+          const parts = lastMessage.parts as Array<{ type: string; text?: string }>;
+          const textPart = parts.find((part) => part.type === 'text');
+          lastMessageText = textPart?.text;
+        }
+
+        return {
+          ...chatItem,
+          lastMessage: lastMessageText,
+        };
+      }),
+    );
+
+    return chatsWithMessages;
   } catch (error) {
     console.error('Не удалось получить список чатов пользователя', error);
     throw error;

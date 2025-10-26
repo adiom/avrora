@@ -68,9 +68,7 @@ export function IPDisplay() {
         </div>
         <div className="flex items-center gap-2">
           <span className="text-gray-300">Hostname:</span>
-          <span className="font-mono text-yellow-400">
-            {hostname}
-          </span>
+          <span className="font-mono text-yellow-400">{hostname}</span>
         </div>
       </div>
     </div>

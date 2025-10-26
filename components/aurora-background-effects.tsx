@@ -6,12 +6,8 @@ export function AuroraAnimatedCircle() {
       className="fixed z-0 pointer-events-none"
       style={{ left: 0, top: 0, width: '100vw', height: '100vh' }}
       animate={{
-        x: [
-          0, window.innerWidth - 120, window.innerWidth - 120, 0, 0,
-        ],
-        y: [
-          0, 0, window.innerHeight - 120, window.innerHeight - 120, 0,
-        ],
+        x: [0, window.innerWidth - 120, window.innerWidth - 120, 0, 0],
+        y: [0, 0, window.innerHeight - 120, window.innerHeight - 120, 0],
         opacity: [0.25, 0.35, 0.2, 0.4, 0.25],
         rotate: [0, 360],
       }}
@@ -21,7 +17,8 @@ export function AuroraAnimatedCircle() {
         ease: 'linear',
       }}
     >
-      <div className="absolute"
+      <div
+        className="absolute"
         style={{
           top: '40%',
           left: '40%',
@@ -29,7 +26,8 @@ export function AuroraAnimatedCircle() {
           height: 120,
           borderRadius: '50%',
           overflow: 'hidden',
-        }}>
+        }}
+      >
         <LiquidMetal
           style={{
             height: 120,

@@ -73,6 +73,7 @@ export const chat = pgTable('Chat', {
     .default('private'),
   hidden: boolean('hidden').notNull().default(false),
   isAuroraReflection: boolean('isAuroraReflection').notNull().default(false),
+  roomId: uuid('roomId').references(() => room.id, { onDelete: 'set null' }),
 });
 
 export type Chat = InferSelectModel<typeof chat>;

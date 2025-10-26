@@ -5,7 +5,11 @@ import { magicToken, user } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { signIn } from '@/app/(auth)/auth';
 
-const client = postgres(process.env.POSTGRES_URL!);
+if (!process.env.POSTGRES_URL) {
+  throw new Error('POSTGRES_URL environment variable is not set');
+}
+
+const client = postgres(process.env.POSTGRES_URL);
 const db = drizzle(client);
 
 export async function POST(request: NextRequest) {

@@ -36,7 +36,6 @@ export function ChatHistory({ chats, className, limit = 5 }: ChatHistoryProps) {
 
   return (
     <div className={cn('w-full max-w-5xl mx-auto', className)}>
-
       {/* Сетка истории чатов */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}

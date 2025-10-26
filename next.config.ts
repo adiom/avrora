@@ -44,7 +44,12 @@ const nextConfig: NextConfig = {
   //    removeConsole: process.env.NODE_ENV === 'production',
   //  },
   // Turbopack configuration to resolve webpack conflicts
-  turbopack: {},
+  turbopack: {
+    // Оптимизация для разработки
+    resolveAlias: {
+      // Используем более быстрые альтернативы
+    },
+  },
   // Модульные импорты библиотек
 
   // Webpack оптимизации

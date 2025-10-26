@@ -2,7 +2,11 @@ import type { UIMessage as BaseUIMessage, UITools } from 'ai';
 
 // Кастомный тип UIMessage с поддержкой дополнительных полей
 export interface UIMessage
-  extends BaseUIMessage<Record<string, unknown>, Record<string, unknown>, UITools> {
+  extends BaseUIMessage<
+    Record<string, unknown>,
+    Record<string, unknown>,
+    UITools
+  > {
   id: string;
   createdAt?: Date;
   attachments?: Array<{

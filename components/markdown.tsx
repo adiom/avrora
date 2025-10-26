@@ -7,22 +7,31 @@ import { MemoryBlock } from './memory-block';
 
 // Custom component to handle pre tags properly
 const PreComponent = ({ children }: { children: React.ReactNode }) => (
-  <div className="whitespace-pre-wrap break-words font-mono my-4">{children}</div>
+  <div className="whitespace-pre-wrap break-words font-mono my-4">
+    {children}
+  </div>
 );
 
 // Custom paragraph component that handles pre tags correctly
-const ParagraphComponent = ({ children, ...props }: { children: React.ReactNode }) => {
+const ParagraphComponent = ({
+  children,
+  ...props
+}: { children: React.ReactNode }) => {
   // Check if any child is a PreComponent
   const hasPreChild = React.Children.toArray(children).some(
-    child => React.isValidElement(child) && child.type === PreComponent
+    (child) => React.isValidElement(child) && child.type === PreComponent,
   );
-  
+
   // If there's a pre child, render as div to avoid nesting pre inside p
   if (hasPreChild) {
     return <div {...props}>{children}</div>;
   }
-  
-  return <p className="mb-4" {...props}>{children}</p>;
+
+  return (
+    <p className="mb-4" {...props}>
+      {children}
+    </p>
+  );
 };
 
 const components: Partial<Components> = {

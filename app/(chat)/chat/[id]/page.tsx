@@ -17,7 +17,8 @@ import type { UIMessage } from '@/lib/types/messages';
 import { convertV4MessageToV5 } from '@/lib/convert-messages';
 import type { RoomMeta } from '@/lib/types/room';
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isValidUUID(value: string) {
   return UUID_REGEX.test(value);
@@ -35,16 +36,34 @@ export default async function Page({
   if (!isValidUUID(id)) {
     notFound();
   }
-  const chat = await getChatById({ id });
-
-  if (!chat) {
-    notFound();
-  }
-
+  
   const session = await auth();
 
   if (!session) {
     redirect('/api/auth/guest');
+  }
+  
+  let chat = await getChatById({ id });
+  
+  // Если чат не существует, проверяем, есть ли query параметр
+  // Если есть - значит это новый чат с главной страницы
+  const resolvedSearchParams = await searchParams;
+  const queryParam = resolvedSearchParams?.query;
+  
+  if (!chat && queryParam) {
+    // Новый чат будет создан автоматически через API при первом сообщении
+    // Создаем временный объект для рендера страницы
+    chat = {
+      id,
+      createdAt: new Date(),
+      userId: session.user.id,
+      title: 'Новый чат',
+      visibility: 'private',
+      hidden: false,
+      isAuroraReflection: false,
+    } as any;
+  } else if (!chat) {
+    notFound();
   }
 
   if (chat.visibility === 'private') {
@@ -60,7 +79,6 @@ export default async function Page({
   const ownerId = session.user?.id;
   const isOwner = ownerId === chat.userId;
 
-  const resolvedSearchParams = await searchParams;
   const roomIdParam = resolvedSearchParams?.roomId;
   const rawRoomId = Array.isArray(roomIdParam) ? roomIdParam[0] : roomIdParam;
 

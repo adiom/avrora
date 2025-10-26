@@ -7,7 +7,7 @@ import { RoomDetail } from '@/components/room-detail';
 export default async function RoomPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
   const session = await auth();
 
@@ -19,8 +19,10 @@ export default async function RoomPage({
     redirect('/');
   }
 
+  const { id } = await params;
+
   const roomData = await getRoomWithItems({
-    roomId: params.id,
+    roomId: id,
     userId: session.user.id,
   });
 
@@ -29,8 +31,12 @@ export default async function RoomPage({
   }
 
   return (
-    <div className="container mx-auto py-8 px-4 max-w-5xl">
-      <RoomDetail room={roomData.folder} items={roomData.items} />
+    <div className="h-dvh flex flex-col bg-gradient-to-br from-orange-50 to-rose-50 dark:from-slate-900 dark:to-slate-800">
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="w-full max-w-5xl mx-auto">
+          <RoomDetail room={roomData.folder} items={roomData.items} />
+        </div>
+      </div>
     </div>
   );
 }

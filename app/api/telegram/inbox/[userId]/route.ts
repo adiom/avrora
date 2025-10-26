@@ -42,10 +42,10 @@ interface TelegramUpdate {
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { userId: string } },
+  { params }: { params: Promise<{ userId: string }> },
 ) {
   try {
-    const { userId } = params;
+    const { userId } = await params;
 
     // Получаем пользователя - владельца бота
     const botOwner = await getUserById(userId);

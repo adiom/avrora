@@ -3,9 +3,10 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
-const CHAT_LOGS_DIR = process.env.NODE_ENV === 'development' 
-  ? path.join(process.cwd(), 'scripts', 'chat_logs')
-  : null;
+const CHAT_LOGS_DIR =
+  process.env.NODE_ENV === 'development'
+    ? path.join(process.cwd(), 'scripts', 'chat_logs')
+    : null;
 
 /**
  * Создает новый файл лога чата
@@ -18,7 +19,7 @@ export async function createChatLog(
     console.log('📝 Chat logging disabled in production');
     return '';
   }
-  
+
   try {
     // Создаем директорию, если не существует
     await fs.mkdir(CHAT_LOGS_DIR, { recursive: true });
@@ -51,7 +52,7 @@ export async function appendToChatLog(
   if (!CHAT_LOGS_DIR || !filePath) {
     return;
   }
-  
+
   try {
     await fs.appendFile(filePath, `${role}: ${message}\n\n`, 'utf-8');
   } catch (error) {

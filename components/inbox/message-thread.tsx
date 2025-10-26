@@ -4,9 +4,10 @@ import { useState, useRef, useEffect } from 'react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { AvroraMessage } from '@/components/AvroraMessage';
 import type { InboxContact, InboxMessage } from '@/lib/db/schema';
 import { cn } from '@/lib/utils';
-import { Send, Sparkles, Bookmark } from 'lucide-react';
+import { Send, Sparkles } from 'lucide-react';
 
 interface MessageThreadProps {
   contact: InboxContact;
@@ -119,12 +120,12 @@ export function MessageThread({
   return (
     <div className="flex flex-col h-full">
       {/* Шапка */}
-      <div className="p-4 border-b border-border flex items-center gap-3">
-        <Avatar>
-          <AvatarFallback>{getInitials(contact)}</AvatarFallback>
+      <div className="p-4 border-b border-border/50 flex items-center gap-3 bg-gradient-to-r from-background to-muted/20">
+        <Avatar className="ring-2 ring-blue-500/20 shadow-lg">
+          <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white font-semibold">{getInitials(contact)}</AvatarFallback>
         </Avatar>
         <div>
-          <p className="font-semibold">{getContactName(contact)}</p>
+          <p className="font-semibold bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">{getContactName(contact)}</p>
           {contact.username && (
             <p className="text-sm text-muted-foreground">@{contact.username}</p>
           )}
@@ -134,69 +135,31 @@ export function MessageThread({
       {/* Сообщения */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.map((message) => (
-          <div
+          <AvroraMessage
             key={message.id}
-            className={cn(
-              'flex group',
-              message.direction === 'outgoing'
-                ? 'justify-end'
-                : 'justify-start',
-            )}
-          >
-            <div className="flex items-start gap-2">
-              {message.direction === 'incoming' && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8"
-                  onClick={() => {
-                    // TODO: показать диалог выбора room
-                    console.log('Save to room:', message.id);
-                  }}
-                  title="Сохранить в room"
-                >
-                  <Bookmark className="w-4 h-4" />
-                </Button>
-              )}
-              <div
-                className={cn(
-                  'max-w-[70%] rounded-2xl px-4 py-2',
-                  message.direction === 'outgoing'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted',
-                )}
-              >
-                <p className="whitespace-pre-wrap break-words">
-                  {message.text}
-                </p>
-                {message.generatedByAurora && (
-                  <div className="flex items-center gap-1 mt-1 text-xs opacity-70">
-                    <Sparkles className="w-3 h-3" />
-                    <span>Avrora</span>
-                  </div>
-                )}
-                <p className="text-xs mt-1 opacity-70">
-                  {new Date(message.createdAt).toLocaleTimeString('ru-RU', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </p>
-              </div>
-            </div>
-          </div>
+            direction={message.direction}
+            text={message.text}
+            timestamp={message.createdAt}
+            generatedByAvrora={message.generatedByAurora}
+            showSaveButton={true}
+            onSaveToRoom={() => {
+              // TODO: показать диалог выбора room
+              console.log('Save to room:', message.id);
+            }}
+          />
         ))}
         <div ref={messagesEndRef} />
       </div>
 
       {/* Поле ввода */}
-      <div className="p-4 border-t border-border">
+      <div className="p-4 border-t border-border/50 bg-gradient-to-r from-background to-muted/10">
         <div className="flex gap-2">
           <Textarea
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Введите сообщение..."
-            className="min-h-[60px] resize-none"
+            className="min-h-[60px] resize-none rounded-2xl shadow-sm border-border/50 focus:border-blue-500 transition-colors"
             disabled={isSending}
           />
           <div className="flex flex-col gap-2">
@@ -204,6 +167,7 @@ export function MessageThread({
               onClick={handleSend}
               disabled={!inputText.trim() || isSending}
               size="icon"
+              className="rounded-2xl shadow-md bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700"
             >
               <Send className="w-4 h-4" />
             </Button>
@@ -213,9 +177,10 @@ export function MessageThread({
               title="Предложить ответ от Авроры"
               onClick={handleSuggestReply}
               disabled={isSuggesting || isSending}
+              className="rounded-2xl shadow-sm border-blue-500/20 hover:bg-blue-500/10 hover:border-blue-500/40"
             >
               <Sparkles
-                className={`w-4 h-4 ${isSuggesting ? 'animate-spin' : ''}`}
+                className={`w-4 h-4 ${isSuggesting ? 'animate-spin text-blue-500' : 'text-blue-500'}`}
               />
             </Button>
           </div>

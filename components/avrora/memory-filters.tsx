@@ -27,9 +27,9 @@ export function MemoryFilters({
   return (
     <div className="flex flex-col gap-4 rounded-lg border bg-white p-4">
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">
+        <div className="mb-2 text-sm font-medium text-gray-700">
           Категория
-        </label>
+        </div>
         <div className="flex flex-wrap gap-2">
           {categories.map((cat) => (
             <button
@@ -49,9 +49,9 @@ export function MemoryFilters({
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">
+        <div className="mb-2 text-sm font-medium text-gray-700">
           Сортировка
-        </label>
+        </div>
         <div className="flex gap-2">
           <button
             type="button"

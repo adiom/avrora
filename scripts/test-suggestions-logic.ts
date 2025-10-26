@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 
 import { drizzle } from 'drizzle-orm/postgres-js';
-import { desc, } from 'drizzle-orm';
+import { desc } from 'drizzle-orm';
 import { avroraInterests } from '../lib/db/schema';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports

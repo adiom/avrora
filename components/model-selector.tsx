@@ -80,16 +80,16 @@ export function ModelSelector({
             <DropdownMenuItem
               data-testid={`model-selector-item-${id}`}
               key={id}
-                              onSelect={() => {
-                  setOpen(false);
+              onSelect={() => {
+                setOpen(false);
 
-                  startTransition(() => {
-                    console.log('Selected model:', id);
-                    setOptimisticModelId(id);
-                    setSelectedModelId(id);
-                    saveChatModelAsCookie(id);
-                  });
-                }}
+                startTransition(() => {
+                  console.log('Selected model:', id);
+                  setOptimisticModelId(id);
+                  setSelectedModelId(id);
+                  saveChatModelAsCookie(id);
+                });
+              }}
               data-active={id === optimisticModelId}
               asChild
             >

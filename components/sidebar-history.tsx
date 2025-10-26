@@ -120,7 +120,7 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
     });
 
     console.log('Deleting chat...');
-    
+
     try {
       await deletePromise;
       mutate((chatHistories) => {

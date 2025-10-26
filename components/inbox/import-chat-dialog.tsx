@@ -111,14 +111,14 @@ export function ImportChatDialog({ onImportComplete }: ImportChatDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline" size="sm" className="shadow-sm border-border/50 hover:border-blue-500/40 hover:bg-blue-500/10 transition-all">
           <Upload className="w-4 h-4 mr-2" />
           Импорт чата
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="shadow-2xl">
         <DialogHeader>
-          <DialogTitle>Импорт истории чата из Telegram</DialogTitle>
+          <DialogTitle className="text-xl bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Импорт истории чата из Telegram</DialogTitle>
           <DialogDescription>
             Загрузите JSON файл экспорта чата из Telegram
           </DialogDescription>
@@ -235,7 +235,7 @@ export function ImportChatDialog({ onImportComplete }: ImportChatDialogProps) {
           <Button
             onClick={handleImport}
             disabled={!file || !telegramId || isImporting || success}
-            className="w-full"
+            className="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 shadow-md"
           >
             {isImporting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {success ? 'Готово' : isImporting ? 'Импорт...' : 'Импортировать'}

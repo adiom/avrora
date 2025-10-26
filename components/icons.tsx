@@ -838,7 +838,10 @@ export const ChevronDownIcon = ({
   </svg>
 );
 
-export const SparklesIcon = ({ size = 16, className }: { size?: number; className?: string }) => (
+export const SparklesIcon = ({
+  size = 16,
+  className,
+}: { size?: number; className?: string }) => (
   <svg
     height={size}
     strokeLinejoin="round"

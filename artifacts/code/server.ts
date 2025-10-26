@@ -28,12 +28,14 @@ export const codeDocumentHandler = createDocumentHandler<'code'>({
 
         if (code) {
           (dataStream as any).write({
-            'type': 'data',
+            type: 'data',
 
-            'value': [{
-              type: 'code-delta',
-              content: code ?? '',
-            }]
+            value: [
+              {
+                type: 'code-delta',
+                content: code ?? '',
+              },
+            ],
           });
 
           draftContent = code;
@@ -64,12 +66,14 @@ export const codeDocumentHandler = createDocumentHandler<'code'>({
 
         if (code) {
           (dataStream as any).write({
-            'type': 'data',
+            type: 'data',
 
-            'value': [{
-              type: 'code-delta',
-              content: code ?? '',
-            }]
+            value: [
+              {
+                type: 'code-delta',
+                content: code ?? '',
+              },
+            ],
           });
 
           draftContent = code;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, } from 'react';
+import { useState } from 'react';
 import type { AvroraMemory } from '@/lib/db/schema';
 import type { MemoryStats } from '@/lib/db/queries';
 
@@ -103,6 +103,7 @@ export function UserMemoryClient({
             {categories.map((category) => (
               <button
                 key={category.key}
+                type="button"
                 onClick={() => setSelectedCategory(category.key)}
                 className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
                   selectedCategory === category.key
@@ -120,6 +121,7 @@ export function UserMemoryClient({
           <span className="text-sm font-medium text-gray-700">Сортировка:</span>
           <div className="flex gap-1">
             <button
+              type="button"
               onClick={() => setOrderBy('date')}
               className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
                 orderBy === 'date'
@@ -130,6 +132,7 @@ export function UserMemoryClient({
               По дате
             </button>
             <button
+              type="button"
               onClick={() => setOrderBy('importance')}
               className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
                 orderBy === 'importance'
@@ -190,6 +193,7 @@ export function UserMemoryClient({
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => handleDelete(memory.id)}
                   disabled={loading}
                   className="text-gray-400 hover:text-red-500 transition-colors p-1"

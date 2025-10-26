@@ -21,6 +21,9 @@ import { useArtifactSelector } from '@/hooks/use-artifact';
 import { useAutoResume } from '@/hooks/use-auto-resume';
 import { useChatVisibility } from '@/hooks/use-chat-visibility';
 import { ChatSDKError } from '@/lib/errors';
+import { useRouter } from 'next/navigation';
+import { TrashIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import type { Attachment, ChatMessage, AppUsage } from '@/lib/types/index';
 import type { Session } from 'next-auth';
 import type { RoomMeta } from '@/lib/types/room';
@@ -69,8 +72,6 @@ export default function Chat({
   const [currentModelId, setCurrentModelId] = useState(initialChatModel);
   const currentModelIdRef = useRef(currentModelId);
 
- 
-
   useEffect(() => {
     currentModelIdRef.current = currentModelId;
   }, [currentModelId]);
@@ -96,7 +97,8 @@ export default function Chat({
 
         const message = (error as any)?.message || 'Ошибка отправки сообщения';
         console.error('❌ Chat error:', error);
-        toast({ type: 'error', description: message });
+        // TODO: добавить toast notification
+        alert(message);
       } catch (e) {
         console.error('❌ Unhandled chat error:', error);
       }
@@ -134,7 +136,7 @@ export default function Chat({
       selectedChatModel:
         (options?.body as any)?.selectedChatModel || currentModelIdRef.current,
       selectedVisibilityType: visibilityType,
-      roomId,
+      roomId: selectedRoomId,
     };
 
     console.log('📤 Chat sendMessage payload:', requestBody);
@@ -156,27 +158,129 @@ export default function Chat({
 
   const searchParams = useSearchParams();
   const query = searchParams.get('query');
+  const attachmentsParam = searchParams.get('attachments');
 
-  const [hasAppendedQuery, setHasAppendedQuery] = useState(false);
+  const querySentRef = useRef(false);
 
   useEffect(() => {
-    if (query && !hasAppendedQuery) {
+    // Защита от двойной отправки - используем только ref
+    if (!query || querySentRef.current || messages.length > 0) {
+      return;
+    }
+    
+    querySentRef.current = true;
+      
+      const parts: any[] = [{ type: 'text', text: query }];
+      
+      // Добавляем attachments если есть
+      if (attachmentsParam) {
+        try {
+          const parsedAttachments = JSON.parse(decodeURIComponent(attachmentsParam));
+          const fileParts = parsedAttachments.map((att: any) => ({
+            type: 'file',
+            url: att.url,
+            mediaType: att.contentType,
+          }));
+          parts.push(...fileParts);
+        } catch (e) {
+          console.error('Failed to parse attachments:', e);
+        }
+      }
+      
+      console.log('📤 Sending initial query message:', query);
       sendMessage({
         id: crypto.randomUUID(),
         role: 'user',
-        parts: [{ type: 'text', text: query }],
+        parts,
       });
 
-      setHasAppendedQuery(true);
+      // Очистка URL
       window.history.replaceState({}, '', `/chat/${id}`);
-    }
-  }, [query, sendMessage, hasAppendedQuery, id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, attachmentsParam, id, messages.length]);
 
   // Голосование отключено: не загружаем голоса
   const votes = undefined;
 
   const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [selectedRoomId, setSelectedRoomId] = useState<string | undefined>(roomId);
+  const [isDeleting, setIsDeleting] = useState(false);
   const isArtifactVisible = useArtifactSelector((state) => state.isVisible);
+  const router = useRouter();
+
+  const handleRoomChange = async (newRoomId: string | undefined) => {
+    setSelectedRoomId(newRoomId);
+
+    // Если выбрана комната, добавляем чат в неё
+    if (newRoomId) {
+      try {
+        const response = await fetch(`/api/rooms/${newRoomId}/items`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            resourceId: id,
+            resourceType: 'chat',
+          }),
+        });
+
+        if (!response.ok) {
+          console.error('Не удалось добавить чат в комнату');
+        }
+      } catch (error) {
+        console.error('Ошибка при добавлении чата в комнату:', error);
+      }
+    }
+  };
+
+  const handleDeleteChat = async () => {
+    if (!confirm('Удалить этот чат?')) {
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      const response = await fetch(`/api/chat?id=${id}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Не удалось удалить чат');
+      }
+
+      router.push('/');
+    } catch (error) {
+      console.error('Ошибка при удалении чата:', error);
+      setIsDeleting(false);
+    }
+  };
+
+  const handleKillChat = async () => {
+    if (
+      !confirm(
+        'ПОЛНОСТЬЮ удалить чат из базы данных? Это действие НЕВОЗМОЖНО ОТМЕНИТЬ!',
+      )
+    ) {
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      const response = await fetch(`/api/chat?id=${id}&kill=true`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Не удалось удалить чат');
+      }
+
+      router.push('/');
+    } catch (error) {
+      console.error('Ошибка при удалении чата:', error);
+      setIsDeleting(false);
+    }
+  };
 
   useAutoResume({
     autoResume,
@@ -190,9 +294,34 @@ export default function Chat({
 
   return (
     <>
-      <div className="flex h-dvh min-w-0 flex-col ">
+      <div className="flex h-dvh min-w-0 flex-col">
         {!isReadonly && (
           <div className="sticky bg-transparent top-0 z-20 mx-auto w-full max-w-4xl border-b border-border/30 backdrop-blur-md px-2 py-3 md:px-4">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex-1" />
+              <div className="flex gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleDeleteChat}
+                  disabled={isDeleting}
+                  className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
+                >
+                  <TrashIcon className="h-4 w-4 mr-2" />
+                  {isDeleting ? 'Удаление...' : 'Скрыть'}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleKillChat}
+                  disabled={isDeleting}
+                  className="text-red-700 hover:text-red-900 hover:bg-red-100 dark:hover:bg-red-900 font-bold"
+                >
+                  <TrashIcon className="h-4 w-4 mr-2" />
+                  {isDeleting ? 'Удаление...' : 'Kill'}
+                </Button>
+              </div>
+            </div>
             <MultimodalInputV2
               attachments={attachments}
               chatId={id}
@@ -205,12 +334,13 @@ export default function Chat({
               setMessages={setMessages}
               status={status}
               stop={stop}
-              roomId={roomId}
+              roomId={selectedRoomId}
               selectedModelId={currentModelId}
               setSelectedModelId={(modelId: string) => {
                 setCurrentModelId(modelId);
               }}
               session={session}
+              onRoomChange={handleRoomChange}
             />
           </div>
         )}

@@ -13,7 +13,20 @@ import type { Attachment } from '@/lib/types/index';
 import type { UseChatHelpers } from '@ai-sdk/react';
 import { ChatHistory } from '@/components/chat-history';
 import { generateUUID } from '@/lib/utils';
+import { formatDistanceToNow } from 'date-fns';
+import { ru } from 'date-fns/locale';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/utils';
 
+type RoomSummary = {
+  room: {
+    id: string;
+    name: string;
+    icon: string | null;
+    color: string | null;
+  };
+  itemsCount: number;
+};
 
 interface HomePageProps {
   session: Session;
@@ -26,6 +39,7 @@ interface HomePageProps {
     title: string;
     createdAt: Date;
     visibility: 'public' | 'private';
+    lastMessage?: string;
   }>;
 }
 
@@ -43,6 +57,14 @@ export function HomePage({
   const [showHomeCards, setShowHomeCards] = useState(true);
   const [selectedModelId, setSelectedModelId] = useState(initialChatModel);
   const [chatSessionId] = useState(() => generateUUID());
+
+  const { data: roomsResponse } = useSWR<{ rooms: RoomSummary[] }>(
+    '/api/rooms',
+    fetcher,
+    {
+      revalidateOnFocus: false,
+    },
+  );
 
   const chat = useChat<UIMessage>({
     transport: new DefaultChatTransport({ api: '/api/chat' }),
@@ -101,7 +123,7 @@ export function HomePage({
       {/* Sticky поле ввода - ВСЕГДА */}
       <div className="sticky top-0 z-10 w-full max-w-3xl mx-auto p-4 backdrop-blur-md border-b border-border/30">
         <MultimodalInputV2
-          chatId="home-chat"
+          chatId={chatSessionId}
           input={input}
           setInput={setInput}
           status={status}
@@ -116,7 +138,8 @@ export function HomePage({
           selectedModelId={selectedModelId}
           setSelectedModelId={setSelectedModelId}
           session={session}
-          className='w-110'
+          isHomePage={true}
+          className="w-110"
         />
       </div>
 
@@ -139,11 +162,18 @@ export function HomePage({
                       {message.role === 'user' ? 'Вы' : 'Avrora'}
                     </div>
                     <div className="text-foreground">
-                      {message.parts?.map((part: UIMessage['parts'][number], partIndex: number) => (
-                        <div key={partIndex}>
-                          {part.type === 'text' ? part.text : `[${part.type}]`}
-                        </div>
-                      )) || 'Нет содержимого'}
+                      {message.parts?.map(
+                        (
+                          part: UIMessage['parts'][number],
+                          partIndex: number,
+                        ) => (
+                          <div key={partIndex}>
+                            {part.type === 'text'
+                              ? part.text
+                              : `[${part.type}]`}
+                          </div>
+                        ),
+                      ) || 'Нет содержимого'}
                     </div>
                   </div>
                 </div>
@@ -152,10 +182,27 @@ export function HomePage({
           ) : (
             // Показываем карточки
             <>
-              {recentChats.length > 0 && (
-                <ChatHistory chats={recentChats} limit={5} />
+              {showHomeCards && (
+                <HomeCards
+                  recentChats={recentChats.map((chat) => ({
+                    id: chat.id,
+                    title: chat.title,
+                    lastMessage: chat.lastMessage,
+                    timestamp: new Date(chat.createdAt).toLocaleDateString('ru-RU', {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    }),
+                  }))}
+                  rooms={roomsResponse?.rooms?.map(({ room, itemsCount }) => ({
+                    id: room.id,
+                    name: room.name,
+                    icon: room.icon ?? undefined,
+                    color: room.color ?? undefined,
+                    chatCount: itemsCount,
+                  }))}
+                />
               )}
-              {showHomeCards && <HomeCards />}
             </>
           )}
         </div>

@@ -118,14 +118,17 @@ export const addToAvroraMemory = () =>
         // Пытаемся сгенерировать embedding
         let embedding: number[] | null = null;
         let embeddingModel: string | null = null;
-        
+
         try {
           const embeddingResult = await generateEmbedding(content);
           embedding = embeddingResult.embedding;
           embeddingModel = embeddingResult.model;
           console.log('✅ Embedding generated successfully');
         } catch (embeddingError) {
-          console.warn('⚠️ Embedding API недоступен, сохраняем как заметку:', embeddingError);
+          console.warn(
+            '⚠️ Embedding API недоступен, сохраняем как заметку:',
+            embeddingError,
+          );
         }
 
         // Если embedding доступен - сохраняем в AuroraMemory
@@ -351,8 +354,12 @@ ${formatted}
     },
   });
 
-function generateComment(category: string, content: string, importance: number): string {
-  switch(category) {
+function generateComment(
+  category: string,
+  content: string,
+  importance: number,
+): string {
+  switch (category) {
     case 'insight':
       return `Интересный инсайт. Похоже, это может помочь в будущих размышлениях.`;
     case 'pattern':

@@ -93,12 +93,9 @@ export async function middleware(request: NextRequest) {
   // Перенаправляем неавторизованных пользователей на страницу входа,
   // только если они еще не на странице входа
 
-
   if (!token && !isAuthPage) {
     const redirectUrl = encodeURIComponent(pathname);
-    return NextResponse.redirect(
-      new URL(`/login`, request.url),
-    );
+    return NextResponse.redirect(new URL(`/login`, request.url));
   }
 
   // Запрещаем доступ к страницам входа и регистрации для авторизованных пользователей

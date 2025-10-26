@@ -101,9 +101,9 @@ export function InterestsClient({ interests, stats }: InterestsClientProps) {
       {/* Фильтры */}
       <div className="flex flex-wrap gap-4">
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
+          <div className="mb-2 text-sm font-medium text-gray-700">
             Категория
-          </label>
+          </div>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -134,10 +134,11 @@ export function InterestsClient({ interests, stats }: InterestsClientProps) {
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
+          <label htmlFor="interests-sort" className="mb-2 block text-sm font-medium text-gray-700">
             Сортировка
           </label>
           <select
+            id="interests-sort"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as any)}
             className="rounded-lg border border-gray-300 px-3 py-1 text-sm"

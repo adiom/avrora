@@ -1,4 +1,3 @@
-
 const __awaiter =
   (this && this.__awaiter) ||
   ((thisArg, _arguments, P, generator) => {
@@ -36,20 +35,20 @@ const __generator =
   (this && this.__generator) ||
   ((thisArg, body) => {
     let _ = {
-        label: 0,
-        sent: () => {
-          if (t[0] & 1) throw t[1];
-          return t[1];
-        },
-        trys: [],
-        ops: [],
-      };
+      label: 0,
+      sent: () => {
+        if (t[0] & 1) throw t[1];
+        return t[1];
+      },
+      trys: [],
+      ops: [],
+    };
     let f;
     let y;
     let t;
     let g = Object.create(
-        (typeof Iterator === 'function' ? Iterator : Object).prototype,
-      );
+      (typeof Iterator === 'function' ? Iterator : Object).prototype,
+    );
     return (
       (g.next = verb(0)),
       (g.throw = verb(1)),
@@ -147,7 +146,8 @@ const envLogLevel =
   ((_a = process.env.LOG_LEVEL) === null || _a === void 0
     ? void 0
     : _a.toLowerCase()) || 'info';
-const shouldLog = (level) => LOG_LEVELS.indexOf(level) >= LOG_LEVELS.indexOf(envLogLevel);
+const shouldLog = (level) =>
+  LOG_LEVELS.indexOf(level) >= LOG_LEVELS.indexOf(envLogLevel);
 const ts = () => new Date().toISOString();
 const log = (level, message, meta) => {
   if (!shouldLog(level)) return;
@@ -189,7 +189,8 @@ function main() {
           });
           bot = new telegraf_1.Telegraf(telegramToken);
           bot.use((0, telegraf_1.session)());
-          bot.start((ctx) => __awaiter(_this, void 0, void 0, function () {
+          bot.start((ctx) =>
+            __awaiter(_this, void 0, void 0, function () {
               let _a;
               return __generator(this, (_b) => {
                 switch (_b.label) {
@@ -219,8 +220,10 @@ function main() {
                     return [2 /*return*/];
                 }
               });
-            }));
-          bot.help((ctx) => __awaiter(_this, void 0, void 0, function () {
+            }),
+          );
+          bot.help((ctx) =>
+            __awaiter(_this, void 0, void 0, function () {
               let _a;
               return __generator(this, (_b) => {
                 switch (_b.label) {
@@ -242,9 +245,11 @@ function main() {
                     return [2 /*return*/];
                 }
               });
-            }));
+            }),
+          );
           // New dialog command
-          bot.command('new', (ctx) => __awaiter(_this, void 0, void 0, function () {
+          bot.command('new', (ctx) =>
+            __awaiter(_this, void 0, void 0, function () {
               let chatId;
               let _a;
               return __generator(this, (_b) => {
@@ -268,8 +273,10 @@ function main() {
                     return [2 /*return*/];
                 }
               });
-            }));
-          bot.on('text', (ctx) => __awaiter(_this, void 0, void 0, function () {
+            }),
+          );
+          bot.on('text', (ctx) =>
+            __awaiter(_this, void 0, void 0, function () {
               let tgChatId;
               let sessionChatId;
               let chatId;
@@ -293,7 +300,7 @@ function main() {
                     requestId = (0, crypto_1.randomUUID)();
                     _b.label = 1;
                   case 1:
-                    _b.trys.push([1, 5,  undefined, 7]);
+                    _b.trys.push([1, 5, undefined, 7]);
                     started = Date.now();
                     textIn = ctx.message.text || '';
                     log('info', 'Получено сообщение', {
@@ -360,12 +367,14 @@ function main() {
                     return [2 /*return*/];
                 }
               });
-            }));
+            }),
+          );
           return [4 /*yield*/, bot.launch()];
         case 1:
           _a.sent();
           log('info', 'Telegram-бот запущен');
-          shutdown = (signal) => __awaiter(_this, void 0, void 0, function () {
+          shutdown = (signal) =>
+            __awaiter(_this, void 0, void 0, function () {
               return __generator(this, (_a) => {
                 switch (_a.label) {
                   case 0:
@@ -374,7 +383,7 @@ function main() {
                     });
                     _a.label = 1;
                   case 1:
-                    _a.trys.push([1,  undefined, 3, 4]);
+                    _a.trys.push([1, undefined, 3, 4]);
                     return [4 /*yield*/, bot.stop()];
                   case 2:
                     _a.sent();

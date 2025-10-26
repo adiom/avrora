@@ -91,7 +91,7 @@ export const sheetArtifact = new Artifact<'sheet', Metadata>({
   toolbar: [
     {
       description: 'Format and clean data',
-      icon: <SparklesIcon />, 
+      icon: <SparklesIcon />,
       onClick: ({ appendMessage }) => {
         appendMessage({
           role: 'user',

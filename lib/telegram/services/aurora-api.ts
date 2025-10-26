@@ -32,11 +32,10 @@ export async function sendToAuroraAPI(
   telegramId: string,
   imageUrl?: string,
 ): Promise<{ text: string; status: number }> {
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL
+    ? `https://${process.env.NEXT_PUBLIC_APP_URL}` // если переменная существует
+    : 'http://localhost:3000'; // если переменной нет
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL 
-  ? `https://${process.env.NEXT_PUBLIC_APP_URL}`  // если переменная существует
-  : 'http://localhost:3000';                     // если переменной нет
-  
   const botToken = process.env.BOT_TOKEN;
 
   if (!botToken) {

@@ -5,6 +5,7 @@ import { ContactList } from './contact-list';
 import { MessageThread } from './message-thread';
 import { BotSetup } from './bot-setup';
 import { ImportChatDialog } from './import-chat-dialog';
+import { AvroraSuggestionsPanel } from './avrora-suggestions-panel';
 import type { InboxContact, InboxMessage } from '@/lib/db/schema';
 
 export function InboxLayout() {
@@ -15,6 +16,8 @@ export function InboxLayout() {
   const [messages, setMessages] = useState<InboxMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [botConfigured, setBotConfigured] = useState<boolean | null>(null);
+  const [isSuggestionsPanelCollapsed, setIsSuggestionsPanelCollapsed] =
+    useState(false);
 
   // Проверяем настройку бота
   useEffect(() => {
@@ -128,6 +131,16 @@ export function InboxLayout() {
 
   const selectedContact = contacts.find((c) => c.id === selectedContactId);
 
+  const getContactName = (contact: InboxContact) => {
+    if (contact.firstName || contact.lastName) {
+      return `${contact.firstName || ''} ${contact.lastName || ''}`.trim();
+    }
+    if (contact.username) {
+      return `@${contact.username}`;
+    }
+    return `User ${contact.telegramId}`;
+  };
+
   // Показываем настройку бота если не настроен
   if (botConfigured === false) {
     return <BotSetup onConfigured={() => setBotConfigured(true)} />;
@@ -151,11 +164,12 @@ export function InboxLayout() {
   };
 
   return (
-    <div className="flex h-screen bg-background">
-      {/* Левая панель: список контактов */}
-      <div className="w-80 border-r border-border flex-shrink-0 flex flex-col">
-        <div className="p-4 border-b border-border flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Сообщения</h2>
+    <div className=" bg-background w-full h-full">
+      <div className="flex w-full max-w-6xl h-[calc(100vh-2rem)] bg-background border border-border rounded-lg overflow-hidden shadow-sm">
+        {/* Левая панель: список контактов */}
+        <div className="w-80 border-r border-border flex-shrink-0 flex flex-col">
+        <div className="p-4 border-b border-border/50 flex items-center justify-between bg-gradient-to-r from-background to-muted/20">
+          <h2 className="text-lg font-semibold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">Сообщения</h2>
           <ImportChatDialog onImportComplete={handleImportComplete} />
         </div>
         <div className="flex-1 overflow-hidden">
@@ -168,18 +182,30 @@ export function InboxLayout() {
         </div>
       </div>
 
-      {/* Правая панель: переписка */}
-      <div className="flex-1 flex flex-col">
-        {selectedContact ? (
-          <MessageThread
-            contact={selectedContact}
-            messages={messages}
-            onSendMessage={handleSendMessage}
+        {/* Правая панель: переписка */}
+        <div className="flex-1 flex flex-col">
+          {selectedContact ? (
+            <MessageThread
+              contact={selectedContact}
+              messages={messages}
+              onSendMessage={handleSendMessage}
+            />
+          ) : (
+            <div className="flex-1 flex items-center justify-center text-muted-foreground">
+              Выберите контакт для просмотра сообщений
+            </div>
+          )}
+        </div>
+
+        {/* Панель подсказок Авроры */}
+        {selectedContact && (
+          <AvroraSuggestionsPanel
+            contactName={getContactName(selectedContact)}
+            isCollapsed={isSuggestionsPanelCollapsed}
+            onToggleCollapse={() =>
+              setIsSuggestionsPanelCollapsed(!isSuggestionsPanelCollapsed)
+            }
           />
-        ) : (
-          <div className="flex-1 flex items-center justify-center text-muted-foreground">
-            Выберите контакт для просмотра сообщений
-          </div>
         )}
       </div>
     </div>

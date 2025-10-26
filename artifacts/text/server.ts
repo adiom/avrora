@@ -26,12 +26,14 @@ export const textDocumentHandler = createDocumentHandler<'text'>({
         draftContent += textDelta;
 
         (dataStream as any).write({
-          'type': 'data',
+          type: 'data',
 
-          'value': [{
-            type: 'text-delta',
-            content: textDelta,
-          }]
+          value: [
+            {
+              type: 'text-delta',
+              content: textDelta,
+            },
+          ],
         });
       }
     }
@@ -65,12 +67,14 @@ export const textDocumentHandler = createDocumentHandler<'text'>({
 
         draftContent += textDelta;
         (dataStream as any).write({
-          'type': 'data',
+          type: 'data',
 
-          'value': [{
-            type: 'text-delta',
-            content: textDelta,
-          }]
+          value: [
+            {
+              type: 'text-delta',
+              content: textDelta,
+            },
+          ],
         });
       }
     }

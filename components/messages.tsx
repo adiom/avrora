@@ -1,15 +1,20 @@
 import type { UseChatHelpers } from '@ai-sdk/react';
 import equal from 'fast-deep-equal';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2Icon } from 'lucide-react';
-import { memo, useEffect, useCallback } from 'react';
+import { memo, useEffect, useCallback, useState } from 'react';
 import { useMessages } from '@/hooks/use-messages';
-import type { Vote } from '@/lib/db/schema';
+import type { Vote, MessageAnalytics } from '@/lib/db/schema';
 import type { ChatMessage } from '@/lib/types';
 import { useDataStream } from './data-stream-provider';
 import { Conversation, ConversationContent } from './ai-elements/conversation';
 import { Greeting } from './greeting';
-import { PreviewMessage, ThinkingMessage } from './message';
+import { ThinkingMessage } from './message';
+import { AvroraMessage } from './AvroraMessage';
+import { MessageActions } from './message-actions';
+import { MessageEditor } from './message-editor';
+import { cn } from '@/lib/utils';
+import useSWR from 'swr';
 
 type MessagesProps = {
   chatId: string;
@@ -22,6 +27,103 @@ type MessagesProps = {
   isArtifactVisible: boolean;
   selectedModelId: string;
 };
+
+type MessageWrapperProps = {
+  chatId: string;
+  message: ChatMessage;
+  isLoading: boolean;
+  isReadonly: boolean;
+  requiresScrollPadding: boolean;
+  vote: Vote | undefined;
+  setMessages: UseChatHelpers<ChatMessage>['setMessages'];
+  regenerate: UseChatHelpers<ChatMessage>['regenerate'];
+};
+
+function MessageWrapper({
+  chatId,
+  message,
+  isLoading,
+  isReadonly,
+  requiresScrollPadding,
+  vote,
+  setMessages,
+  regenerate,
+}: MessageWrapperProps) {
+  const [mode, setMode] = useState<'view' | 'edit'>('view');
+
+  // Загружаем аналитику для ассистента
+  const { data: analytics } = useSWR<MessageAnalytics>(
+    message.role === 'assistant' && !isLoading
+      ? `/api/analytics/message/${message.id}`
+      : null,
+    (url) => fetch(url).then((r) => (r.ok ? r.json() : null)),
+  );
+
+  // Режим редактирования
+  if (mode === 'edit') {
+    return (
+      <motion.div
+        animate={{ opacity: 1 }}
+        className="group/message w-full"
+        initial={{ opacity: 0 }}
+      >
+        <div className="flex w-full flex-row items-start gap-3">
+          <div className="size-9" />
+          <div className="min-w-0 flex-1">
+            <MessageEditor
+              key={message.id}
+              message={message}
+              regenerate={regenerate}
+              setMessages={setMessages}
+              setMode={setMode}
+            />
+          </div>
+        </div>
+      </motion.div>
+    );
+  }
+
+  // Обычный режим просмотра
+  return (
+    <motion.div
+      animate={{ opacity: 1 }}
+      className={cn('group/message w-full', {
+        'min-h-96': message.role === 'assistant' && requiresScrollPadding,
+      })}
+      data-role={message.role}
+      data-testid={`message-${message.role}`}
+      initial={{ opacity: 0 }}
+    >
+      <AvroraMessage
+        role={message.role as 'user' | 'assistant'}
+        parts={message.parts}
+        timestamp={message.createdAt || new Date()}
+        analytics={message.role === 'assistant' ? analytics : undefined}
+        variant="flat"
+        showAvatar={true}
+        isLoading={isLoading}
+        isReadonly={isReadonly}
+        extraContent={
+          !isReadonly ? (
+            <MessageActions
+              chatId={chatId}
+              isLoading={isLoading}
+              key={`action-${message.id}`}
+              message={message}
+              setMode={setMode}
+              vote={vote}
+              onSaveToRoom={() => {
+                // This function would be passed down from a parent component
+                // that has access to the room creation functionality
+                console.log('Creating room with message:', message);
+              }}
+            />
+          ) : null
+        }
+      />
+    </motion.div>
+  );
+}
 
 function PureMessages({
   chatId,
@@ -71,14 +173,21 @@ function PureMessages({
 
   // Синхронизируем все сообщения с новыми сообщениями из чата
   useEffect(() => {
-    if (messages.length > allMessages.length) {
-      // Добавляем новые сообщения в конец
-      setAllMessages((prev) => {
-        const newMessages = messages.slice(prev.length);
-        return [...prev, ...newMessages];
-      });
+    if (messages.length > 0) {
+      // Проверяем, есть ли новые сообщения, которых нет в allMessages
+      const allMessageIds = new Set(allMessages.map(m => m.id));
+      const newMessages = messages.filter(m => !allMessageIds.has(m.id));
+      
+      if (newMessages.length > 0) {
+        // Добавляем новые сообщения в конец, избегая дубликатов
+        setAllMessages((prev) => {
+          const existingIds = new Set(prev.map(m => m.id));
+          const uniqueNewMessages = newMessages.filter(m => !existingIds.has(m.id));
+          return [...prev, ...uniqueNewMessages];
+        });
+      }
     }
-  }, [messages, allMessages.length, setAllMessages]);
+  }, [messages, allMessages, setAllMessages]);
 
   useEffect(() => {
     if (status === 'submitted') {
@@ -100,8 +209,8 @@ function PureMessages({
       ref={messagesContainerRef}
       style={{ overflowAnchor: 'none' }}
     >
-      <Conversation className="mx-auto flex min-w-0 max-w-4xl flex-col gap-6 md:gap-8">
-        <ConversationContent className="flex flex-col gap-6 px-4 py-6 md:gap-8 md:px-6">
+      <Conversation className="mx-auto flex min-w-0 max-w-4xl flex-col gap-3 md:gap-4">
+        <ConversationContent className="flex flex-col gap-3 px-4 py-4 md:gap-4 md:px-6">
           {/* Индикатор загрузки старых сообщений */}
           {isLoadingMore && (
             <div className="flex items-center justify-center py-4">
@@ -114,27 +223,27 @@ function PureMessages({
 
           {allMessages.length === 0 && !isLoadingMore && <Greeting />}
 
-          {allMessages.map((message, index) => (
-            <PreviewMessage
-              chatId={chatId}
-              isLoading={
-                status === 'streaming' && allMessages.length - 1 === index
-              }
-              isReadonly={isReadonly}
-              key={message.id}
-              message={message}
-              regenerate={regenerate}
-              requiresScrollPadding={
-                hasSentMessage && index === allMessages.length - 1
-              }
-              setMessages={setMessages}
-              vote={
-                votes
-                  ? votes.find((vote) => vote.messageId === message.id)
-                  : undefined
-              }
-            />
-          ))}
+          {allMessages.slice().reverse().map((message, index) => {
+            const isLoading =
+              status === 'streaming' && allMessages.length - 1 === index;
+            const requiresScrollPadding =
+              hasSentMessage && index === allMessages.length - 1;
+            const vote = votes?.find((v) => v.messageId === message.id);
+
+            return (
+              <MessageWrapper
+                key={message.id}
+                chatId={chatId}
+                message={message}
+                isLoading={isLoading}
+                isReadonly={isReadonly}
+                requiresScrollPadding={requiresScrollPadding}
+                vote={vote}
+                setMessages={setMessages}
+                regenerate={regenerate}
+              />
+            );
+          })}
 
           <AnimatePresence mode="wait">
             {status === 'submitted' && <ThinkingMessage key="thinking" />}

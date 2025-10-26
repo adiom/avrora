@@ -60,10 +60,10 @@ export function BotSetup({ onConfigured }: BotSetupProps) {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Настройка Telegram-бота</CardTitle>
+    <div className="flex items-center justify-center min-h-screen p-4 bg-gradient-to-br from-background via-muted/10 to-background">
+      <Card className="w-full max-w-md shadow-2xl border-border/50">
+        <CardHeader className="space-y-2">
+          <CardTitle className="text-2xl bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Настройка Telegram-бота</CardTitle>
           <CardDescription>
             Подключите своего бота для работы с входящими сообщениями
           </CardDescription>
@@ -110,7 +110,7 @@ export function BotSetup({ onConfigured }: BotSetupProps) {
             <Button
               onClick={handleVerifyAndSave}
               disabled={isVerifying || success || !botToken.trim()}
-              className="w-full"
+              className="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 shadow-md"
             >
               {isVerifying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {success

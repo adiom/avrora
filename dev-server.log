@@ -1,0 +1,74 @@
+
+> @canfly/aurora-2@3.0.19 dev /Users/adiom/Canfly/2026/aurora-2
+> bash scripts/kill-port-3000.sh && next dev --port 3000
+
+🔍 Поиск процессов на порту 3000...
+✅ Порт 3000 свободен
+   ▲ Next.js 16.0.1-canary.2 (Turbopack)
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.199.25:3000
+   - Environments: .env.local
+   - Experiments (use with caution):
+     · serverActions
+
+ ✓ Starting...
+ ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+ ✓ Ready in 965ms
+ ○ Compiling / ...
+[33m[auth][warn][debug-enabled][0m Read more: https://warnings.authjs.dev#debug-enabled
+ GET / 200 in 9.9s (compile: 8.9s, proxy.ts: 64ms, render: 953ms)
+[33m[auth][warn][debug-enabled][0m Read more: https://warnings.authjs.dev#debug-enabled
+ GET /api/rooms 200 in 1517ms (compile: 1369ms, proxy.ts: 47ms, render: 100ms)
+ GET /api/auth/session 200 in 2.1s (compile: 2.1s, proxy.ts: 27ms, render: 6ms)
+ GET /api/auth/session 200 in 15ms (compile: 5ms, proxy.ts: 2ms, render: 7ms)
+ ○ Compiling /chat/[id] ...
+ GET /chat/f9d0441b-d500-4611-bf31-857b83eeaeb2 200 in 4.0s (compile: 3.9s, proxy.ts: 30ms, render: 69ms)
+ GET /api/rooms 200 in 56ms (compile: 11ms, proxy.ts: 26ms, render: 19ms)
+ GET /api/analytics/message/a6b1abb8-0620-45e7-ab21-4933bab07d4f 200 in 953ms (compile: 930ms, proxy.ts: 7ms, render: 15ms)
+ GET /api/analytics/message/a6b1abb8-0620-45e7-ab21-4933bab07d4f 200 in 42ms (compile: 12ms, proxy.ts: 19ms, render: 11ms)
+✅ Completed tool call IDs: []
+📍 Location: {
+  longitude: undefined,
+  latitude: undefined,
+  city: undefined,
+  country: undefined
+}
+🔄 Attempting to save user message: {
+  messageId: '42475239-1221-4ce9-b44a-15223ab3525e',
+  chatId: 'f9d0441b-d500-4611-bf31-857b83eeaeb2',
+  partsCount: 1,
+  attachmentsCount: 0,
+  timestamp: '2025-10-26T21:17:00.945Z'
+}
+Saving 1 new messages out of 1 total
+✅ Successfully saved user message: 42475239-1221-4ce9-b44a-15223ab3525e
+🔄 Stream ID: 52c6274c-c383-48d5-9536-f15a38411ce3
+Using model: chat-model
+🔄 Creating resumable stream context...
+🔗 Redis URL: redis://localhost:6379
+✅ Resumable stream context created successfully
+ GET /api/analytics/message/58d25488-6794-4390-8098-3e273c397efa 404 in 124ms (compile: 44ms, proxy.ts: 49ms, render: 32ms)
+🔍 Full model data collected via messageMetadata: {
+  textLength: 0,
+  reasoningLength: 0,
+  sourcesCount: 0,
+  filesCount: 0,
+  toolCallsCount: 0,
+  toolResultsCount: 0,
+  finishReason: 'stop',
+  warningsCount: 0,
+  totalTokens: 4473
+}
+🏁 UI Stream onFinish called with messages: 4
+Saving 1 new messages out of 2 total
+💾 Analytics saved with full model data: {
+  messageId: '58d25488-6794-4390-8098-3e273c397efa',
+  totalTokens: 4473,
+  toolCallsCount: 0,
+  reasoningStepsCount: 0,
+  sourcesCount: 0,
+  filesCount: 0
+}
+ POST /api/chat 200 in 10.5s (compile: 1852ms, proxy.ts: 11ms, render: 8.7s)
+ GET /api/analytics/message/a6b1abb8-0620-45e7-ab21-4933bab07d4f 200 in 68ms (compile: 15ms, proxy.ts: 31ms, render: 21ms)
+ GET /api/analytics/message/58d25488-6794-4390-8098-3e273c397efa 200 in 65ms (compile: 22ms, proxy.ts: 26ms, render: 16ms)

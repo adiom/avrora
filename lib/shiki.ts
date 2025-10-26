@@ -1,13 +1,9 @@
-import {
-  createHighlighter,
-  type IShikiTheme,
-  type ILanguage,
-} from 'shiki';
+import { createHighlighter, type IShikiTheme, type ILanguage } from 'shiki';
 
 export async function highlightCode(
   code: string,
   lang: ILanguage,
-  theme: IShikiTheme
+  theme: IShikiTheme,
 ) {
   const highlighter = await createHighlighter({
     themes: [theme],

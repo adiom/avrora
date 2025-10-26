@@ -136,9 +136,7 @@ function sanitizeParts<T extends { type: string; [k: string]: any }>(
         mediaType,
         url,
         filename:
-          (rawPart as any).filename ??
-          (rawPart as any).name ??
-          undefined,
+          (rawPart as any).filename ?? (rawPart as any).name ?? undefined,
       } as T);
       continue;
     }
@@ -268,12 +266,8 @@ async function migrateMessages() {
                 parts,
                 role: converted.role,
                 createdAt:
-                  convertedCreatedAt ??
-                  originalCreatedAt ??
-                  new Date(),
-                attachments: Array.isArray(
-                  (converted as any).attachments,
-                )
+                  convertedCreatedAt ?? originalCreatedAt ?? new Date(),
+                attachments: Array.isArray((converted as any).attachments)
                   ? ((converted as any).attachments as any[])
                   : [],
               } as NewMessageInsert;

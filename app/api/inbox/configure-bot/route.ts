@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
     const botUsername = botInfo.result.username;
 
     // Формируем базовый адрес для webhook (берём домен из NEXT_PUBLIC_APP_URL или localhost)
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL 
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL
       ? `https://${process.env.NEXT_PUBLIC_APP_URL}`
       : 'http://localhost:3000';
     // Адрес webhook для конкретного пользователя (используется user.id для разделения)

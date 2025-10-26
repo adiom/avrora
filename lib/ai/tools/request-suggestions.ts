@@ -73,12 +73,14 @@ export const requestSuggestions = ({
         };
 
         dataStream.write({
-          'type': 'data',
+          type: 'data',
 
-          'value': [{
-            type: 'suggestion',
-            content: suggestion,
-          }]
+          value: [
+            {
+              type: 'suggestion',
+              content: suggestion,
+            },
+          ],
         });
 
         suggestions.push(suggestion);

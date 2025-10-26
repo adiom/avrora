@@ -10,7 +10,6 @@ import {
 } from 'react';
 import { motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
-import { cn } from '@/lib/utils';
 
 import { MagicLinkForm } from '@/components/magic-link-form';
 
@@ -203,13 +202,12 @@ function LoginContent() {
         />
       </motion.div>
 
-      <motion.div 
+      <motion.div
         className="w-full max-w-md overflow-hidden rounded-2xl flex flex-col gap-12 relative z-10"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-
         <motion.div
           className="relative bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm rounded-2xl p-4 z-10 shadow-lg border border-orange-200/50 dark:border-slate-600/50"
           animate={{
@@ -227,7 +225,10 @@ function LoginContent() {
             borderStyle: 'solid',
           }}
         >
-          <MagicLinkForm onFocus={() => setIsFocused(true)} onBlur={() => setIsFocused(false)} />
+          <MagicLinkForm
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+          />
         </motion.div>
       </motion.div>
     </div>

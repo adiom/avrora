@@ -3,14 +3,14 @@ import type { NextRequest } from 'next/server';
 import { deleteRoom, getRoomWithItems, updateRoom } from '@/lib/db/queries';
 
 type Params = {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 };
 
 export async function GET(_request: NextRequest, context: Params) {
   try {
-    const params = context.params;
+    const params = await context.params;
     const session = await auth();
 
     if (!session?.user?.id) {
@@ -44,7 +44,7 @@ export async function GET(_request: NextRequest, context: Params) {
 
 export async function PATCH(request: NextRequest, context: Params) {
   try {
-    const params = context.params;
+    const params = await context.params;
     const session = await auth();
 
     if (!session?.user?.id) {
@@ -103,7 +103,7 @@ export async function PATCH(request: NextRequest, context: Params) {
 
 export async function DELETE(_request: NextRequest, context: Params) {
   try {
-    const params = context.params;
+    const params = await context.params;
     const session = await auth();
 
     if (!session?.user?.id) {

@@ -17,5 +17,4 @@ export const chatModels: Array<ChatModel> = [
     name: 'Ингрия',
     description: 'Будущее впереди',
   },
-
 ];

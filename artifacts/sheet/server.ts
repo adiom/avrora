@@ -27,12 +27,14 @@ export const sheetDocumentHandler = createDocumentHandler<'sheet'>({
 
         if (csv) {
           (dataStream as any).write({
-            'type': 'data',
+            type: 'data',
 
-            'value': [{
-              type: 'sheet-delta',
-              content: csv,
-            }]
+            value: [
+              {
+                type: 'sheet-delta',
+                content: csv,
+              },
+            ],
           });
 
           draftContent = csv;
@@ -41,12 +43,14 @@ export const sheetDocumentHandler = createDocumentHandler<'sheet'>({
     }
 
     (dataStream as any).write({
-      'type': 'data',
+      type: 'data',
 
-      'value': [{
-        type: 'sheet-delta',
-        content: draftContent,
-      }]
+      value: [
+        {
+          type: 'sheet-delta',
+          content: draftContent,
+        },
+      ],
     });
 
     return draftContent;
@@ -72,12 +76,14 @@ export const sheetDocumentHandler = createDocumentHandler<'sheet'>({
 
         if (csv) {
           (dataStream as any).write({
-            'type': 'data',
+            type: 'data',
 
-            'value': [{
-              type: 'sheet-delta',
-              content: csv,
-            }]
+            value: [
+              {
+                type: 'sheet-delta',
+                content: csv,
+              },
+            ],
           });
 
           draftContent = csv;
