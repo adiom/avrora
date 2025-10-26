@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   experimental: {
-    ppr: true,
+    ppr: process.env.NODE_ENV === 'production', // Отключаем PPR в dev
     // Настройки Server Actions
     serverActions: {
       allowedOrigins: [
@@ -10,12 +10,12 @@ const nextConfig: NextConfig = {
         'www.canfly.org',
         '*.canfly.org',
         '192.168.199.15',
+        'gold.local'
       ],
-      allowedDevOrigins: ['192.168.199.15', 'gold.local'],
       bodySizeLimit: '2mb',
     },
     // Включаем оптимизацию сборки
-    optimizeCss: true,
+    optimizeCss: false,
   },
   // Отключаем генерацию source maps в production
   productionBrowserSourceMaps: false,

@@ -96,7 +96,7 @@ export function HomePage({
   return (
     <div className="h-dvh flex flex-col bg-gradient-to-br from-orange-50 to-rose-50 dark:from-slate-900 dark:to-slate-800">
       {/* Sticky поле ввода - ВСЕГДА */}
-      <div className="sticky top-0 z-10 w-full max-w-3xl mx-auto p-4 bg-background/80 backdrop-blur-md border-b border-border/30">
+      <div className="sticky top-0 z-10 w-full max-w-3xl mx-auto p-4 backdrop-blur-md border-b border-border/30">
         <MultimodalInputV2
           chatId="home-chat"
           input={input}

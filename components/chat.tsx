@@ -194,7 +194,6 @@ export default function Chat({
               roomId={roomId}
               selectedModelId={currentModelId}
               setSelectedModelId={(modelId: string) => {
-                console.log('Chat setCurrentModelId called:', modelId);
                 setCurrentModelId(modelId);
               }}
               session={session}

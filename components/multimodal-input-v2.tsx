@@ -25,14 +25,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import dynamic from 'next/dynamic';
+// import { MultimodalInputOrb } from '@/components/MultimodalInputOrb';
 
-const LiquidMetal = dynamic(
-  () =>
-    import('@paper-design/shaders-react').then((mod) => ({
-      default: mod.LiquidMetal,
-    })),
-  { ssr: false },
-);
 const PulsingBorder = dynamic(
   () =>
     import('@paper-design/shaders-react').then((mod) => ({
@@ -194,7 +188,7 @@ export function MultimodalInputV2({
   };
 
   return (
-    <div className="w-fit max-w-4xl relative mx-auto">
+    <div className="w-full max-w-4xl relative mx-auto">
       <div className="relative">
         {/* Background animations around input field */}
         <motion.div
@@ -234,68 +228,7 @@ export function MultimodalInputV2({
         </motion.div>
 
         {/* LiquidMetal animations positioned around input field */}
-        <motion.div
-          id="circle-ball"
-          className="absolute -top-6 -left-6 z-5"
-          animate={{
-            y: 0,
-            opacity: isFocused ? 0 : 0.7,
-            filter: isFocused ? 'blur(4px)' : 'blur(0px)',
-            rotation: isFocused ? 180 : 0,
-            x: [0, 20, -20, 0], // Плавное движение по горизонтали
-          }}
-          transition={{
-            duration: 0.5,
-            type: 'spring',
-            stiffness: 200,
-            damping: 20,
-            x: {
-              duration: 8, // Медленное движение 8 секунд
-              repeat: Infinity,
-              ease: 'easeInOut',
-            },
-          }}
-        >
-          <LiquidMetal
-            style={{
-              height: 80,
-              width: 80,
-              filter: 'blur(14px)',
-              position: 'absolute',
-            }}
-            colorBack="hsl(0, 0%, 0%, 0)"
-            colorTint="hsl(25, 95%, 53%)" // Orange Aurora
-            repetition={4}
-            softness={0.5}
-            shiftRed={0.3}
-            shiftBlue={0.3}
-            distortion={0.1}
-            contour={1}
-            shape="circle"
-            offsetX={0}
-            offsetY={0}
-            scale={0.58}
-            rotation={50}
-            speed={5}
-          />
-          <LiquidMetal
-            style={{ height: 80, width: 80 }}
-            colorBack="hsl(0, 0%, 0%, 0)"
-            colorTint="hsl(25, 95%, 53%)" // Orange Aurora
-            repetition={4}
-            softness={0.5}
-            shiftRed={0.3}
-            shiftBlue={0.3}
-            distortion={0.1}
-            contour={1}
-            shape="circle"
-            offsetX={0}
-            offsetY={0}
-            scale={0.58}
-            rotation={50}
-            speed={5}
-          />
-        </motion.div>
+         {/* <MultimodalInputOrb isActive={isFocused} /> */}
         {/* Input Field */}
         <motion.div
           className="relative bg-transparent dark:bg-transparent backdrop-blur-sm rounded-2xl p-4 z-10 shadow-lg"
@@ -315,7 +248,6 @@ export function MultimodalInputV2({
           }}
         >
           <div className="relative w-full flex flex-col gap-4">
-            <AnimatePresence></AnimatePresence>
 
             <PromptInput
               onSubmit={handleSubmit}
@@ -412,9 +344,7 @@ export function MultimodalInputV2({
                     status === 'submitted' || isSubmitting ? 'submitted' :
                     'ready'
                   }
-                  disabled={!input.trim() && attachments.length === 0}
-                  className="h-9 w-9 rounded-full bg-gradient-to-r from-orange-400 via-pink-400 to-violet-400 hover:from-orange-500 hover:via-pink-500 hover:to-violet-500 text-white shadow-lg hover:shadow-xl disabled:opacity-50 transition-all duration-300"
-                />
+                  disabled={!input.trim() && attachments.length === 0}                />
               </PromptInputFooter>
             </PromptInput>
           </div>
