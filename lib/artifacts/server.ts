@@ -34,8 +34,8 @@ export interface UpdateDocumentCallbackProps {
 
 export interface DocumentHandler<T = ArtifactKind> {
   kind: T;
-  onCreateDocument: (args: CreateDocumentCallbackProps) => Promise<void>;
-  onUpdateDocument: (args: UpdateDocumentCallbackProps) => Promise<void>;
+  onCreateDocument: (args: CreateDocumentCallbackProps) => Promise<string>;
+  onUpdateDocument: (args: UpdateDocumentCallbackProps) => Promise<string>;
 }
 
 export function createDocumentHandler<T extends ArtifactKind>(config: {
@@ -63,7 +63,7 @@ export function createDocumentHandler<T extends ArtifactKind>(config: {
         });
       }
 
-      return;
+      return draftContent;
     },
     onUpdateDocument: async (args: UpdateDocumentCallbackProps) => {
       const draftContent = await config.onUpdateDocument({
@@ -83,7 +83,7 @@ export function createDocumentHandler<T extends ArtifactKind>(config: {
         });
       }
 
-      return;
+      return draftContent;
     },
   };
 }

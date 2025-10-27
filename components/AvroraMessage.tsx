@@ -11,7 +11,8 @@ import { Response } from '@/components/ai-elements/response';
 import { cn, sanitizeText } from '@/lib/utils';
 import { Sparkles, Bookmark, Wrench, CheckCircle, XCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { MessageAnalytics } from '@/lib/db/schema';
+import { message, type MessageAnalytics } from '@/lib/db/schema';
+import { Message } from './ai-elements/message';
 
 export type MessageRole = 'user' | 'assistant' | 'system';
 
@@ -27,6 +28,7 @@ export interface ToolCall {
 export interface AvroraMessageProps {
   /** Роль отправителя (для chat) или направление (для inbox) */
   role?: MessageRole;
+  id: string;
   direction?: 'incoming' | 'outgoing';
   /** Текст сообщения (для простых сообщений) */
   text?: string;
@@ -71,6 +73,7 @@ export interface AvroraMessageProps {
 export function AvroraMessage({
   role,
   direction,
+  id,
   text,
   parts,
   timestamp,
@@ -298,7 +301,7 @@ export function AvroraMessage({
           {generatedByAvrora && (
             <div className="flex items-center gap-1 mt-2 text-xs opacity-70">
               <Sparkles className="w-3 h-3" />
-              <span>Avrora</span>
+              <span>Avrora</span> 
             </div>
           )}
 
@@ -374,8 +377,12 @@ export function AvroraMessage({
         })}
 
         {/* Дополнительный контент */}
-        {extraContent}
+        {extraContent} 
 
+  <a href={`/avrora/message/${id}`}>UUID</a>
+
+
+        
         {/* Дополнительные действия под сообщением */}
         {actions && <div className="mt-2">{actions}</div>}
       </div>

@@ -5,7 +5,7 @@ import {
 } from 'ai';
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { createOllama } from 'ollama-ai-provider-v2';
-import { isTestEnvironment } from '../constants';
+import { createPerplexity } from '@ai-sdk/perplexity';
 
 // Публичные типы
 export type LanguageModelKey =
@@ -14,17 +14,24 @@ export type LanguageModelKey =
   | 'title-model'
   | 'artifact-model'
   | 'small-model'
-  | 'lmstudio-model';
+  | 'lmstudio-model'
+  | 'sonar-pro';
 
 // Конфигурация продакшн моделей - единственный источник истины
 const PROD_MODELS = {
-  'chat-model': 'openai/gpt-5-mini',
+  'chat-model': 'openai/gpt-oss-20b:free',
   'chat-model-reasoning': 'openai/o4-mini-high',
   'title-model': 'openai/gpt-5-nano',
-  'artifact-model': 'openai/gpt-5-mini',
+  'artifact-model': 'openai/gpt-oss-20b:free',
   'small-model': 'google/gemini-2.5-flash-image-preview',
   'lmstudio-model': 'granite4:micro-h',
+  'sonar-pro': 'sonar-pro',
+
 } as const satisfies Record<LanguageModelKey, string>;
+
+const perplexity = createPerplexity({
+  apiKey: process.env.SONAR_API_KEY ?? '',
+});
 
 // Провайдер OpenRouter (AI SDK v5)
 const openrouterApiKey = process.env.OPENROUTER_API_KEY;
@@ -51,33 +58,12 @@ export const myProvider = customProvider({
     'title-model': openrouter.chat(PROD_MODELS['title-model']),
     'artifact-model': openrouter.chat(PROD_MODELS['artifact-model']),
     'small-model': openrouter.chat(PROD_MODELS['small-model']),
-    'lmstudio-model': ollama(PROD_MODELS['lmstudio-model'], {
-      onRequest: (request) => {
-        console.log('🔄 Ollama request:', request);
-      },
-      onResponse: (response) => {
-        console.log('✅ Ollama response:', response);
-      },
-      onError: (error) => {
-        console.error('❌ Ollama error:', error);
-      },
-    }),
+    'sonar-pro': perplexity(PROD_MODELS['sonar-pro']),
+    'lmstudio-model': ollama(PROD_MODELS['lmstudio-model']),
   },
 });
 
-const testModelLabels: Readonly<
-  Record<Exclude<LanguageModelKey, 'small-model' | 'lmstudio-model'>, string>
-> = {
-  'chat-model': 'test:chat-model',
-  'chat-model-reasoning': 'test:chat-model-reasoning',
-  'title-model': 'test:title-model',
-  'artifact-model': 'test:artifact-model',
-};
-
-export function getLanguageModelId(modelKey: string): string {
-  if (isTestEnvironment) {
-    // В тестовой среде возвращаем читаемые ярлыки для отладки
-    return (testModelLabels as Record<string, string>)[modelKey] ?? modelKey;
-  }
-  return (PROD_MODELS as Record<string, string>)[modelKey] ?? modelKey;
+// Функция для получения ID модели по ключу
+export function getLanguageModelId(modelKey: LanguageModelKey): string {
+  return PROD_MODELS[modelKey];
 }

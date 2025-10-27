@@ -1,6 +1,9 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  // Отключаем React compiler, так как babel-plugin-react-compiler не установлен
+  reactCompiler: false,
+  
   experimental: {
     ppr: false,
     // Настройки Server Actions
@@ -18,6 +21,12 @@ const nextConfig: NextConfig = {
     },
     // Включаем оптимизацию сборки
     optimizeCss: false,
+    // Отключаем встроенный MCP сервер - используем внешний
+    // mcpServer: {
+    //   enabled: true,
+    //   port: 3001,
+    //   hostname: 'localhost'
+    // },
   },
   // Включаем source maps для разработки
   productionBrowserSourceMaps: false,

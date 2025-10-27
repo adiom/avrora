@@ -1,4 +1,4 @@
-export const DEFAULT_CHAT_MODEL: string = 'chat-model';
+export const DEFAULT_CHAT_MODEL: string = 'sonar-pro';
 
 export interface ChatModel {
   id: string;
@@ -10,11 +10,16 @@ export const chatModels: Array<ChatModel> = [
   {
     id: 'chat-model',
     name: 'Avrora',
-    description: 'из Canfly',
+    description: '2',
   },
   {
     id: 'lmstudio-model',
     name: 'Ингрия',
     description: 'Будущее впереди',
   },
+  {
+    id: 'sonar-pro',
+    name: 'Sonar',
+    description: 'Дар',
+  }
 ];

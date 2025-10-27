@@ -33,3 +33,33 @@ export interface UIMessage
     };
   };
 }
+
+// Типы для MessageBlock компонента
+export interface MessageAuthor {
+  name: string;
+  avatar?: string;
+  role: 'user' | 'assistant' | 'system';
+}
+
+export interface MessageContent {
+  text?: string;
+  parts?: any[];
+  attachments?: any[];
+  toolCalls?: any[];
+}
+
+export interface MessageMeta {
+  timestamp: Date | string;
+  chatId?: string;
+  analytics?: {
+    usage?: {
+      totalTokens?: number;
+      inputTokens?: number;
+      outputTokens?: number;
+    };
+    timing?: {
+      total?: number;
+    };
+  };
+  customDomain?: string;
+}

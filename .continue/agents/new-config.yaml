@@ -1,0 +1,39 @@
+# This is an example configuration file
+# To learn more, see the full config.yaml reference: https://docs.continue.dev/reference
+
+name: Example Config
+version: 1.0.0
+schema: v1
+
+# Define which models can be used
+# https://docs.continue.dev/customization/models
+models:
+  - name: Qwen3-coder:480b-cloud
+    provider: ollama
+    model: qwen3-coder:480b-cloud
+    apiBase: http://192.168.199.11:11434
+    defaultCompletionOptions:
+      contextLength: 262144
+    capabilities:
+      - tool_use
+    roles:
+      - apply
+      - chat
+      - edit
+  - name: ollama
+    provider: ollama
+    model: AUTODETECT
+    apiBase: http://192.168.199.11:11434
+  - name: deepseek-r1:1.5b
+    provider: ollama
+    model: deepseek-r1:1.5b
+    apiBase: http://192.168.199.11:11434
+    roles:
+      - autocomplete
+    autocompleteOptions:
+      debounceDelay: 250
+      maxPromptTokens: 1024
+      onlyMyCode: true
+mcpServers:
+  - uses: continuedev/continue-docs-mcp
+    

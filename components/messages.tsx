@@ -88,33 +88,34 @@ function MessageWrapper({
     <motion.div
       animate={{ opacity: 1 }}
       className={cn('group/message w-full', {
-        'min-h-96': message.role === 'assistant' && requiresScrollPadding,
+        'min-h-96': (message.role === 'assistant' || message.role === 'tool') && requiresScrollPadding,
       })}
       data-role={message.role}
       data-testid={`message-${message.role}`}
       initial={{ opacity: 0 }}
     >
       <AvroraMessage
-        role={message.role as 'user' | 'assistant'}
+        role={message.role as 'user' | 'assistant' | 'system' | 'tool'}
         parts={message.parts}
-        timestamp={message.createdAt || new Date()}
+        id={message.id}
+        timestamp={message.createdAt}
         analytics={message.role === 'assistant' ? analytics : undefined}
         variant="flat"
         showAvatar={true}
         isLoading={isLoading}
         isReadonly={isReadonly}
         extraContent={
-          !isReadonly ? (
+          !isReadonly && message.role !== 'tool' ? (
             <MessageActions
               chatId={chatId}
               isLoading={isLoading}
               key={`action-${message.id}`}
               message={message}
-              setMode={setMode}
+              setMessages={setMessages}
               vote={vote}
               onSaveToRoom={() => {
-                // This function would be passed down from a parent component
-                // that has access to the room creation functionality
+                // Эта функция будет передаваться из родительского компонента,
+                // у которого есть доступ к функционалу создания комнаты
                 console.log('Creating room with message:', message);
               }}
             />

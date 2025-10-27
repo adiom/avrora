@@ -1,6 +1,6 @@
 import { generateUUID } from '@/lib/utils';
 import { type UIMessageStreamWriter, tool } from 'ai';
-import { z } from 'zod/v3';
+import { z } from 'zod';
 import type { Session } from 'next-auth';
 import {
   artifactKinds,

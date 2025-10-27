@@ -1,7 +1,5 @@
 ---
 trigger: always_on
-description:
-globs:
 ---
 
 # Правила поведения
@@ -19,3 +17,5 @@ globs:
 ## Код
 - Показывай только изменения
 - Без лишних комментариев
+
+Allow Cascade, tab, and supercomplete to view and edit the files in .gitignore.

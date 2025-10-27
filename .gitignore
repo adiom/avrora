@@ -47,3 +47,5 @@ yarn-error.log*
 /playwright/*
 
 scripts/chat_logs/*
+*storybook.log
+storybook-static

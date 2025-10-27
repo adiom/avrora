@@ -1,10 +1,13 @@
+import type { UseChatHelpers } from '@ai-sdk/react';
+import { memo } from 'react';
+import equal from 'fast-deep-equal';
 import type { UIMessage } from '@/lib/types/messages';
 // import { useSWRConfig } from 'swr'; // Голосование отключено
 import { useCopyToClipboard } from 'usehooks-ts';
 
 import type { Vote } from '@/lib/db/schema';
 
-import { CopyIcon, ShareIcon, HomeIcon, InfoIcon } from './icons';
+import { CopyIcon, ShareIcon, HomeIcon, PenIcon } from './icons';
 import { Button } from './ui/button';
 import {
   Tooltip,
@@ -18,8 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from './ui/dropdown-menu';
-import { memo } from 'react';
-import equal from 'fast-deep-equal';
+import { generateUUID } from '@/lib/utils';
 
 export function PureMessageActions({
   chatId,
@@ -27,12 +29,14 @@ export function PureMessageActions({
   vote,
   isLoading,
   onSaveToRoom,
+  setMessages,
 }: {
   chatId: string;
   message: UIMessage;
   vote: Vote | undefined;
   isLoading: boolean;
   onSaveToRoom?: () => void;
+  setMessages?: UseChatHelpers<UIMessage>['setMessages'];
 }) {
   // const { mutate } = useSWRConfig(); // Голосование отключено
   const [_, copyToClipboard] = useCopyToClipboard();
@@ -92,44 +96,59 @@ export function PureMessageActions({
     }
   };
 
-  // Add to memory functionality
-  const handleAddToMemory = async (category: 'insight' | 'pattern' | 'knowledge' | 'decision' | 'reflection') => {
+  // Call tool functionality
+  const handleCallTool = async (toolName: string) => {
     if (!messageText) {
-      console.error("Сообщение не содержит текста для добавления в память");
+      console.error("Сообщение не содержит текста для вызова инструмента");
       return;
     }
 
     try {
-      // Make API call to add to memory
-      const response = await fetch('/api/memory', {
+      const response = await fetch('/api/tools/call', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          category,
-          content: messageText,
-          importance: 7, // Default importance
-          tags: ['message-action'],
-          context: {
-            source: 'message-action',
-            originalMessageId: message.id,
-            chatId,
-          },
-          userId: null, // This would be the actual user ID in a real implementation
+          toolName,
+          toolArgs: {}, // Можно добавить параметры позже
+          chatId,
+          messageText: messageText.substring(0, 100) + (messageText.length > 100 ? '...' : ''),
         }),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to add to memory');
+        throw new Error(`Ошибка при вызове инструмента: ${response.status}`);
       }
 
       const result = await response.json();
+      console.log(`✅ Инструмент ${toolName} выполнен успешно`, result);
 
-      console.log(`Сообщение сохранено в категорию: ${category}`);
+      // Создаем сообщение с результатом инструмента
+      const toolMessage: UIMessage = {
+        id: generateUUID(),
+        role: 'assistant', // Используем role: 'tool' для результатов инструментов
+        parts: [
+          {
+            type: 'text',
+            text: `**Tool: ${toolName}**\n\n${messageText || 'Результат выполнения инструмента:'}\n\`\`\`\n${JSON.stringify(result.result, null, 2)}\n\`\`\``
+          }
+        ],
+        createdAt: new Date(),
+        attachments: [],
+      };
+
+      // Добавляем результат инструмента как новое сообщение в чат
+      if (setMessages) {
+        setMessages((messages: UIMessage[]) => [...messages, toolMessage]);
+        console.log('📨 Результат инструмента добавлен в чат');
+      } else {
+        // Fallback: перезагрузка страницы
+        window.location.reload();
+      }
     } catch (error) {
-      console.error('Error adding to memory:', error);
-      console.error("Не удалось добавить сообщение в память");
+      console.error('❌ Ошибка при вызове инструмента:', error);
+      alert(`Не удалось выполнить инструмент ${toolName}: ${error instanceof Error ? error.message : 'Неизвестная ошибка'}`);
     }
   };
 
@@ -173,14 +192,14 @@ export function PureMessageActions({
                 variant="outline"
                 onClick={onSaveToRoom}
               >
-                <HomeIcon />
+                <HomeIcon size={16} />
               </Button>
             </TooltipTrigger>
             <TooltipContent>Create Room</TooltipContent>
           </Tooltip>
         )}
 
-        {/* Add to Memory dropdown */}
+        {/* Call Tool dropdown */}
         <DropdownMenu>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -190,28 +209,16 @@ export function PureMessageActions({
               >
                 <DropdownMenuTrigger asChild>
                   <div className="flex items-center gap-1">
-                    <InfoIcon />
+                    <PenIcon />
                   </div>
                 </DropdownMenuTrigger>
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Add to Memory</TooltipContent>
+            <TooltipContent>Call Tool</TooltipContent>
           </Tooltip>
           <DropdownMenuContent className="w-48">
-            <DropdownMenuItem onClick={() => handleAddToMemory('insight')}>
-              Insight
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleAddToMemory('pattern')}>
-              Pattern
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleAddToMemory('knowledge')}>
-              Knowledge
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleAddToMemory('decision')}>
-              Decision
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleAddToMemory('reflection')}>
-              Reflection
+            <DropdownMenuItem onClick={() => handleCallTool('getWeather')}>
+              Get Weather
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -223,7 +230,7 @@ export function PureMessageActions({
               <Button
                 data-testid="message-upvote"
                 className="py-1 px-2 h-fit text-muted-foreground !pointer-events-auto"
-                disabled={vote?.isUpvoted}
+                disabled={vote?.isUpvoted ?? false}
                 variant="outline"
               >
                 {/* <ThumbUpIcon /> */}
@@ -240,7 +247,7 @@ export function PureMessageActions({
                 data-testid="message-downvote"
                 className="py-1 px-2 h-fit text-muted-foreground !pointer-events-auto"
                 variant="outline"
-                disabled={vote && !vote.isUpvoted}
+                disabled={vote ? !vote.isUpvoted : false}
               >
                 {/* <ThumbDownIcon /> */}
               </Button>
@@ -258,6 +265,8 @@ export const MessageActions = memo(
   (prevProps, nextProps) => {
     if (!equal(prevProps.vote, nextProps.vote)) return false;
     if (prevProps.isLoading !== nextProps.isLoading) return false;
+    if (prevProps.chatId !== nextProps.chatId) return false;
+    if (prevProps.message?.id !== nextProps.message?.id) return false;
 
     return true;
   },

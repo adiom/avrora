@@ -116,16 +116,23 @@ function getStreamContext() {
 
 export async function POST(request: Request) {
   const startTime = Date.now();
+  console.log('🔥 [API] /api/chat POST request received at:', new Date().toISOString());
+
   // Отключаем избыточное логирование для предотвращения EPIPE ошибок
   const enableDetailedLogs = false;
   let requestBody: PostRequestBody;
 
   try {
     const body = await request.text();
+    console.log('📨 [API] Body length:', body.length);
+
     if (!body.trim()) {
       throw new Error('Empty request body');
     }
     const json = JSON.parse(body);
+    console.log('📦 [API] Parsed JSON keys:', Object.keys(json));
+    console.log('📝 [API] User message text:', json.message?.parts?.[0]?.text?.substring(0, 100) + '...');
+
     if (enableDetailedLogs) safeLog.log('📥 Received request body:', json);
     try {
       // Пробуем стандартную схему
@@ -653,7 +660,36 @@ export async function POST(request: Request) {
       features,
     });
 
-    console.log('Using model:', selectedChatModel);
+    console.log('🎯 AI SDK streamText initiated');
+    console.log('🤖 Model:', selectedChatModel);
+    console.log('💬 Messages count:', uiMessages.length);
+    console.log('📝 Last user message:', uiMessages[uiMessages.length - 1]?.parts?.[0]?.text?.substring(0, 100) + '...');
+
+    // Подготовка инструментов для AI модели
+    const toolsConfig = {
+      getWeather,
+      parseUrl: parseUrl({ session }),
+      mcpDeepresearch,
+      addToMemory: addToMemory({ userId: session.user.id }),
+      addToAvroraMemory: addToAvroraMemory(),
+      searchMemory: searchMemory({ userId: session.user.id }),
+      searchAvroraMemory: searchAvroraMemory(),
+      createDocument: createDocument({
+        session,
+        defaultBrief: buildArtifactBrief(
+          uiMessages
+            .slice(-8)
+            .map((m) => ({ role: m.role, parts: m.parts ?? [] })),
+        ),
+      }),
+      updateDocument: updateDocument({ session }),
+      requestSuggestions: requestSuggestions({ session }),
+      updateSuggestions: updateSuggestionsTool,
+      generateInterestsFromMemory,
+    };
+
+    console.log('🛠️ Available tools:', Object.keys(toolsConfig));
+
     const result = streamText({
       model: myProvider.languageModel(selectedChatModel),
       system: systemPrompt,
@@ -663,35 +699,20 @@ export async function POST(request: Request) {
       stopWhen: stepCountIs(5), // Максимум 5 шагов (tool calls + responses)
       onChunk: () => {
         const now = Date.now();
-        if (!firstTokenTime) firstTokenTime = now;
+        if (!firstTokenTime) {
+          firstTokenTime = now;
+          console.log('🎉 First token received at:', new Date(now).toISOString());
+        }
         streamingLatency.push(now - streamStartTime);
       },
-      tools: {
-        getWeather,
-        parseUrl: parseUrl({ session }),
-        mcpDeepresearch,
-        addToMemory: addToMemory({ userId: session.user.id }),
-        addToAvroraMemory: addToAvroraMemory(),
-        searchMemory: searchMemory({ userId: session.user.id }),
-        searchAvroraMemory: searchAvroraMemory(),
-        createDocument: createDocument({
-          session,
-          defaultBrief: buildArtifactBrief(
-            uiMessages
-              .slice(-8)
-              .map((m) => ({ role: m.role, parts: m.parts ?? [] })),
-          ),
-        }),
-        updateDocument: updateDocument({ session }),
-        requestSuggestions: requestSuggestions({ session }),
-        updateSuggestions: updateSuggestionsTool,
-        generateInterestsFromMemory,
-      },
+      tools: toolsConfig,
       experimental_telemetry: {
         isEnabled: isProductionEnvironment,
         functionId: 'stream-text',
       },
     });
+
+    console.log('🚀 streamText setup complete, starting AI processing...');
 
     // Используем новый метод toUIMessageStreamResponse для поддержки reasoning
     const streamContext = getStreamContext();

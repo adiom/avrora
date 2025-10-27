@@ -5,13 +5,24 @@ const textPartSchema = z.object({
   type: z.enum(['text']),
 });
 
+const filePartSchema = z.object({
+  url: z.string().url(),
+  mediaType: z.string(),
+  type: z.enum(['file']),
+});
+
+const partSchema = z.discriminatedUnion('type', [
+  textPartSchema,
+  filePartSchema,
+]);
+
 export const postRequestBodySchema = z.object({
   id: z.string().uuid(),
   message: z.object({
     id: z.string().uuid(),
     createdAt: z.coerce.date(),
     role: z.enum(['user']),
-    parts: z.array(textPartSchema),
+    parts: z.array(partSchema),
   }),
   selectedChatModel: z.string(),
   selectedVisibilityType: z.enum(['public', 'private']),
