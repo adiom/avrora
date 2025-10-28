@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getMessageWithAnalytics, getRoomsForMessage } from '@/lib/db/queries';
-import { MessageBlockClient } from '@/components/message-block-client';
+import { MessagePortalWrapper } from './client-wrapper';
 import type { MessageAuthor, MessageContent, MessageMeta } from '@/lib/types/messages';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -97,7 +97,7 @@ export default async function MessagePage({ params }: PageProps) {
         )}
       </div>
 
-      <MessageBlockClient
+      <MessagePortalWrapper
         author={author}
         content={content}
         uuid={uuid}

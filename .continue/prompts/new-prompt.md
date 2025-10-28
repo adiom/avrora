@@ -8,3 +8,5 @@ invokable: true
 говори лаконично
 
 мы используем pnpm
+
+МЫ НИГДЕ НЕ ИСПОЛЬЗУЕМ  import { toast } from 'sonner';
