@@ -1,52 +1,23 @@
-// @ts-nocheck
-import { streamText, convertToModelMessages, stepCountIs } from 'ai';
-import { convertV5MessageToV4 } from '@/lib/convert-messages';
-import type { UIMessage } from '@/lib/types/messages';
+
 import { auth, type UserType } from '@/app/(auth)/auth';
 import { safeLog } from '@/lib/utils/safe-logger';
-import { buildSystemPrompt, type PromptContext } from '@/lib/ai/prompts';
 import {
-  createStreamId,
-  deleteChatById,
-  killChatById,
   getChatById,
   getMessageCountByUserId,
   getMessagesByChatId,
-  getStreamIdsByChatId,
   getUserById,
   saveChat,
-  saveMessages,
   getRoomContext,
-  saveMessageAnalytics,
 } from '@/lib/db/queries';
 import { generateUUID } from '@/lib/utils';
-import { generateTitleFromUserMessage } from '../../actions';
-import { createDocument } from '@/lib/ai/tools/create-document';
-import { updateDocument } from '@/lib/ai/tools/update-document';
-import { requestSuggestions } from '@/lib/ai/tools/request-suggestions';
-import { getWeather } from '@/lib/ai/tools/get-weather';
-import { parseUrl } from '@/lib/ai/tools/parse-url';
-import { isProductionEnvironment } from '@/lib/constants';
-import { mcpDeepresearch } from '@/lib/ai/tools/mcp-deepresearch';
-import {
-  addToMemory,
-  addToAvroraMemory,
-  searchMemory,
-  searchAvroraMemory,
-} from '@/lib/ai/tools/avrora-memory';
-import { updateSuggestionsTool } from '@/lib/ai/tools/update-suggestions-tool';
-import { generateInterestsFromMemory } from '@/lib/ai/tools/generate-interests-from-memory';
-import { getLanguageModelId, myProvider } from '@/lib/ai/providers';
-import { buildArtifactBrief } from '@/lib/ai/brief';
+import { generateTitleFromUserMessage } from '@/app/(chat)/actions';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
-import { postRequestBodySchema, type PostRequestBody } from './schema';
-import { geolocation } from '@vercel/functions';
+import { postRequestBodySchema, type PostRequestBody } from '@/app/(chat)/api/chat/schema';
 import {
   createResumableStreamContext,
   type ResumableStreamContext,
 } from 'resumable-stream';
 import { after } from 'next/server';
-import type { Chat } from '@/lib/db/schema';
 import { user } from '@/lib/db/schema';
 import { db } from '@/lib/db/queries';
 import type { Session } from 'next-auth';
@@ -131,8 +102,8 @@ export async function POST(request: Request) {
       throw new Error('Empty request body');
     }
     const json = JSON.parse(body);
-    console.log('📦 [API] Parsed JSON keys:', Object.keys(json));
-    console.log('📝 [API] User message text:', json.message?.parts?.[0]?.text?.substring(0, 100) + '...');
+    //console.log('📦 [API] Parsed JSON keys:', Object.keys(json));
+    //console.log('📝 [API] User message text:', json.message?.parts?.[0]?.text?.substring(0, 100) + '...');
 
     if (enableDetailedLogs) safeLog.log('📥 Received request body:', json);
     try {

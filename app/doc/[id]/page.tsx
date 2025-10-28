@@ -108,28 +108,14 @@ export async function generateMetadata(
 }
 
 export default async function DocumentPage({ params }: PageProps) {
-  try {
-    const { id } = await params;
-    logger.info('Loading document page', { id });
-    
-    const document = await getDocumentById({ id });
+  const { id } = params;
+  const document = await getDocumentById({ id });
 
-    if (!document) {
-      logger.warn('Document not found, redirecting to 404', { id });
-      redirect('/404');
-    }
-
-    // Все документы доступны без авторизации
-    logger.info('Successfully loaded document', { id, title: document.title });
-
-    return <DocumentView document={document} />;
-  } catch (error) {
-    logger.error('Error loading document page', { 
-      error: error instanceof Error ? error.message : 'Unknown error',
-      stack: error instanceof Error ? error.stack : undefined,
-      id: (await params).id 
-    });
-    
-    redirect('/500');
+  if (!document) {
+    redirect('/404');
   }
-/}
+
+  // Все документы доступны без авторизации
+
+  return <DocumentView document={document} />;
+}

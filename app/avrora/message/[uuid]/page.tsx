@@ -27,7 +27,7 @@ export default async function MessagePage({ params }: PageProps) {
     { cache: 'no-store' }
   ).catch(() => null);
 
-  let analytics;
+  let analytics: any | null = null;
   if (analyticsResponse?.ok) {
     analytics = await analyticsResponse.json().catch(() => null);
   }

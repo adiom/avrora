@@ -14,7 +14,6 @@ import { updateSuggestionsTool } from '@/lib/ai/tools/update-suggestions-tool';
 import { generateInterestsFromMemory } from '@/lib/ai/tools/generate-interests-from-memory';
 import { buildArtifactBrief } from '@/lib/ai/brief';
 import type { Session } from 'next-auth';
-import { myProvider } from '@/lib/ai/providers';
 import type { UIMessage } from '@/lib/types/messages';
 
 export function createToolsConfig(session: Session, uiMessages: UIMessage[] = []) {

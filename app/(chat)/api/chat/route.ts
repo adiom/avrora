@@ -131,7 +131,7 @@ export async function POST(request: Request) {
     }
     const json = JSON.parse(body);
     console.log('📦 [API] Parsed JSON keys:', Object.keys(json));
-    console.log('📝 [API] User message text:', json.message?.parts?.[0]?.text?.substring(0, 100) + '...');
+    console.log('📝 [API] User message text:', `${json.message?.parts?.[0]?.text?.substring(0, 100)}...`);
 
     if (enableDetailedLogs) safeLog.log('📥 Received request body:', json);
     try {
@@ -663,7 +663,7 @@ export async function POST(request: Request) {
     console.log('🎯 AI SDK streamText initiated');
     console.log('🤖 Model:', selectedChatModel);
     console.log('💬 Messages count:', uiMessages.length);
-    console.log('📝 Last user message:', uiMessages[uiMessages.length - 1]?.parts?.[0]?.text?.substring(0, 100) + '...');
+    console.log('📝 Last user message:', `${uiMessages[uiMessages.length - 1]?.parts?.[0]?.text?.substring(0, 100)}...`);
 
     // Подготовка инструментов для AI модели
     const toolsConfig = {

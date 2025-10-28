@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import useSWR from 'swr';
 import { toast } from 'sonner';
 import { MessageBlock } from './message-block';
-import { MessageAuthor, MessageContent, MessageMeta } from '@/lib/types/messages';
+import type { MessageAuthor, MessageContent, MessageMeta } from '@/lib/types/messages';
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 

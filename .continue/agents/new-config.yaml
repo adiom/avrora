@@ -1,39 +1,44 @@
 # This is an example configuration file
 # To learn more, see the full config.yaml reference: https://docs.continue.dev/reference
 
-name: Example Config
+name: megallm
 version: 1.0.0
 schema: v1
 
 # Define which models can be used
 # https://docs.continue.dev/customization/models
 models:
-  - name: Qwen3-coder:480b-cloud
-    provider: ollama
-    model: qwen3-coder:480b-cloud
-    apiBase: http://192.168.199.11:11434
-    defaultCompletionOptions:
-      contextLength: 262144
-    capabilities:
-      - tool_use
+  - name: opus-4-1
+    provider: anthropic
+    model: claude-opus-4-1-20250805
+    apiKey: sk-mega-4c301c23c8830ad5e1eea64c0332298fc3574d211f8c60fd15d75261f61469bc
+    apiBase: https://ai.megallm.io/v1
     roles:
-      - apply
-      - chat
+      - chat  # только для сложных задач
+    defaultCompletionOptions:
+      promptCaching: true
+  - name: Claude Sonnet 4
+    provider: anthropic
+    model: claude-sonnet-4-20250514
+    apiKey: sk-mega-4c301c23c8830ad5e1eea64c0332298fc3574d211f8c60fd15d75261f61469bc
+    apiBase: https://ai.megallm.io/v1
+    roles:
+      - apply  # более дешевая модель для редактирования
       - edit
-  - name: ollama
-    provider: ollama
-    model: AUTODETECT
-    apiBase: http://192.168.199.11:11434
-  - name: deepseek-r1:1.5b
-    provider: ollama
-    model: deepseek-r1:1.5b
-    apiBase: http://192.168.199.11:11434
+  - name: alibaba-qwen3-32b
+    provider: anthropic
+    model: alibaba-qwen3-32b
+    apiKey: sk-mega-4c301c23c8830ad5e1eea64c0332298fc3574d211f8c60fd15d75261f61469bc
+    apiBase: https://ai.megallm.io/v1
     roles:
       - autocomplete
-    autocompleteOptions:
-      debounceDelay: 250
-      maxPromptTokens: 1024
-      onlyMyCode: true
+
+# MCP Servers that Continue can access
+# https://docs.continue.dev/customization/mcp-tools
 mcpServers:
-  - uses: continuedev/continue-docs-mcp
-    
+  - name: next-devtools
+    command: /Users/adiom/.local/state/fnm_multishells/26290_1761599936408/bin/npx
+    args:
+      - "-y"
+      - "next-devtools-mcp@latest"
+  - uses: anthropic/memory-mcp

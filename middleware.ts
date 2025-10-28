@@ -41,7 +41,7 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Пропускаем запросы к коротким Magic Link
+  // Пропускаем запросы к API Aurora
   if (pathname.startsWith('/api/aurora')) {
     return response;
   }
@@ -86,6 +86,7 @@ export async function middleware(request: NextRequest) {
     secret: process.env.AUTH_SECRET,
     secureCookie: !isDevelopmentEnvironment,
   });
+
 
   // Проверяем, не находимся ли мы уже на странице входа или регистрации
   const isAuthPage = ['/login'].includes(pathname);
@@ -139,6 +140,7 @@ export const config = {
     '/profile',
     '/api/:path*',
     '/login',
+    '/admin/:path*', // Добавляем маршруты админки
 
     /*
      * Match all request paths except for the ones starting with:

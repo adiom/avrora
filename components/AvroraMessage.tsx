@@ -11,8 +11,7 @@ import { Response } from '@/components/ai-elements/response';
 import { cn, sanitizeText } from '@/lib/utils';
 import { Sparkles, Bookmark, Wrench, CheckCircle, XCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { message, type MessageAnalytics } from '@/lib/db/schema';
-import { Message } from './ai-elements/message';
+import type { MessageAnalytics } from '@/lib/db/schema';
 
 export type MessageRole = 'user' | 'assistant' | 'system';
 

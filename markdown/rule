@@ -1,8 +1,8 @@
-# Rules for Working with chat.continue.dev Codebase
+# Rules for Working with avrora.click Codebase
 
 ## Project Overview
 
-`chat.continue.dev` is a chat application with AI capabilities based on the Vercel AI Chatbot template. It provides a chat interface that allows users to interact with AI models and create various types of artifacts (text documents, code snippets, images, and spreadsheets).
+`avrora.click` is a chat application with AI capabilities based on the Vercel AI Chatbot template. It provides a chat interface that allows users to interact with AI models and create various types of artifacts (text documents, code snippets, images, and spreadsheets).
 
 ## Technology Stack
 

@@ -14,14 +14,12 @@ import {
   saveMessageAnalytics,
 } from '@/lib/db/queries';
 import { generateUUID } from '@/lib/utils';
-import { generateTitleFromUserMessage } from '../../../../actions';
-import { buildArtifactBrief } from '@/lib/ai/brief';
+import { generateTitleFromUserMessage } from '@/app/(chat)/actions';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
 import { postRequestBodySchema, type PostRequestBody } from '../schema';
 import { geolocation } from '@vercel/functions';
 import { getLanguageModelId, myProvider } from '@/lib/ai/providers';
 import type { Session } from 'next-auth';
-import type { Chat } from '@/lib/db/schema';
 import { user } from '@/lib/db/schema';
 import { db } from '@/lib/db/queries';
 import { isProductionEnvironment } from '@/lib/constants';
