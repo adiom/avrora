@@ -1,6 +1,6 @@
 import type { Room, RoomItem, Chat, Document } from '@/lib/db/schema';
 
-export const ROOM_RESOURCE_TYPES = ['chat', 'document', 'artifact'] as const;
+export const ROOM_RESOURCE_TYPES = ['chat', 'document', 'artifact', 'message'] as const;
 
 export type RoomResourceType = (typeof ROOM_RESOURCE_TYPES)[number];
 

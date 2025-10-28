@@ -60,6 +60,12 @@ export interface MessageMeta {
     timing?: {
       total?: number;
     };
+    modelId?: string;
   };
   customDomain?: string;
+  rooms?: Array<{
+    id: string;
+    name: string;
+    addedAt: Date;
+  }>;
 }

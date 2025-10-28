@@ -30,6 +30,7 @@ export interface MessageBlockProps {
   meta: MessageMeta;
   onAddToRoom?: () => void;
   onMove?: () => void;
+  onCopyLink?: () => void;
   className?: string;
 }
 
@@ -40,6 +41,7 @@ export function MessageBlock({
   meta,
   onAddToRoom,
   onMove,
+  onCopyLink,
   className,
 }: MessageBlockProps) {
   const [isFlipped, setIsFlipped] = useState(false);
@@ -93,7 +95,11 @@ export function MessageBlock({
                 size="sm"
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigator.clipboard.writeText(uuid);
+                  if (onCopyLink) {
+                    onCopyLink();
+                  } else {
+                    navigator.clipboard.writeText(uuid);
+                  }
                 }}
               >
                 <Hash className="h-4 w-4" />

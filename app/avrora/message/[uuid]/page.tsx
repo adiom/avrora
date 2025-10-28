@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
-import { getMessageById } from '@/lib/db/queries';
+import { getMessageWithAnalytics, getRoomsForMessage } from '@/lib/db/queries';
 import { MessageBlockClient } from '@/components/message-block-client';
 import type { MessageAuthor, MessageContent, MessageMeta } from '@/lib/types/messages';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
+import { auth } from '@/app/(auth)/auth';
 
 interface PageProps {
   params: Promise<{ uuid: string }>;
@@ -12,24 +13,29 @@ interface PageProps {
 
 export default async function MessagePage({ params }: PageProps) {
   const { uuid } = await params;
+  const session = await auth();
   
-  const messages = await getMessageById({ id: uuid });
+  // Один оптимизированный запрос
+  const messageData = await getMessageWithAnalytics({ id: uuid });
 
-  if (!messages || messages.length === 0) {
+  if (!messageData) {
     notFound();
   }
 
-  const message = messages[0];
+  const message = messageData;
+  const analytics = messageData.analytics;
 
-  // Получаем аналитику если есть
-  const analyticsResponse = await fetch(
-    `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/analytics/message/${uuid}`,
-    { cache: 'no-store' }
-  ).catch(() => null);
-
-  let analytics: any | null = null;
-  if (analyticsResponse?.ok) {
-    analytics = await analyticsResponse.json().catch(() => null);
+  // Получаем комнаты где используется сообщение (если авторизован)
+  let messageRooms: Array<{ room: any; addedAt: Date }> = [];
+  if (session?.user?.id) {
+    try {
+      messageRooms = await getRoomsForMessage({
+        messageId: uuid,
+        userId: session.user.id,
+      });
+    } catch (error) {
+      console.error('Failed to get rooms for message:', error);
+    }
   }
 
   const author: MessageAuthor = {
@@ -46,12 +52,24 @@ export default async function MessagePage({ params }: PageProps) {
   const meta: MessageMeta = {
     timestamp: message.createdAt,
     chatId: message.chatId,
-    analytics: analytics || undefined,
+    analytics: analytics ? {
+      usage: {
+        inputTokens: analytics.inputTokens,
+        outputTokens: analytics.outputTokens,
+        totalTokens: analytics.totalTokens,
+      },
+      modelId: analytics.modelId,
+    } : undefined,
+    rooms: messageRooms.map(r => ({
+      id: r.room.id,
+      name: r.room.name,
+      addedAt: r.addedAt,
+    })),
   };
 
   return (
     <div className="container mx-auto p-8 max-w-4xl">
-      <div className="mb-6">
+      <div className="mb-6 flex gap-2 flex-wrap">
         <Button variant="ghost" asChild>
           <Link href="/avrora">
             <ArrowLeft className="h-4 w-4 mr-2" />
@@ -65,6 +83,18 @@ export default async function MessagePage({ params }: PageProps) {
             </Link>
           </Button>
         )}
+        {messageRooms.length > 0 && (
+          <div className="flex gap-2 ml-auto">
+            <span className="text-sm text-muted-foreground self-center">В комнатах:</span>
+            {messageRooms.slice(0, 3).map(r => (
+              <Button key={r.room.id} variant="outline" size="sm" asChild>
+                <Link href={`/rooms/${r.room.id}`}>
+                  {r.room.icon} {r.room.name}
+                </Link>
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
 
       <MessageBlockClient
@@ -72,6 +102,7 @@ export default async function MessagePage({ params }: PageProps) {
         content={content}
         uuid={uuid}
         meta={meta}
+        userId={session?.user?.id}
       />
     </div>
   );

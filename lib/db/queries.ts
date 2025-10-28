@@ -598,6 +598,38 @@ export async function getMessageById({ id }: { id: string }) {
   }
 }
 
+/**
+ * Получить сообщение с аналитикой одним запросом
+ */
+export async function getMessageWithAnalytics({ id }: { id: string }) {
+  try {
+    ensureDbConnected();
+    
+    const result = await db
+      .select({
+        message: message,
+        analytics: messageAnalytics,
+      })
+      .from(message)
+      .leftJoin(messageAnalytics, eq(message.id, messageAnalytics.messageId))
+      .where(eq(message.id, id))
+      .limit(1);
+
+    if (!result || result.length === 0) {
+      return null;
+    }
+
+    const [data] = result;
+    return {
+      ...data.message,
+      analytics: data.analytics,
+    };
+  } catch (error) {
+    console.error('Failed to get message with analytics from database');
+    throw error;
+  }
+}
+
 export async function deleteMessagesByChatIdAfterTimestamp({
   chatId,
   timestamp,
@@ -1004,7 +1036,7 @@ export async function listRooms({
 async function ensureResourceOwnership(
   tx: typeof db,
   params: {
-    resourceType: RoomResourceType;
+    resourceType: RoomResourceType | 'inbox_message' | 'message';
     resourceId: string;
     userId: string;
   },
@@ -1031,7 +1063,29 @@ async function ensureResourceOwnership(
     return Boolean(documentRow && documentRow.ownerId === userId);
   }
 
-  // Для артефактов пока нет отдельного владельца.
+  if (resourceType === 'message') {
+    // Проверяем владельца через чат
+    const [messageRow] = await tx
+      .select({ 
+        id: message.id,
+        chatId: message.chatId 
+      })
+      .from(message)
+      .where(eq(message.id, resourceId))
+      .limit(1);
+    
+    if (!messageRow) return false;
+    
+    const [chatRow] = await tx
+      .select({ id: chat.id, ownerId: chat.userId })
+      .from(chat)
+      .where(eq(chat.id, messageRow.chatId))
+      .limit(1);
+
+    return Boolean(chatRow && chatRow.ownerId === userId);
+  }
+
+  // Для артефактов и inbox_message пока нет отдельного владельца.
   return true;
 }
 
@@ -1044,7 +1098,7 @@ export async function addItemToRoom({
   roomId: string;
   userId: string;
   resourceId: string;
-  resourceType: RoomResourceType;
+  resourceType: RoomResourceType | 'inbox_message' | 'message';
 }): Promise<RoomItem | null> {
   try {
     return await db?.transaction(async (tx) => {
@@ -1105,6 +1159,62 @@ export async function addItemToRoom({
     });
   } catch (error) {
     console.error('Не удалось добавить материал в проектную папку', error);
+    throw error;
+  }
+}
+
+/**
+ * Добавить сообщение в комнату
+ */
+export async function addMessageToRoom({
+  messageId,
+  roomId,
+  userId,
+  summary,
+}: {
+  messageId: string;
+  roomId: string;
+  userId: string;
+  summary?: string;
+}): Promise<RoomItem | null> {
+  return addItemToRoom({
+    roomId,
+    userId,
+    resourceId: messageId,
+    resourceType: 'message',
+  });
+}
+
+/**
+ * Получить все комнаты где используется сообщение
+ */
+export async function getRoomsForMessage({
+  messageId,
+  userId,
+}: {
+  messageId: string;
+  userId: string;
+}): Promise<Array<{ room: Room; addedAt: Date }>> {
+  try {
+    const rooms = await db
+      .select({
+        room: room,
+        addedAt: roomItem.addedAt,
+      })
+      .from(roomItem)
+      .innerJoin(room, eq(roomItem.roomId, room.id))
+      .where(
+        and(
+          eq(roomItem.resourceType, 'message'),
+          eq(roomItem.resourceId, messageId),
+          eq(room.userId, userId)
+        )
+      )
+      .orderBy(desc(roomItem.addedAt));
+
+    return rooms;
+  } catch (error) {
+    console.error('Failed to get rooms for message', error);
     throw error;
   }
 }

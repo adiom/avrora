@@ -254,7 +254,7 @@ export const roomItem = pgTable(
       .notNull()
       .references(() => room.id, { onDelete: 'cascade' }),
     resourceType: varchar('resourceType', {
-      enum: ['chat', 'document', 'artifact', 'inbox_message'],
+      enum: ['chat', 'document', 'artifact', 'inbox_message', 'message'],
     }).notNull(),
     resourceId: varchar('resourceId', { length: 64 }).notNull(),
     addedAt: timestamp('addedAt').notNull().defaultNow(),
