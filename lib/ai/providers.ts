@@ -6,6 +6,8 @@ import {
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { createOllama } from 'ollama-ai-provider-v2';
 import { createPerplexity } from '@ai-sdk/perplexity';
+import { createOpenAI } from '@ai-sdk/openai';
+
 
 // Публичные типы
 export type LanguageModelKey =
@@ -16,6 +18,7 @@ export type LanguageModelKey =
   | 'small-model'
   | 'lmstudio-model'
   | 'sonar-pro';
+  | 'openai-gpt-5'
 
 // Конфигурация продакшн моделей - единственный источник истины
 const PROD_MODELS = {
@@ -26,6 +29,7 @@ const PROD_MODELS = {
   'small-model': 'google/gemini-2.5-flash-image-preview',
   'lmstudio-model': 'granite4:micro-h',
   'sonar-pro': 'sonar-pro',
+  'openai-gpt-5': 'gpt-5-mini'
 
 } as const satisfies Record<LanguageModelKey, string>;
 
@@ -47,7 +51,11 @@ const ollama = createOllama({
   baseURL: 'http://192.168.199.11:11434/api',
 });
 
-// В продакшне не подтягиваем тестовые зависимости. Для тестов используем динамический импорт.
+const openai = createOpenAI({
+  apiKey: process.env.MEGALLM_API_KEY,
+  baseURL: 'https://ai.megallm.io/v1',
+});
+
 export const myProvider = customProvider({
   languageModels: {
     'chat-model': openrouter.chat(PROD_MODELS['chat-model']),
@@ -60,6 +68,9 @@ export const myProvider = customProvider({
     'small-model': openrouter.chat(PROD_MODELS['small-model']),
     'sonar-pro': perplexity(PROD_MODELS['sonar-pro']),
     'lmstudio-model': ollama(PROD_MODELS['lmstudio-model']),
+    // гдето тут нужно поменять внизу и подумать - если ли смысл делать свой роутер или зачем
+    // так много моделей 
+    'openai-gpt-5': openai(PROD_MODELS['openai-gpt-5']),
   },
 });
 

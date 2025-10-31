@@ -28,12 +28,17 @@ export const user = pgTable('User', {
   // Настройки автоответчика для inbox
   autoReplyEnabled: boolean('autoReplyEnabled').notNull().default(false),
   autoReplyPrompt: text('autoReplyPrompt'),
+  autoReplySettings: json('autoReplySettings').$type<{ enabled: boolean; prompt?: string }>(),
   // Telegram бот пользователя для inbox
   telegramBotToken: varchar('telegramBotToken', { length: 128 }),
   telegramBotUsername: varchar('telegramBotUsername', { length: 64 }),
   telegramBotConfigured: boolean('telegramBotConfigured')
     .notNull()
     .default(false),
+  telegramBotWebhookUrl: varchar('telegramBotWebhookUrl', { length: 256 }),
+  telegramBotWebhookLastError: text('telegramBotWebhookLastError'),
+  // Activity tracking
+  lastActiveAt: timestamp('lastActiveAt').defaultNow(),
 });
 
 export type User = InferSelectModel<typeof user>;

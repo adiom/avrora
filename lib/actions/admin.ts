@@ -202,27 +202,33 @@ export async function getWebhooksStatus(): Promise<WebhookStatus[]> {
     const webhooks: WebhookStatus[] = [];
     
     for (const user of users) {
-      // Get message count for this bot
+      // Get message count for this bot through InboxContact
+      const contacts = await db
+        .select({
+          id: InboxContact.id,
+          lastMessageAt: InboxContact.lastMessageAt
+        })
+        .from(InboxContact)
+        .where(sql`${InboxContact.userId} = ${user.id}`);
+      
       const messageCount = await db
         .select({ count: count() })
         .from(InboxMessage)
-        .where(sql`${InboxMessage.userId} = ${user.id}`)
+        .innerJoin(InboxContact, sql`${InboxMessage.contactId} = ${InboxContact.id}`)
+        .where(sql`${InboxContact.userId} = ${user.id}`)
         .then(r => r[0]?.count || 0);
       
-      // Get last activity
-      const lastMessage = await db
-        .select({ createdAt: InboxMessage.createdAt })
-        .from(InboxMessage)
-        .where(sql`${InboxMessage.userId} = ${user.id}`)
-        .orderBy(desc(InboxMessage.createdAt))
-        .limit(1)
-        .then(r => r[0]);
+      // Get last activity from contacts
+      const lastActivity = contacts
+        .map(c => c.lastMessageAt)
+        .filter(Boolean)
+        .sort((a, b) => (b?.getTime() || 0) - (a?.getTime() || 0))[0];
       
       webhooks.push({
         userId: user.id,
         botUsername: user.telegramBotUsername || undefined,
         status: user.telegramBotWebhookLastError ? 'error' : messageCount > 0 ? 'active' : 'inactive',
-        lastActivity: lastMessage?.createdAt || undefined,
+        lastActivity: lastActivity || undefined,
         messagesCount: messageCount,
         url: user.telegramBotWebhookUrl || undefined,
         lastError: user.telegramBotWebhookLastError || undefined
@@ -348,51 +354,5 @@ export async function getStatistics(period: 'day' | 'week' | 'month' = 'day'): P
   }
 }
 
-// Test webhook
-export async function testWebhook(userId: string): Promise<{ success: boolean; message: string }> {
-  await checkAdmin();
-  
-  try {
-    const user = await db
-      .select({
-        telegramBotToken: User.telegramBotToken,
-        telegramBotWebhookUrl: User.telegramBotWebhookUrl
-      })
-      .from(User)
-      .where(sql`${User.id} = ${userId}`)
-      .then(r => r[0]);
-    
-    if (!user?.telegramBotToken) {
-      return { success: false, message: 'Bot token not found' };
-    }
-    
-    // Call Telegram API to check webhook
-    const response = await fetch(
-      `https://api.telegram.org/bot${user.telegramBotToken}/getWebhookInfo`
-    );
-    
-    if (!response.ok) {
-      return { success: false, message: 'Failed to get webhook info from Telegram' };
-    }
-    
-    const data = await response.json();
-    
-    if (data.ok && data.result.url) {
-      return { 
-        success: true, 
-        message: `Webhook is active: ${data.result.url}` 
-      };
-    }
-    
-    return { 
-      success: false, 
-      message: data.result.last_error_message || 'Webhook not configured' 
-    };
-  } catch (error) {
-    console.error('Webhook test failed:', error);
-    return { 
-      success: false, 
-      message: error instanceof Error ? error.message : 'Unknown error' 
-    };
-  }
-}
+// Re-export testWebhook from telegram-webhook module
+export { testWebhookWithPing as testWebhook } from '@/lib/actions/telegram-webhook';

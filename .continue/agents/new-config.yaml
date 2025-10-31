@@ -8,18 +8,16 @@ schema: v1
 # Define which models can be used
 # https://docs.continue.dev/customization/models
 models:
-  - name: opus-4-1
+  - name: gpt-5
     provider: anthropic
-    model: claude-opus-4-1-20250805
+    model: gpt-5
     apiKey: sk-mega-4c301c23c8830ad5e1eea64c0332298fc3574d211f8c60fd15d75261f61469bc
     apiBase: https://ai.megallm.io/v1
     roles:
       - chat  # только для сложных задач
-    defaultCompletionOptions:
-      promptCaching: true
-  - name: Claude Sonnet 4
+  - name: gpt-5
     provider: anthropic
-    model: claude-sonnet-4-20250514
+    model: gpt-5-mini
     apiKey: sk-mega-4c301c23c8830ad5e1eea64c0332298fc3574d211f8c60fd15d75261f61469bc
     apiBase: https://ai.megallm.io/v1
     roles:
@@ -32,6 +30,17 @@ models:
     apiBase: https://ai.megallm.io/v1
     roles:
       - autocomplete
+
+  - name: openai-embed
+    provider: openai
+    apiKey: sk-mega-4c301c23c8830ad5e1eea64c0332298fc3574d211f8c60fd15d75261f61469bc
+    model: text-embedding-ada-002
+    apiBase: https://api.openai.com/v1
+    roles: 
+      - embed
+    # при необходимости:
+    # apiBase: https://your-openai-compatible-endpoint/v1
+
 
 # MCP Servers that Continue can access
 # https://docs.continue.dev/customization/mcp-tools

@@ -27,7 +27,7 @@ import {
   Bot
 } from 'lucide-react';
 import { getWebhooksStatus, type WebhookStatus } from '@/lib/actions/admin';
-import { WebhookTester } from './webhook-tester';
+import { WebhookManager } from './webhook-manager';
 
 function getStatusIcon(status: 'active' | 'inactive' | 'error') {
   switch (status) {
@@ -249,7 +249,10 @@ export async function TelegramWebhookCard({ brief = false }: TelegramWebhookCard
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <WebhookTester userId={webhook.userId} />
+                      <WebhookManager 
+                        userId={webhook.userId} 
+                        botUsername={webhook.botUsername}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}

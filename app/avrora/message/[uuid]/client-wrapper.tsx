@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MessagePortal } from '@/components/message-portal';
 import type { MessageAuthor, MessageContent, MessageMeta } from '@/lib/types/messages';
-import { toast } from 'sonner';
 import {
   Dialog,
   DialogContent,

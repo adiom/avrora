@@ -5,6 +5,8 @@ rules:
   - >
     # Rules for Working with avrora.click Codebase
 
+    В ЭТОМ ТЕКСТЕ 
+ЗДЕСЬ МОГУТ БЫТЬ ОШИБКИ!! ПРОЕКТ ПОКА ГОТОВИТСЯ
 
     ## Project Overview
 
