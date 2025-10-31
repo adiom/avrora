@@ -70,17 +70,17 @@ export function MessageLoader({ uuid, chatId }: MessageLoaderProps) {
         throw new Error('Failed to add message to room');
       }
 
-      toast.success('Сообщение добавлено в комнату');
+      console.log('[success] Сообщение добавлено в комнату');
     } catch (error) {
       console.error('Error adding message to room:', error);
-      toast.error('Не удалось добавить сообщение в комнату');
+      console.log('[error] Не удалось добавить сообщение в комнату');
     }
   };
 
   const handleMove = () => {
     // TODO: реализовать перемещение сообщения
     console.log('Move message:', uuid);
-    toast.info('Функция перемещения будет доступна скоро');
+    console.log('[info] Функция перемещения будет доступна скоро');
   };
 
   const author: MessageAuthor = {

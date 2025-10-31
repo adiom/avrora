@@ -1,4 +1,4 @@
-export const DEFAULT_CHAT_MODEL: string = 'sonar-pro';
+export const DEFAULT_CHAT_MODEL: string = 'openai-gpt-5';
 
 export interface ChatModel {
   id: string;
@@ -21,5 +21,10 @@ export const chatModels: Array<ChatModel> = [
     id: 'sonar-pro',
     name: 'Sonar',
     description: 'Дар',
-  }
+  },
+  {
+    id: 'openai-gpt-5',
+    name: 'GPT-5',
+    description: 'Глубокая',
+  },
 ];

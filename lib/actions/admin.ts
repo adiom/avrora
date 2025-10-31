@@ -139,7 +139,8 @@ export async function getModelsStatus(): Promise<ModelStatus[]> {
     'artifact-model',
     'small-model',
     'lmstudio-model',
-    'sonar-pro'
+    'sonar-pro',
+    'openai-gpt-5'
   ];
   
   const statuses: ModelStatus[] = [];
@@ -354,5 +355,8 @@ export async function getStatistics(period: 'day' | 'week' | 'month' = 'day'): P
   }
 }
 
-// Re-export testWebhook from telegram-webhook module
-export { testWebhookWithPing as testWebhook } from '@/lib/actions/telegram-webhook';
+import { testWebhookWithPing } from '@/lib/actions/telegram-webhook';
+
+export async function testWebhook(...args: Parameters<typeof testWebhookWithPing>) {
+  return testWebhookWithPing(...args);
+}

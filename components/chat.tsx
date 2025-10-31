@@ -97,7 +97,7 @@ export default function Chat({
 
         const message = (error as any)?.message || 'Ошибка отправки сообщения';
         console.error('❌ Chat error:', error);
-        // TODO: добавить toast notification
+        // TODO: не добавить toast notification
         alert(message);
       } catch (e) {
         console.error('❌ Unhandled chat error:', error);

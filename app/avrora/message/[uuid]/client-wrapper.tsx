@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { MessagePortal } from '@/components/message-portal';
 import type { MessageAuthor, MessageContent, MessageMeta } from '@/lib/types/messages';
@@ -21,6 +21,12 @@ interface MessagePortalWrapperProps {
   userId?: string;
 }
 
+// Простая функция уведомлений (вместо toast)
+function notify(type: 'success' | 'error' | 'info', message: string) {
+  // Здесь позже можно подключить глобальный UI
+  console.log(`[${type}] ${message}`);
+}
+
 export function MessagePortalWrapper({
   author,
   content,
@@ -32,61 +38,70 @@ export function MessagePortalWrapper({
   const [showShareDialog, setShowShareDialog] = useState(false);
   const [showRoomDialog, setShowRoomDialog] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [shareUrl, setShareUrl] = useState('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setShareUrl(`${window.location.origin}/avrora/message/${uuid}`);
+    }
+  }, [uuid]);
 
   const handleAction = async (action: string, data?: any) => {
     switch (action) {
-      case 'copy':
-        toast.success('Скопировано в буфер обмена');
+      case 'copy': {
+        if (shareUrl) navigator.clipboard.writeText(shareUrl);
+        notify('success', 'Скопировано в буфер обмена');
         break;
-        
-      case 'copy-link':
-        toast.success('Ссылка скопирована');
+      }
+      case 'copy-link': {
+        if (shareUrl) navigator.clipboard.writeText(shareUrl);
+        notify('success', 'Ссылка скопирована');
         break;
-        
-      case 'share':
-        if (navigator.share) {
+      }
+      case 'share': {
+        if (navigator.share && shareUrl) {
           try {
             await navigator.share({
               title: 'Сообщение от ' + author.name,
               text: content.text || 'Посмотрите это сообщение',
-              url: `${window.location.origin}/avrora/message/${uuid}`,
+              url: shareUrl,
             });
-          } catch (err) {
+          } catch (_) {
             setShowShareDialog(true);
           }
         } else {
           setShowShareDialog(true);
         }
         break;
-        
-      case 'pin':
+      }
+      case 'pin': {
         if (!userId) {
-          toast.error('Необходимо авторизоваться');
+          notify('error', 'Необходимо авторизоваться');
           return;
         }
-        toast.info('Закрепление в разработке');
+        notify('info', 'Закрепление в разработке');
         break;
-        
-      case 'fork':
+      }
+      case 'fork': {
         if (!userId) {
-          toast.error('Необходимо авторизоваться');
+          notify('error', 'Необходимо авторизоваться');
           return;
         }
-        // Создать копию в новом чате
-        toast.info('Форк сообщения в разработке');
+        notify('info', 'Форк сообщения в разработке');
         break;
-        
-      case 'add-to-room':
+      }
+      case 'add-to-room': {
         if (!userId) {
-          toast.error('Необходимо авторизоваться');
+          notify('error', 'Необходимо авторизоваться');
           return;
         }
         setShowRoomDialog(true);
         loadAvailableRooms();
         break;
-        
-      default:
+      }
+      default: {
         console.log('Unknown action:', action, data);
+      }
     }
   };
 
@@ -100,7 +115,7 @@ export function MessagePortalWrapper({
         console.log('Available rooms:', rooms);
       }
     } catch (error) {
-      toast.error('Не удалось загрузить список комнат');
+      notify('error', 'Не удалось загрузить список комнат');
     } finally {
       setIsLoading(false);
     }
@@ -115,14 +130,14 @@ export function MessagePortalWrapper({
       });
       
       if (response.ok) {
-        toast.success('Добавлено в комнату');
+        notify('success', 'Добавлено в комнату');
         setShowRoomDialog(false);
         router.refresh();
       } else {
-        toast.error('Не удалось добавить в комнату');
+        notify('error', 'Не удалось добавить в комнату');
       }
     } catch (error) {
-      toast.error('Ошибка при добавлении в комнату');
+      notify('error', 'Ошибка при добавлении в комнату');
     }
   };
 
@@ -148,16 +163,17 @@ export function MessagePortalWrapper({
           <div className="space-y-4">
             <div className="p-3 bg-gray-100 dark:bg-gray-800 rounded-lg">
               <code className="text-sm break-all">
-                {`${window.location.origin}/avrora/message/${uuid}`}
+                {shareUrl || '...'}
               </code>
             </div>
             <Button
+              disabled={!shareUrl}
               onClick={() => {
-                navigator.clipboard.writeText(
-                  `${window.location.origin}/avrora/message/${uuid}`
-                );
-                toast.success('Ссылка скопирована');
-                setShowShareDialog(false);
+                if (shareUrl) {
+                  navigator.clipboard.writeText(shareUrl);
+                  notify('success', 'Ссылка скопирована');
+                  setShowShareDialog(false);
+                }
               }}
               className="w-full"
             >

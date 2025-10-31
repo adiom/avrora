@@ -17,8 +17,8 @@ export type LanguageModelKey =
   | 'artifact-model'
   | 'small-model'
   | 'lmstudio-model'
-  | 'sonar-pro';
-  | 'openai-gpt-5'
+  | 'sonar-pro'
+  | 'openai-gpt-5';
 
 // Конфигурация продакшн моделей - единственный источник истины
 const PROD_MODELS = {
@@ -29,7 +29,7 @@ const PROD_MODELS = {
   'small-model': 'google/gemini-2.5-flash-image-preview',
   'lmstudio-model': 'granite4:micro-h',
   'sonar-pro': 'sonar-pro',
-  'openai-gpt-5': 'gpt-5-mini'
+  'openai-gpt-5': 'gpt-5'
 
 } as const satisfies Record<LanguageModelKey, string>;
 
@@ -70,7 +70,7 @@ export const myProvider = customProvider({
     'lmstudio-model': ollama(PROD_MODELS['lmstudio-model']),
     // гдето тут нужно поменять внизу и подумать - если ли смысл делать свой роутер или зачем
     // так много моделей 
-    'openai-gpt-5': openai(PROD_MODELS['openai-gpt-5']),
+    'openai-gpt-5': openai.chat(PROD_MODELS['openai-gpt-5']),
   },
 });
 

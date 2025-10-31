@@ -34,7 +34,7 @@ export function MessageBlockClient({
 
   const handleAddToRoom = async () => {
     if (!userId) {
-      toast.error('Необходимо авторизоваться');
+      console.log('[error] Необходимо авторизоваться');
       return;
     }
     
@@ -44,18 +44,18 @@ export function MessageBlockClient({
 
   const handleMove = async () => {
     if (!userId) {
-      toast.error('Необходимо авторизоваться');
+      console.log('[error] Необходимо авторизоваться');
       return;
     }
     
     // TODO: реализовать перемещение между контекстами
-    toast.info('Функция перемещения в разработке');
+    console.log('[info] Функция перемещения в разработке');
   };
 
   const handleCopyLink = () => {
     const url = `${window.location.origin}/avrora/message/${uuid}`;
     navigator.clipboard.writeText(url);
-    toast.success('Ссылка скопирована');
+    console.log('[success] Ссылка скопирована');
   };
 
   return (

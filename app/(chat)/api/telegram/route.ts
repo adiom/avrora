@@ -20,7 +20,7 @@ interface TelegramPostBody {
         role: 'user';
         parts: Array<{ type: 'text'; text: string }>;
       };
-  selectedChatModel: 'chat-model' | 'chat-model-reasoning';
+  selectedChatModel: 'chat-model' | 'openai-gpt-5';
   selectedVisibilityType: 'private' | 'public';
 }
 

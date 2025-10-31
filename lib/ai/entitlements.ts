@@ -16,7 +16,8 @@ export const entitlementsByUserType: Record<UserType, Entitlements> = {
       'chat-model',
       'chat-model-reasoning',
       'lmstudio-model',
-      'sonar-pro'
+      'sonar-pro',
+      'openai-gpt-5'
     ],
   },
 
@@ -29,7 +30,8 @@ export const entitlementsByUserType: Record<UserType, Entitlements> = {
       'chat-model',
       'chat-model-reasoning',
       'lmstudio-model',
-      'sonar-pro'
+      'sonar-pro',
+      'openai-gpt-5'
     ],
   },
 
