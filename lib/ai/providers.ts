@@ -39,12 +39,12 @@ const perplexity = createPerplexity({
 
 // Провайдер OpenRouter (AI SDK v5)
 const openrouterApiKey = process.env.OPENROUTER_API_KEY;
-if (!openrouterApiKey) {
-  throw new Error('OPENROUTER_API_KEY не задан в переменных окружения');
+let openrouter: ReturnType<typeof createOpenRouter> | null = null;
+if (openrouterApiKey) {
+  openrouter = createOpenRouter({ apiKey: openrouterApiKey });
+} else {
+  console.warn('[providers] OPENROUTER_API_KEY отсутствует. Модели OpenRouter будут недоступны.');
 }
-const openrouter = createOpenRouter({
-  apiKey: openrouterApiKey,
-});
 
 // Ollama провайдер (официальный)
 const ollama = createOllama({
@@ -58,18 +58,18 @@ const openai = createOpenAI({
 
 export const myProvider = customProvider({
   languageModels: {
-    'chat-model': openrouter.chat(PROD_MODELS['chat-model']),
-    'chat-model-reasoning': wrapLanguageModel({
-      model: openrouter.chat(PROD_MODELS['chat-model-reasoning']),
-      middleware: extractReasoningMiddleware({ tagName: 'think' }),
-    }),
-    'title-model': openrouter.chat(PROD_MODELS['title-model']),
-    'artifact-model': openrouter.chat(PROD_MODELS['artifact-model']),
-    'small-model': openrouter.chat(PROD_MODELS['small-model']),
-    'sonar-pro': perplexity(PROD_MODELS['sonar-pro']),
+    ...(openrouter ? {
+      'chat-model': openrouter.chat(PROD_MODELS['chat-model']),
+      'chat-model-reasoning': wrapLanguageModel({
+        model: openrouter.chat(PROD_MODELS['chat-model-reasoning']),
+        middleware: extractReasoningMiddleware({ tagName: 'think' }),
+      }),
+      'title-model': openrouter.chat(PROD_MODELS['title-model']),
+      'artifact-model': openrouter.chat(PROD_MODELS['artifact-model']),
+      'small-model': openrouter.chat(PROD_MODELS['small-model']),
+    } : {}),
+    ...(process.env.SONAR_API_KEY ? { 'sonar-pro': perplexity(PROD_MODELS['sonar-pro']) } : {}),
     'lmstudio-model': ollama(PROD_MODELS['lmstudio-model']),
-    // гдето тут нужно поменять внизу и подумать - если ли смысл делать свой роутер или зачем
-    // так много моделей 
     'openai-gpt-5': openai.chat(PROD_MODELS['openai-gpt-5']),
   },
 });

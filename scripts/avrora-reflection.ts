@@ -11,9 +11,8 @@
 
 import { config } from 'dotenv';
 import { streamText, stepCountIs } from 'ai';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
-// import { myProvider, getLanguageModelId } from '../lib/ai/providers';
-// import { generateUUID } from '../lib/utils';
+import { myProvider } from '@/lib/ai/providers';
+// import { generateUUID } from '@lib/utils'; // не используется
 import {
   selectTopicToExplore,
   updateInterestAfterExploration,
@@ -26,6 +25,21 @@ import {
 import { generateInterestsFromMemory } from '../lib/ai/tools/generate-interests-from-memory';
 
 config({ path: '.env.local' });
+
+// ===== DEBUG / LOGGING HELPERS =====
+const DEBUG = process.env.AVRORA_REFLECTION_DEBUG === '1';
+const _bootTs = Date.now();
+function dbg(...args: any[]) { if (DEBUG) console.log('[DEBUG]', ...args); }
+function info(...args: any[]) { console.log('[INFO]', ...args); }
+function warn(...args: any[]) { console.warn('[WARN]', ...args); }
+function errLog(message: string, e: unknown, ctx?: any) {
+  const base: any = { message, ctx };
+  if (e instanceof Error) {
+    base.error = { name: e.name, msg: e.message, stack: e.stack?.split('\n').slice(0,5).join('\n') };
+  } else base.error = e;
+  console.error('[ERROR]', base);
+}
+info('Reflection script loaded', { debug: DEBUG, pid: process.pid });
 
 // Резервные темы для саморефлексии (если нет подходящих интересов)
 const FALLBACK_TOPICS = [
@@ -154,9 +168,13 @@ function extractNewTopics(text: string): string[] {
 
 async function runReflectionCycle() {
   console.log('🧠 Starting Avrora reflection cycle...\n');
+  const cycleStart = Date.now();
+  dbg('Cycle start timestamp', cycleStart);
+
 
   // Периодически генерируем новые интересы из памяти (каждый 5-й цикл)
   const shouldGenerateInterests = Math.random() < 0.2; // 20% вероятность
+  dbg('Decision generateInterests', { shouldGenerateInterests });
 
   if (shouldGenerateInterests) {
     console.log('🎯 Генерация новых интересов из памяти...\n');
@@ -175,6 +193,7 @@ async function runReflectionCycle() {
 
   // Выбираем тему на основе интересов
   const selectedInterest = await selectTopicToExplore();
+  dbg('Selected interest raw', selectedInterest);
 
   let topic: string;
   let isExploringInterest = false;
@@ -233,18 +252,10 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
   console.log(`💬 Создан чат рефлексии: ${chatId}\n`);
 
   try {
-    // Используем OpenAI напрямую для совместимости с AI SDK 5
-    const openai = createOpenAICompatible({
-      name: 'openai',
-      baseURL: 'https://api.openai.com/v1',
-      headers: {
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-      },
-    });
-
+    // Используем myProvider для AI модели
+    info('Using reflection model', { modelKey: 'openai-gpt-5' });
     const result = streamText({
-      model: openai.languageModel('gpt-4o-mini'),
-      temperature: 0,
+      model: myProvider.languageModel('openai-gpt-5'), // явный ключ модели
       system: REFLECTION_SYSTEM_PROMPT,
 
       messages: [
@@ -264,16 +275,22 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
     });
 
     let fullResponse = '';
+    const streamStart = Date.now();
+    let chunkCount = 0;
 
     // Собираем текст ответа
     console.log('💬 Рефлексия:\n');
     for await (const chunk of result.textStream) {
       fullResponse += chunk;
+      chunkCount++;
       process.stdout.write(chunk);
+      if (DEBUG && chunkCount % 25 === 0) dbg('Streaming progress', { chunkCount, length: fullResponse.length });
     }
 
+    const streamMs = Date.now() - streamStart;
     console.log('\n\n✅ Рефлексия завершена');
     console.log(`📊 Длина ответа: ${fullResponse.length} символов`);
+    dbg('Stream stats', { ms: streamMs, chunkCount });
 
     // Сохраняем сообщения в чат
     console.log('\n💬 Сохранение сообщений...');
@@ -331,6 +348,7 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
     }
 
     console.log('\n💾 Сохранено в БД');
+    dbg('Cycle timing', { totalMs: Date.now() - cycleStart });
   } catch (error) {
     console.error('\n❌ Ошибка при рефлексии:', error);
   }

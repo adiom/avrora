@@ -47,11 +47,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // TODO: Реализовать запуск процесса саморефлексии
-    // Пока просто заглушка
+    // Запускаем процесс саморефлексии
+    const { spawn } = await import('child_process');
+    
+    const reflectionProcess = spawn('pnpm', ['run', 'avrora:reflect'], {
+      cwd: process.cwd(),
+      detached: true,
+      stdio: 'ignore'
+    });
+
+    reflectionProcess.unref();
+    
     return NextResponse.json({
       success: true,
-      message: 'Reflection process will be implemented in the worker',
+      message: 'Reflection process started successfully',
+      processId: reflectionProcess.pid
     });
   } catch (error) {
     console.error('Error starting reflection:', error);
