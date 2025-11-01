@@ -21,6 +21,11 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Пропускаем GitHub webhook для автодеплоя
+  if (pathname.startsWith('/api/deploy/webhook')) {
+    return response;
+  }
+
   // Пропускаем все запросы к API аутентификации
   if (pathname.startsWith('/api/auth')) {
     return response;
