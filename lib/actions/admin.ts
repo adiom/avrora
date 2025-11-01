@@ -11,7 +11,7 @@ import {
   avroraMemory as AvroraMemory,
   avroraNotes as AvroraNotes
 } from '@/lib/db/schema';
-import { sql, count, desc, asc } from 'drizzle-orm';
+import { sql, count, desc, asc, gte } from 'drizzle-orm';
 import { getLanguageModelId, type LanguageModelKey } from '@/lib/ai/providers';
 import { generateText } from 'ai';
 import { myProvider } from '@/lib/ai/providers';
@@ -157,7 +157,7 @@ export async function getModelsStatus(): Promise<ModelStatus[]> {
     
     try {
       const start = Date.now();
-      const model = myProvider.languageModels[key];
+      const model = myProvider.languageModels?.[key];
       
       if (model) {
         // Quick ping test
@@ -273,13 +273,13 @@ export async function getStatistics(period: 'day' | 'week' | 'month' = 'day'): P
     const active24h = await db
       .select({ count: count() })
       .from(User)
-      .where(sql`${User.lastActiveAt} > ${new Date(Date.now() - 24 * 60 * 60 * 1000)}`)
+      .where(gte(User.lastActiveAt, new Date(Date.now() - 24 * 60 * 60 * 1000)))
       .then(r => r[0]?.count || 0);
     
     const active7d = await db
       .select({ count: count() })
       .from(User)
-      .where(sql`${User.lastActiveAt} > ${new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)}`)
+      .where(gte(User.lastActiveAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)))
       .then(r => r[0]?.count || 0);
     
     // Chat statistics
@@ -291,7 +291,7 @@ export async function getStatistics(period: 'day' | 'week' | 'month' = 'day'): P
     const todayChats = await db
       .select({ count: count() })
       .from(Chat)
-      .where(sql`${Chat.createdAt} > ${new Date(new Date().setHours(0, 0, 0, 0))}`)
+      .where(gte(Chat.createdAt, new Date(new Date().setHours(0, 0, 0, 0))))
       .then(r => r[0]?.count || 0);
     
     // Message statistics
@@ -303,7 +303,7 @@ export async function getStatistics(period: 'day' | 'week' | 'month' = 'day'): P
     const todayMessages = await db
       .select({ count: count() })
       .from(Message_v2)
-      .where(sql`${Message_v2.createdAt} > ${new Date(new Date().setHours(0, 0, 0, 0))}`)
+      .where(gte(Message_v2.createdAt, new Date(new Date().setHours(0, 0, 0, 0))))
       .then(r => r[0]?.count || 0);
     
     // Inbox statistics
