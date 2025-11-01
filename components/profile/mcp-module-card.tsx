@@ -40,13 +40,13 @@ export function McpModuleCard({ module, onUpdate }: McpModuleCardProps) {
     try {
       const result = await toggleMcpModule(module.id);
       if (result.status === 'success') {
-        toast({ type: 'success', description: result.message });
+        console.log('toast', { type: 'success', description: result.message });
         onUpdate();
       } else {
-        toast({ type: 'error', description: result.message });
+        console.log('toast', { type: 'error', description: result.message });
       }
     } catch (error) {
-      toast({ type: 'error', description: 'Ошибка при обновлении модуля' });
+      console.log('toast', { type: 'error', description: 'Ошибка при обновлении модуля' });
     } finally {
       setIsToggling(false);
     }
@@ -57,16 +57,22 @@ export function McpModuleCard({ module, onUpdate }: McpModuleCardProps) {
     try {
       const result = await removeMcpModule(module.id);
       if (result.status === 'success') {
-        toast({ type: 'success', description: result.message });
+        console.log('toast', { type: 'success', description: result.message });
         onUpdate();
       } else {
-        toast({ type: 'error', description: result.message });
+        console.log('toast', { type: 'error', description: result.message });
       }
     } catch (error) {
-      toast({ type: 'error', description: 'Ошибка при удалении модуля' });
+      console.log('toast', { type: 'error', description: 'Ошибка при удалении модуля' });
     } finally {
       setIsDeleting(false);
     }
+  };
+
+  const statusVariant: Record<McpModule['status'], string> = {
+    pending: 'secondary',
+    ready: 'default',
+    error: 'destructive',
   };
 
   return (
@@ -74,7 +80,11 @@ export function McpModuleCard({ module, onUpdate }: McpModuleCardProps) {
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <CardTitle className="text-base">{module.name}</CardTitle>
+            <CardTitle className="text-base flex items-center gap-2">
+              {module.name}
+              <Badge variant={statusVariant[module.status]}> {module.status} </Badge>
+              <Badge variant="outline">{module.transport}</Badge>
+            </CardTitle>
             <Badge variant={module.enabled ? 'default' : 'secondary'}>
               {module.enabled ? 'Активен' : 'Отключён'}
             </Badge>
@@ -95,8 +105,7 @@ export function McpModuleCard({ module, onUpdate }: McpModuleCardProps) {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Удалить модуль</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Вы уверены, что хотите удалить модуль "{module.name}"? Это
-                    действие нельзя отменить.
+                    Удалить модуль "{module.name}"? Действие необратимо.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -116,12 +125,33 @@ export function McpModuleCard({ module, onUpdate }: McpModuleCardProps) {
         {module.description && (
           <CardDescription>{module.description}</CardDescription>
         )}
+        {module.status === 'error' && module.error && (
+          <CardDescription className="text-destructive">
+            Ошибка: {module.error}
+          </CardDescription>
+        )}
       </CardHeader>
       <CardContent className="pt-0">
         <div className="space-y-2 text-sm text-muted-foreground">
-          <div>
-            <strong>Endpoint:</strong> {module.config.endpoint as string}
-          </div>
+          {module.transport === 'http' && module.config.endpoint && (
+            <div>
+              <strong>Endpoint:</strong> {module.config.endpoint}
+            </div>
+          )}
+          {module.transport === 'stdio' && (
+            <div className="space-y-1">
+              {module.config.package && (
+                <div>
+                  <strong>Package:</strong> {module.config.package}
+                </div>
+              )}
+              {typeof module.config.pid === 'number' && (
+                <div>
+                  <strong>PID:</strong> {module.config.pid}
+                </div>
+              )}
+            </div>
+          )}
           {module.config.authToken && (
             <div>
               <strong>Auth:</strong> ••••••••
@@ -131,6 +161,26 @@ export function McpModuleCard({ module, onUpdate }: McpModuleCardProps) {
             <strong>Добавлен:</strong>{' '}
             {new Date(module.createdAt).toLocaleDateString('ru')}
           </div>
+          {module.tools && module.tools.length > 0 && (
+            <div>
+              <strong>Tools:</strong> {module.tools.length}
+              <div className="flex flex-wrap gap-1 mt-1">
+                {module.tools.slice(0, 6).map(t => (
+                  <Badge key={t.name} variant="outline" className="max-w-[120px] truncate">
+                    {t.name}
+                  </Badge>
+                ))}
+                {module.tools.length > 6 && (
+                  <Badge variant="secondary">+{module.tools.length - 6}</Badge>
+                )}
+              </div>
+            </div>
+          )}
+          {module.status === 'pending' && (
+            <div>
+              <strong>Handshake:</strong> ожидание...
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>

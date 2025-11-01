@@ -49,22 +49,16 @@ export default function DataStreamHandler({ id }: { id: string }) {
       if (delta.type === 'tool-progress') {
         const { tool, stage, message } = delta.content || {};
         const text = `${tool ?? 'tool'}: ${message ?? stage}`;
-        toast({ type: 'success', description: text });
+        console.log('toast', { type: 'success', description: text });
       }
 
       // Тосты статуса URL анализа
       if (delta.type === 'url_analysis_status') {
         const { status, message } = delta.content || {};
-        toast({
-          type: 'success',
-          description: `URL анализ: ${status} — ${message}`,
-        });
+        console.log('toast', { type: 'success', description: `URL анализ: ${status} — ${message}` });
       }
       if (delta.type === 'url_analysis_error') {
-        toast({
-          type: 'error',
-          description: `URL анализ: ошибка — ${delta.content?.error}`,
-        });
+        console.log('toast', { type: 'error', description: `URL анализ: ошибка — ${delta.content?.error}` });
       }
 
       const artifactDefinition = artifactDefinitions.find(

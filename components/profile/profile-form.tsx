@@ -26,9 +26,9 @@ export function ProfileForm({ initialName, initialEmail }: ProfileFormProps) {
 
   useEffect(() => {
     if (state.status === 'success') {
-      toast({ type: 'success', description: state.message });
+      console.log('[profile:update] success:', state.message);
     } else if (state.status === 'error') {
-      toast({ type: 'error', description: state.message });
+      console.error('[profile:update] error:', state.message);
     }
   }, [state]);
 

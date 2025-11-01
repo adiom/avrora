@@ -1,4 +1,6 @@
-import { streamText, convertToModelMessages, stepCountIs } from 'ai';
+import { streamText, convertToModelMessages, stepCountIs, tool } from 'ai';
+import { experimental_createMCPClient as createMCPClient } from '@ai-sdk/mcp';
+
 import { convertV5MessageToV4 } from '@/lib/convert-messages';
 import type { UIMessage } from '@/lib/types/messages';
 import { auth, type UserType } from '@/app/(auth)/auth';
@@ -17,6 +19,7 @@ import {
   saveMessages,
   getRoomContext,
   saveMessageAnalytics,
+  getUserMcpModules,
 } from '@/lib/db/queries';
 import { generateUUID } from '@/lib/utils';
 import { generateTitleFromUserMessage } from '../../actions';
@@ -39,6 +42,7 @@ import { getLanguageModelId, myProvider } from '@/lib/ai/providers';
 import { buildArtifactBrief } from '@/lib/ai/brief';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
 import { postRequestBodySchema, type PostRequestBody } from './schema';
+import { z } from 'zod/v3';
 import { geolocation } from '@vercel/functions';
 import {
   createResumableStreamContext,
@@ -666,6 +670,42 @@ export async function POST(request: Request) {
     console.log('📝 Last user message:', `${uiMessages[uiMessages.length - 1]?.parts?.[0]?.text?.substring(0, 100)}...`);
 
     // Подготовка инструментов для AI модели
+    // Динамические MCP tools пользователя
+    const userModules = await getUserMcpModules({ userId: session.user.id }).catch(() => [] as any[]);
+    const dynamicMcpTools: Record<string, any> = {};
+    const mcpClients: Array<{ client: any; moduleId: string }> = [];
+
+    for (const mod of userModules) {
+      if (!mod.enabled || mod.status !== 'ready') continue;
+      
+      try {
+        console.log('[MCP] Initializing client for module:', mod.name);
+        
+        let mcpClient;
+        
+        if (mod.transport === 'http' && mod.config?.endpoint) {
+          mcpClient = await createMCPClient({
+            transport: {
+              type: 'http',
+              url: mod.config.endpoint,
+              headers: mod.config.authToken ? { Authorization: `Bearer ${mod.config.authToken}` } : undefined,
+            },
+          });
+        } else {
+          console.warn('[MCP] Skipping module - invalid config:', mod.name);
+          continue;
+        }
+
+        const tools = await mcpClient.tools();
+        Object.assign(dynamicMcpTools, tools);
+        mcpClients.push({ client: mcpClient, moduleId: mod.id });
+        
+        console.log('[MCP] Successfully loaded tools from:', mod.name, 'count:', Object.keys(tools).length);
+      } catch (error: any) {
+        console.error('[MCP] Failed to initialize module:', mod.name, error.message);
+      }
+    }
+
     const toolsConfig = {
       getWeather,
       parseUrl: parseUrl({ session }),
@@ -686,6 +726,8 @@ export async function POST(request: Request) {
       requestSuggestions: requestSuggestions({ session }),
       updateSuggestions: updateSuggestionsTool,
       generateInterestsFromMemory,
+      // Распаковываем динамические MCP инструменты
+      ...dynamicMcpTools,
     };
 
     console.log('🛠️ Available tools:', Object.keys(toolsConfig));
@@ -705,12 +747,23 @@ export async function POST(request: Request) {
         }
         streamingLatency.push(now - streamStartTime);
       },
-      tools: toolsConfig,
+      tools:       toolsConfig,
       experimental_telemetry: {
         isEnabled: isProductionEnvironment,
         functionId: 'stream-text',
       },
     });
+
+    const closeMcpClients = async () => {
+      for (const { client, moduleId } of mcpClients) {
+        try {
+          await client.close();
+          console.log('[MCP] Closed client for module:', moduleId);
+        } catch (error) {
+          console.error('[MCP] Error closing client:', moduleId, error);
+        }
+      }
+    };
 
     console.log('🚀 streamText setup complete, starting AI processing...');
 
@@ -764,6 +817,8 @@ export async function POST(request: Request) {
                 '🏁 UI Stream onFinish called with messages:',
                 messages.length,
               );
+
+              await closeMcpClients();
 
               try {
                 // Сохраняем только новые сообщения (исключаем уже сохраненное сообщение пользователя)
@@ -953,15 +1008,17 @@ export async function POST(request: Request) {
               totalTokens: part.totalUsage?.totalTokens || 0,
             });
           }
-          return null; // Не возвращаем метаданные в UI
-        },
-        onFinish: async ({ messages, responseMessage }) => {
-          console.log(
-            '🏁 UI Stream onFinish called with messages:',
-            messages.length,
-          );
+                        return null; // Не возвращаем метаданные в UI
+            },
+            onFinish: async ({ messages, responseMessage }) => {
+              console.log(
+                '🏁 UI Stream onFinish called with messages:',
+                messages.length,
+              );
 
-          try {
+              await closeMcpClients();
+
+              try {
             // Сохраняем только новые сообщения (исключаем уже сохраненное сообщение пользователя)
             const newMessages = messages.filter(
               (m: any) => m.role === 'assistant',

@@ -67,10 +67,7 @@ export function RoomMenu({
           throw new Error(body?.message ?? 'Не удалось добавить в комнату');
         }
 
-        toast({
-          type: 'success',
-          description: 'Добавлено в проектную комнату',
-        });
+        console.log('toast', { type: 'success', description: 'Добавлено в проектную комнату' });
         await mutate();
         onAssigned?.();
       } catch (error: unknown) {
@@ -78,7 +75,7 @@ export function RoomMenu({
           error instanceof Error
             ? error.message
             : 'Не удалось добавить в комнату';
-        toast({ type: 'error', description: message });
+        console.log('toast', { type: 'error', description: message });
       }
     },
     [mutate, onAssigned, resourceId, resourceType],
@@ -103,10 +100,7 @@ export function RoomMenu({
 
         const { room } = await response.json();
 
-        toast({
-          type: 'success',
-          description: 'Папка создана',
-        });
+        console.log('toast', { type: 'success', description: 'Папка создана' });
 
         setDialogOpen(false);
         setName('');
@@ -118,7 +112,7 @@ export function RoomMenu({
       } catch (error: unknown) {
         const message =
           error instanceof Error ? error.message : 'Не удалось создать комнату';
-        toast({ type: 'error', description: message });
+        console.log('toast', { type: 'error', description: message });
       }
     },
     [name, mutate, handleAssign],

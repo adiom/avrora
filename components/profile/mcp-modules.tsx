@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -31,13 +31,21 @@ export function McpModules() {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const reloadTimer = useRef<NodeJS.Timeout | null>(null);
 
   const loadModules = async () => {
     try {
       const data = await getMcpModules();
       setModules(data);
+      // авто-перезагрузка пока есть pending
+      if (data.some(m => m.status === 'pending')) {
+        if (reloadTimer.current) clearTimeout(reloadTimer.current);
+        reloadTimer.current = setTimeout(() => {
+          loadModules();
+        }, 4000);
+      }
     } catch (error) {
-      toast({ type: 'error', description: 'Ошибка при загрузке модулей' });
+      console.log('toast', { type: 'error', description: 'Ошибка при загрузке модулей' });
     } finally {
       setIsLoading(false);
     }
@@ -52,14 +60,14 @@ export function McpModules() {
     try {
       const result = await addMcpModule({ status: 'idle' }, formData);
       if (result.status === 'success') {
-        toast({ type: 'success', description: result.message });
+        console.log('toast', { type: 'success', description: result.message });
         setIsOpen(false);
         loadModules();
       } else {
-        toast({ type: 'error', description: result.message });
+        console.log('toast', { type: 'error', description: result.message });
       }
     } catch (error) {
-      toast({ type: 'error', description: 'Ошибка при добавлении модуля' });
+      console.log('toast', { type: 'error', description: 'Ошибка при добавлении модуля' });
     } finally {
       setIsSubmitting(false);
     }
@@ -122,14 +130,16 @@ export function McpModules() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="endpoint">Endpoint URL</Label>
+                    <Label htmlFor="endpoint">Endpoint / STDIO пакет</Label>
                     <Input
                       id="endpoint"
                       name="endpoint"
-                      type="url"
-                      placeholder="https://example.com/mcp"
+                      placeholder="https://example.com/mcp или stdio:server-memory"
                       required
                     />
+                    <p className="text-xs text-muted-foreground">
+                      HTTP: полный URL. STDIO: префикс stdio: + npm пакет (пример: stdio:modelcontextprotocol/server-memory)
+                    </p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="authToken">
