@@ -40,7 +40,7 @@ export async function generateEmbedding(
       headers,
       body: JSON.stringify({
         model,
-        input: text,
+        prompt: text, // ollama использует "prompt" вместо "input"
       }),
     });
 
@@ -53,12 +53,12 @@ export async function generateEmbedding(
 
     const data = await response.json();
 
-    if (!data.data || !data.data[0] || !data.data[0].embedding) {
+    if (!data.embedding) {
       throw new Error('Invalid response from embedding API');
     }
 
     return {
-      embedding: data.data[0].embedding,
+      embedding: data.embedding, // ollama возвращает embedding напрямую
       model,
       dimensions,
     };

@@ -32,10 +32,10 @@ models:
       - autocomplete
 
   - name: openai-embed
-    provider: openai
-    apiKey: sk-mega-4c301c23c8830ad5e1eea64c0332298fc3574d211f8c60fd15d75261f61469bc
-    model: text-embedding-ada-002
-    apiBase: https://api.openai.com/v1
+    provider: lm
+    #apiKey: sk-mega-4c301c23c8830ad5e1eea64c0332298fc3574d211f8c60fd15d75261f61469bc
+    model: text-embedding-nomic-embed-text-v1.5
+    apiBase: http://localhost:1234/v1
     roles: 
       - embed
     # при необходимости:
