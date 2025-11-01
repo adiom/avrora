@@ -312,6 +312,14 @@ export async function resetDatabase(
       }
     }
 
+    // Дропаем таблицу миграций Drizzle
+    try {
+      await dbConn.execute(`DROP TABLE IF EXISTS "__drizzle_migrations" CASCADE;`);
+      console.log('Таблица миграций Drizzle удалена');
+    } catch (e) {
+      console.log('drop drizzle migrations skip');
+    }
+
     // (Опционально) дроп последовательности
     const seqRes = await dbConn.execute(
       `SELECT c.relname as seq FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'S' AND n.nspname = 'public'`
