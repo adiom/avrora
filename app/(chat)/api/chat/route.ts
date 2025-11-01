@@ -1,6 +1,9 @@
 import { streamText, convertToModelMessages, stepCountIs, tool } from 'ai';
 import { experimental_createMCPClient as createMCPClient } from '@ai-sdk/mcp';
+import { Experimental_StdioMCPTransport } from '@ai-sdk/mcp/mcp-stdio';
+
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+
 
 import { convertV5MessageToV4 } from '@/lib/convert-messages';
 import type { UIMessage } from '@/lib/types/messages';
@@ -671,63 +674,123 @@ export async function POST(request: Request) {
     console.log('📝 Last user message:', `${uiMessages[uiMessages.length - 1]?.parts?.[0]?.text?.substring(0, 100)}...`);
 
     // Подготовка инструментов для AI модели
-    // Динамические MCP tools пользователя
+    // ================== DYNAMIC MCP TOOLS LOADING ==================
     const userModules = await getUserMcpModules({ userId: session.user.id }).catch(() => [] as any[]);
     const dynamicMcpTools: Record<string, any> = {};
-    const mcpClients: Array<{ client: any; moduleId: string }> = [];
+    const mcpClients: Array<{ client: any; moduleId: string; name: string }> = [];
 
-    console.log('[MCP] Found user modules:', userModules.length, userModules.map(m => ({ name: m.name, enabled: m.enabled, status: m.status, transport: m.transport })));
+    const mcpLoadStartedAt = Date.now();
+
+    const short = (arr: string[], max = 10) => arr.length > max ? [...arr.slice(0, max), `...+${arr.length - max}`] : arr;
+    const logModuleSummary = () => {
+      console.log('[MCP][SUMMARY] loadedToolsTotal=', Object.keys(dynamicMcpTools).length, 'moduleCount=', userModules.length);
+      console.log('[MCP][SUMMARY] toolKeys=', short(Object.keys(dynamicMcpTools)));
+    };
+
+    console.log('[MCP][INIT] Start dynamic MCP loading', {
+      userId: session.user.id,
+      moduleCount: userModules.length,
+      modules: userModules.map(m => ({
+        id: m.id,
+        name: m.name,
+        enabled: m.enabled,
+        status: m.status,
+        transport: m.transport,
+        endpoint: m.config?.endpoint,
+      })),
+    });
 
     for (const mod of userModules) {
+      const moduleStart = Date.now();
       if (!mod.enabled) {
-        console.log('[MCP] Module disabled:', mod.name);
+        console.log('[MCP][SKIP] disabled', mod.name);
         continue;
       }
       if (mod.status !== 'ready') {
-        console.log('[MCP] Module not ready:', mod.name, 'status:', mod.status);
+        console.log('[MCP][SKIP] not-ready', { name: mod.name, status: mod.status });
         continue;
       }
-      
+
       try {
-        console.log('[MCP] Initializing client for module:', mod.name, 'endpoint:', mod.config?.endpoint);
-        
+        console.log('[MCP][CONNECT] creating httpClient', { name: mod.name, transport: mod.transport, endpoint: mod.config?.endpoint });
+
+
+ // Initialize an MCP client to connect to a `stdio` MCP server (local only):
+    const transport = new Experimental_StdioMCPTransport({
+      command: 'node',
+      args: ['src/stdio/dist/server.js'],
+    });
+
+    const stdioClient = await experimental_createMCPClient({
+      transport,
+    });
+
+
+    const httpClient = await experimental_createMCPClient({
+      transport: {
+        type: 'http',
+        url: 'https://dev.canfly.org/api/mcp',
+        headers: { Authorization: 'Bearer ${mod.config.authToken}' },
+
+        // optional: provide an OAuth client provider for automatic authorization
+        // authProvider: myOAuthClientProvider,
+      },
+    });
+
+        const toolSetTwo = await httpClient.tools();
+
+
         let mcpClient;
-        
         if (mod.transport === 'http' && mod.config?.endpoint) {
-          // Используем StreamableHTTPClientTransport из официального SDK
           const url = new URL(mod.config.endpoint);
-          const headers: Record<string, string> = {};
-          
-          if (mod.config.authToken) {
-            headers['Authorization'] = `Bearer ${mod.config.authToken}`;
-          }
-          
-          console.log('[MCP] Using StreamableHTTPClientTransport:', url.href);
-          
           const transport = new StreamableHTTPClientTransport(url, {
             sessionId: `session-${Date.now()}`,
-            headers,
+            headers: mod.config.authToken ? {
+              Authorization: `Bearer ${mod.config.authToken}`,
+              'Content-Type': 'application/json',
+            } : undefined,
           });
-          
-          mcpClient = await createMCPClient({
-            transport,
-          });
+          mcpClient = await createMCPClient({ transport });
         } else {
-          console.warn('[MCP] Skipping module - invalid config:', mod.name);
+          console.warn('[MCP][SKIP] invalid-config', { name: mod.name });
           continue;
         }
 
-        const tools = await mcpClient.tools();
-        console.log('[MCP] Raw tools response:', tools);
+        const toolsStart = Date.now();
+        const tools = await httpClient.tools();
+        const toolKeys = Object.keys(tools || {});
+        const toolLoadMs = Date.now() - toolsStart;
+
         Object.assign(dynamicMcpTools, tools);
-        mcpClients.push({ client: mcpClient, moduleId: mod.id });
-        
-        console.log('[MCP] Successfully loaded tools from:', mod.name, 'count:', Object.keys(tools).length);
-        console.log('[MCP] Tool names:', Object.keys(tools));
+        mcpClients.push({ client: mcpClient, moduleId: mod.id, name: mod.name });
+
+        console.log('[MCP][TOOLS] received', {
+          module: mod.name,
+          count: toolKeys.length,
+          keys: short(toolKeys),
+          loadMs: toolLoadMs,
+          moduleTotalMs: Date.now() - moduleStart,
+        });
+
+        if (toolKeys.length === 0) {
+          console.warn('[MCP][WARN] empty-tool-set', { module: mod.name });
+        }
       } catch (error: any) {
-        console.error('[MCP] Failed to initialize module:', mod.name, 'Error:', error.message, error.stack);
+        console.error('[MCP][ERROR] module-init-failed', {
+          module: mod.name,
+          message: error?.message,
+          stack: error?.stack?.slice?.(0, 500),
+          durationMs: Date.now() - moduleStart,
+        });
       }
     }
+
+    console.log('[MCP][DONE] dynamic loading finished', {
+      durationMs: Date.now() - mcpLoadStartedAt,
+      totalTools: Object.keys(dynamicMcpTools).length,
+    });
+    logModuleSummary();
+    // ==============================================================
 
     const toolsConfig = {
       getWeather,
@@ -753,7 +816,8 @@ export async function POST(request: Request) {
       ...dynamicMcpTools,
     };
 
-    console.log('🛠️ Available tools:', Object.keys(toolsConfig));
+    console.log('🛠️ Dynamic MCP tools:', Object.keys(dynamicMcpTools));
+    console.log('🛠️ All available tools:', Object.keys(toolsConfig));
 
     const result = streamText({
       model: myProvider.languageModel(selectedChatModel),
