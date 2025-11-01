@@ -1,5 +1,6 @@
 import { streamText, convertToModelMessages, stepCountIs, tool } from 'ai';
 import { experimental_createMCPClient as createMCPClient } from '@ai-sdk/mcp';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 import { convertV5MessageToV4 } from '@/lib/convert-messages';
 import type { UIMessage } from '@/lib/types/messages';
@@ -675,21 +676,41 @@ export async function POST(request: Request) {
     const dynamicMcpTools: Record<string, any> = {};
     const mcpClients: Array<{ client: any; moduleId: string }> = [];
 
+    console.log('[MCP] Found user modules:', userModules.length, userModules.map(m => ({ name: m.name, enabled: m.enabled, status: m.status, transport: m.transport })));
+
     for (const mod of userModules) {
-      if (!mod.enabled || mod.status !== 'ready') continue;
+      if (!mod.enabled) {
+        console.log('[MCP] Module disabled:', mod.name);
+        continue;
+      }
+      if (mod.status !== 'ready') {
+        console.log('[MCP] Module not ready:', mod.name, 'status:', mod.status);
+        continue;
+      }
       
       try {
-        console.log('[MCP] Initializing client for module:', mod.name);
+        console.log('[MCP] Initializing client for module:', mod.name, 'endpoint:', mod.config?.endpoint);
         
         let mcpClient;
         
         if (mod.transport === 'http' && mod.config?.endpoint) {
+          // Используем StreamableHTTPClientTransport из официального SDK
+          const url = new URL(mod.config.endpoint);
+          const headers: Record<string, string> = {};
+          
+          if (mod.config.authToken) {
+            headers['Authorization'] = `Bearer ${mod.config.authToken}`;
+          }
+          
+          console.log('[MCP] Using StreamableHTTPClientTransport:', url.href);
+          
+          const transport = new StreamableHTTPClientTransport(url, {
+            sessionId: `session-${Date.now()}`,
+            headers,
+          });
+          
           mcpClient = await createMCPClient({
-            transport: {
-              type: 'http',
-              url: mod.config.endpoint,
-              headers: mod.config.authToken ? { Authorization: `Bearer ${mod.config.authToken}` } : undefined,
-            },
+            transport,
           });
         } else {
           console.warn('[MCP] Skipping module - invalid config:', mod.name);
@@ -697,12 +718,14 @@ export async function POST(request: Request) {
         }
 
         const tools = await mcpClient.tools();
+        console.log('[MCP] Raw tools response:', tools);
         Object.assign(dynamicMcpTools, tools);
         mcpClients.push({ client: mcpClient, moduleId: mod.id });
         
         console.log('[MCP] Successfully loaded tools from:', mod.name, 'count:', Object.keys(tools).length);
+        console.log('[MCP] Tool names:', Object.keys(tools));
       } catch (error: any) {
-        console.error('[MCP] Failed to initialize module:', mod.name, error.message);
+        console.error('[MCP] Failed to initialize module:', mod.name, 'Error:', error.message, error.stack);
       }
     }
 
