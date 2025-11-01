@@ -1,4 +1,6 @@
 import fetch from 'node-fetch';
+import { generateUUID } from '@/lib/utils';
+
 
 export interface SendMessageArgs {
   baseUrl: string;
@@ -21,7 +23,7 @@ export async function sendMessageViaAurora2({
   const body = {
     id: chatId,
     message: {
-      id: crypto.randomUUID(),
+      id: generateUUID(),
       createdAt: now,
       role: 'user',
       content: messageText,

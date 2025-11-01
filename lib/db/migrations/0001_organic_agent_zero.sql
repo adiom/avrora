@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS "AvroraNotes" (
 	"userId" uuid
 );
 --> statement-breakpoint
-ALTER TABLE "Chat" ADD COLUMN "roomId" uuid;--> statement-breakpoint
+ALTER TABLE "Chat" ADD COLUMN IF NOT EXISTS "roomId" uuid;--> statement-breakpoint
 DO $$ BEGIN
  ALTER TABLE "AvroraNotes" ADD CONSTRAINT "AvroraNotes_userId_User_id_fk" FOREIGN KEY ("userId") REFERENCES "public"."User"("id") ON DELETE no action ON UPDATE no action;
 EXCEPTION

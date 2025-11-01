@@ -38,6 +38,7 @@ import {
   FileTextIcon,
   PlusIcon,
 } from 'lucide-react';
+import { generateUUID } from '@/lib/utils';
 
 type RoomResponse = {
   room: Room;
@@ -307,7 +308,7 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
                       <div className="space-y-2">
                         {Array.from({ length: 5 }).map(() => (
                           <Skeleton
-                            key={crypto.randomUUID()}
+                            key={generateUUID()}
                             className="h-14 w-full rounded-md"
                           />
                         ))}
@@ -432,7 +433,7 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
             <div className="space-y-2">
               {Array.from({ length: 3 }).map(() => (
                 <Skeleton
-                  key={crypto.randomUUID()}
+                  key={generateUUID()}
                   className="h-16 w-full rounded-md"
                 />
               ))}
@@ -502,7 +503,7 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
             <div className="space-y-2">
               {Array.from({ length: 3 }).map(() => (
                 <Skeleton
-                  key={crypto.randomUUID()}
+                  key={generateUUID()}
                   className="h-16 w-full rounded-md"
                 />
               ))}

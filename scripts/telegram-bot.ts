@@ -1,7 +1,7 @@
 import { config } from 'dotenv';
 import { Telegraf, session } from 'telegraf';
 import { sendMessageViaAurora2 } from '@/lib/bot/api';
-import { randomUUID } from 'node:crypto';
+import { generateUUID } from '@/lib/utils';}
 
 // Загружаем переменные окружения из .env.local
 config({ path: '.env.local' });
@@ -83,7 +83,7 @@ async function main() {
     const tgChatId = String(ctx.chat.id);
     const sessionChatId = (ctx as any).session?.chatId as string | undefined;
     const chatId = sessionChatId || `tg-${tgChatId}`;
-    const requestId = randomUUID();
+    const requestId = generateUUID();
 
     try {
       const started = Date.now();

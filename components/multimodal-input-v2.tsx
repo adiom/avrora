@@ -28,6 +28,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import dynamic from 'next/dynamic';
+import { generateUUID } from '@/lib/utils';
+
 
 const PulsingBorder = dynamic(
   () =>
@@ -317,7 +319,7 @@ export function MultimodalInputV2({
         // Если на главной странице - всегда создаем новый чат с новым UUID
         if (isHomePage) {
           console.log('🏠 [HOME PAGE] Creating new chat redirect');
-          const newChatId = crypto.randomUUID();
+          const newChatId = generateUUID();
           const queryText = trimmedText;
 
           // Формируем URL с текстом запроса
@@ -347,7 +349,7 @@ export function MultimodalInputV2({
         }));
 
         const uiMessage: UIMessage = {
-          id: crypto.randomUUID(),
+          id: generateUUID(),
           role: 'user',
           parts: [{ type: 'text', text: trimmedText }, ...fileParts],
         };

@@ -189,7 +189,7 @@ export default function Chat({
       
       console.log('📤 Sending initial query message:', query);
       sendMessage({
-        id: crypto.randomUUID(),
+        id: generateUUID(),
         role: 'user',
         parts,
       });
