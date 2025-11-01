@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CheckCircle, Database, Loader2, XCircle } from 'lucide-react';
-import { saveConfiguration, completeSetup } from './actions';
+import { saveConfiguration, completeSetup, resetDatabase } from './actions';
 import type { SetupActionState } from './actions';
 
 export default function SetupPage() {
@@ -22,6 +22,10 @@ export default function SetupPage() {
   const [isPending, startTransition] = useTransition();
 
   const [saveState, saveConfigAction] = useActionState(saveConfiguration, {
+    status: 'idle',
+  } as SetupActionState);
+
+  const [resetState, resetAction] = useActionState(resetDatabase, {
     status: 'idle',
   } as SetupActionState);
 
@@ -36,6 +40,13 @@ export default function SetupPage() {
     }
   }, [saveState.status]);
 
+  // Отслеживаем успех сброса
+  useEffect(() => {
+    if (resetState.status === 'success') {
+      setCurrentStep('complete');
+    }
+  }, [resetState.status]);
+
   // Отслеживаем изменения состояния завершения
   useEffect(() => {
     if (completeState.status === 'success') {
@@ -46,18 +57,19 @@ export default function SetupPage() {
 
   const handleSaveConfig = () => {
     const formData = new FormData();
-    // Используем значения из .env.local
     formData.append('postgresUrl', process.env.NEXT_PUBLIC_POSTGRES_URL || '');
     formData.append('redisUrl', process.env.NEXT_PUBLIC_REDIS_URL || '');
     formData.append('authSecret', process.env.NEXT_PUBLIC_AUTH_SECRET || '');
-    formData.append(
-      'openrouterApiKey',
-      process.env.NEXT_PUBLIC_OPENROUTER_API_KEY || '',
-    );
-
+    formData.append('openrouterApiKey', process.env.NEXT_PUBLIC_OPENROUTER_API_KEY || '');
     startTransition(() => {
       saveConfigAction(formData);
     });
+  };
+
+  const handleResetDB = () => {
+    const formData = new FormData();
+    formData.append('postgresUrl', process.env.NEXT_PUBLIC_POSTGRES_URL || '');
+    resetAction(formData);
   };
 
   return (
@@ -140,6 +152,13 @@ export default function SetupPage() {
                   </div>
 
                   {/* Ошибки */}
+                  {resetState.status === 'error' && (
+                    <Alert variant="destructive">
+                      <XCircle className="h-4 w-4" />
+                      <AlertDescription>{resetState.message}</AlertDescription>
+                    </Alert>
+                  )}
+
                   {saveState.status === 'error' && (
                     <Alert variant="destructive">
                       <XCircle className="h-4 w-4" />
@@ -147,21 +166,38 @@ export default function SetupPage() {
                     </Alert>
                   )}
 
-                  {/* Кнопка запуска миграций */}
-                  <Button
-                    onClick={handleSaveConfig}
-                    className="w-full"
-                    disabled={saveState.status === 'loading' || isPending}
-                  >
-                    {saveState.status === 'loading' || isPending ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Выполнение миграций...
-                      </>
-                    ) : (
-                      'Запустить миграции БД'
-                    )}
-                  </Button>
+                  <div className="space-y-3">
+                    <Button
+                      onClick={handleResetDB}
+                      className="w-full"
+                      variant="destructive"
+                      disabled={resetState.status === 'loading'}
+                    >
+                      {resetState.status === 'loading' ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Сброс и пересоздание...
+                        </>
+                      ) : (
+                        'Создать пустую БД (сброс)'
+                      )}
+                    </Button>
+
+                    <Button
+                      onClick={handleSaveConfig}
+                      className="w-full"
+                      disabled={saveState.status === 'loading' || isPending}
+                    >
+                      {saveState.status === 'loading' || isPending ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Выполнение миграций...
+                        </>
+                      ) : (
+                        'Запустить миграции БД'
+                      )}
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>

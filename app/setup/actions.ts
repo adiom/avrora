@@ -281,6 +281,69 @@ export async function completeSetup(): Promise<SetupActionState> {
 }
 
 /**
+ * Сбросить (очистить) БД и заново применить миграции
+ */
+export async function resetDatabase(
+  prevState: SetupActionState,
+  formData: FormData,
+): Promise<SetupActionState> {
+  try {
+    const postgresUrl = (formData.get('postgresUrl') as string) || process.env.NEXT_PUBLIC_POSTGRES_URL || process.env.POSTGRES_URL;
+    if (!postgresUrl) {
+      return { status: 'error', message: 'POSTGRES_URL не задан' };
+    }
+
+    // Подключение отдельным клиентом
+    const client = postgres(postgresUrl, { max: 1 });
+    const dbConn = drizzle(client);
+
+    // Список таблиц public
+    const tablesRes = await dbConn.execute(
+      `SELECT tablename FROM pg_tables WHERE schemaname = 'public'`
+    );
+    const tableNames = (tablesRes as any[]).map(r => r.tablename as string);
+
+    // Дропаем все таблицы (чистый старт)
+    for (const t of tableNames) {
+      try {
+        await dbConn.execute(`DROP TABLE IF EXISTS "${t}" CASCADE;`);
+      } catch (e) {
+        console.log('drop table skip', t);
+      }
+    }
+
+    // (Опционально) дроп последовательности
+    const seqRes = await dbConn.execute(
+      `SELECT c.relname as seq FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'S' AND n.nspname = 'public'`
+    );
+    for (const r of seqRes as any[]) {
+      try { await dbConn.execute(`DROP SEQUENCE IF EXISTS "${r.seq}" CASCADE;`); } catch {}
+    }
+
+    await client.end();
+
+    // Применяем миграции заново
+    try {
+      const migrationClient = postgres(postgresUrl, { max: 1 });
+      const migrationDb = drizzle(migrationClient);
+      await migrate(migrationDb, { migrationsFolder: './lib/db/migrations' });
+      await migrationClient.end();
+    } catch (e) {
+      return { status: 'error', message: 'Миграции после сброса не прошли' };
+    }
+
+    // Обновляем глобальное соединение
+    process.env.POSTGRES_URL = postgresUrl;
+    updateDatabaseConnection(postgresUrl);
+
+    return { status: 'success', message: 'БД сброшена и миграции применены', step: 'reset' };
+  } catch (e) {
+    console.error('reset db failed', e);
+    return { status: 'error', message: 'Ошибка при сбросе БД' };
+  }
+}
+
+/**
  * Получить текущую конфигурацию
  */
 export async function getCurrentConfig(): Promise<{
