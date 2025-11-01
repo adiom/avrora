@@ -6,9 +6,10 @@ import { SystemStatusCard } from './components/system-status-card';
 import { AiModelsStatusCard } from './components/ai-models-status-card-new';
 import { TelegramWebhookCard } from './components/telegram-webhook-card-new';
 import { StatisticsCard } from './components/statistics-card-new';
+import { AvroraNotesCard } from './components/avrora-notes-card';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Activity, Bot, Server, BarChart3 } from 'lucide-react';
+import { Activity, Bot, Server, BarChart3, FileText } from 'lucide-react';
 
 // Loading skeleton for cards
 function CardSkeleton() {
@@ -70,7 +71,7 @@ export default async function AdminDashboard() {
 
       {/* Tabs for different sections */}
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4 lg:w-auto">
+        <TabsList className="grid w-full grid-cols-5 lg:w-auto">
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <Activity className="h-4 w-4" />
             <span className="hidden sm:inline">Overview</span>
@@ -87,6 +88,10 @@ export default async function AdminDashboard() {
             <BarChart3 className="h-4 w-4" />
             <span className="hidden sm:inline">Statistics</span>
           </TabsTrigger>
+          <TabsTrigger value="notes" className="flex items-center gap-2">
+            <FileText className="h-4 w-4" />
+            <span className="hidden sm:inline">Notes</span>
+          </TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
@@ -102,7 +107,7 @@ export default async function AdminDashboard() {
               <TelegramWebhookCard brief={true} />
             </Suspense>
             <Suspense fallback={<CardSkeleton />}>
-              <StatisticsCard period="day" />
+              <AvroraNotesCard brief={true} />
             </Suspense>
           </div>
         </TabsContent>
@@ -134,6 +139,13 @@ export default async function AdminDashboard() {
               <StatisticsCard period="month" />
             </Suspense>
           </div>
+        </TabsContent>
+
+        {/* Notes Tab */}
+        <TabsContent value="notes" className="space-y-6">
+          <Suspense fallback={<CardSkeleton />}>
+            <AvroraNotesCard brief={false} />
+          </Suspense>
         </TabsContent>
       </Tabs>
     </div>

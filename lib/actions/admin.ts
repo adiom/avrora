@@ -8,7 +8,8 @@ import {
   message as Message_v2, 
   inboxMessage as InboxMessage, 
   inboxContact as InboxContact,
-  avroraMemory as AvroraMemory 
+  avroraMemory as AvroraMemory,
+  avroraNotes as AvroraNotes
 } from '@/lib/db/schema';
 import { sql, count, desc, asc } from 'drizzle-orm';
 import { getLanguageModelId, type LanguageModelKey } from '@/lib/ai/providers';
@@ -359,4 +360,74 @@ import { testWebhookWithPing } from '@/lib/actions/telegram-webhook';
 
 export async function testWebhook(...args: Parameters<typeof testWebhookWithPing>) {
   return testWebhookWithPing(...args);
+}
+
+// Get Avrora notes count
+export async function getAvroraNotesCount(): Promise<number> {
+  await checkAdmin();
+  
+  try {
+    const result = await db
+      .select({ count: count() })
+      .from(AvroraNotes)
+      .then(r => r[0]?.count || 0);
+    
+    return result;
+  } catch (error) {
+    console.error('Failed to get Avrora notes count:', error);
+    throw error;
+  }
+}
+
+// Migrate notes to embeddings
+export async function migrateNotesToEmbeddings(): Promise<{ migrated: number; errors: number }> {
+  await checkAdmin();
+  
+  const { generateEmbedding } = await import('@/lib/ai/embeddings');
+  
+  try {
+    // Get all notes
+    const notes = await db.select().from(AvroraNotes);
+    
+    if (notes.length === 0) {
+      return { migrated: 0, errors: 0 };
+    }
+    
+    let migrated = 0;
+    let errors = 0;
+    
+    for (const note of notes) {
+      try {
+        // Generate embedding for note content
+        const embedding = await generateEmbedding(note.content);
+        
+        // Save to AvroraMemory with embedding
+        await db.insert(AvroraMemory).values({
+          category: note.category as any,
+          content: note.content,
+          importance: note.importance,
+          tags: note.tags || [],
+          context: note.context || {},
+          embedding: embedding.embedding,
+          model: embedding.model,
+          dimensions: embedding.dimensions,
+          userId: note.userId,
+          createdAt: note.createdAt,
+        });
+        
+        // Delete note after successful migration
+        await db.delete(AvroraNotes).where({ id: note.id });
+        
+        migrated++;
+      } catch (error) {
+        errors++;
+        console.error(`Failed to migrate note ${note.id}:`, error);
+      }
+    }
+    
+    return { migrated, errors };
+  } catch (error) {
+    console.error('Migration failed:', error);
+    throw error;
+  }
 }

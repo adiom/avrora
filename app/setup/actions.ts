@@ -324,12 +324,16 @@ export async function resetDatabase(
 
     // Применяем миграции заново
     try {
+      console.log('Начинаем миграции...');
       const migrationClient = postgres(postgresUrl, { max: 1 });
       const migrationDb = drizzle(migrationClient);
+      console.log('Папка миграций:', './lib/db/migrations');
       await migrate(migrationDb, { migrationsFolder: './lib/db/migrations' });
+      console.log('Миграции выполнены успешно');
       await migrationClient.end();
     } catch (e) {
-      return { status: 'error', message: 'Миграции после сброса не прошли' };
+      console.error('Ошибка миграций:', e);
+      return { status: 'error', message: `Миграции после сброса не прошли: ${e instanceof Error ? e.message : 'Неизвестная ошибка'}` };
     }
 
     // Обновляем глобальное соединение
