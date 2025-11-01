@@ -24,13 +24,20 @@ export async function generateEmbedding(
     process.env.EMBEDDING_DIMENSIONS || '768',
     10,
   );
+  const apiKey = process.env.EMBEDDING_API_KEY;
 
   try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    
+    if (apiKey) {
+      headers['Authorization'] = `Bearer ${apiKey}`;
+    }
+
     const response = await fetch(`${apiUrl}/embeddings`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({
         model,
         input: text,

@@ -367,7 +367,7 @@ export const avroraMemory = pgTable('AuroraMemory', {
   importance: integer('importance').notNull(), // 1-10
   tags: json('tags').$type<string[]>().notNull().default([]),
   context: json('context').$type<Record<string, any>>(),
-  embedding: vector('embedding', { dimensions: 768 }), // nomic-embed-text-v1.5
+  embedding: vector('embedding', { dimensions: 1536 }), // nomic-embed-text-v1.5
   embeddingModel: varchar('embeddingModel', { length: 64 }),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
   userId: uuid('userId').references(() => user.id), // null для собственной памяти Avrora
