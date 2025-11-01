@@ -2,10 +2,10 @@ module.exports = {
   apps: [
     {
       name: 'avrora-prod',
-      script: 'node_modules/.bin/next',
+      script: 'pnpm',
       args: 'start',
-      instances: 'max', // Use all available CPU cores
-      exec_mode: 'cluster',
+      instances: 1, // Start with 1 instance first
+      exec_mode: 'fork',
       autorestart: true,
       watch: false,
       max_memory_restart: '2G',
@@ -30,9 +30,6 @@ module.exports = {
 
       // Graceful shutdown settings
       kill_timeout: 10000, // 10 seconds for graceful shutdown
-      wait_ready: true,
-      listen_timeout: 15000, // 15 seconds for app to be ready
-      shutdown_with_message: true,
 
       // Monitoring and restart policies
       min_uptime: '30s',
@@ -57,6 +54,35 @@ module.exports = {
       // Error handling
       error_count_max: 50,
       error_interval: 5000,
+    },
+
+    // Next.js Dev Server for MCP DevTools (port 3001)
+    {
+      name: 'avrora-dev-mcp',
+      script: 'bash',
+      // Используем source для загрузки .env.production перед запуском Next.js
+      args: '-c "cd ~/aurora-2 && set -a && source .env.production && set +a && pnpm exec next dev --port 3001"',
+      instances: 1,
+      exec_mode: 'fork',
+      autorestart: true,
+      watch: false,
+      max_memory_restart: '1G',
+
+      cwd: '/home/adiom/aurora-2',
+
+      env: {
+        NODE_ENV: 'development',
+        PORT: 3001,
+      },
+
+      error_file: './logs/dev-mcp-error.log',
+      out_file: './logs/dev-mcp-out.log',
+      log_file: './logs/dev-mcp-combined.log',
+      time: true,
+
+      min_uptime: '30s',
+      max_restarts: 10,
+      restart_delay: 4000,
     },
 
     // Telegram bot as separate process in production
