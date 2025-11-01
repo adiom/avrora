@@ -35,7 +35,7 @@ export async function generateEmbedding(
       headers['Authorization'] = `Bearer ${apiKey}`;
     }
 
-    const response = await fetch(`${apiUrl}/embeddings`, {
+    const response = await fetch(`${apiUrl}/api/embeddings`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
