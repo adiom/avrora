@@ -31,12 +31,16 @@ export async function handleLinkCommand(
   }
 
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL
-      ? `https://${process.env.NEXT_PUBLIC_APP_URL}`
-      : 'http://localhost:3000';
+    // Формируем базовый URL
+    let baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+
+    // Добавляем протокол, если его нет
+    if (!baseUrl.startsWith('http://') && !baseUrl.startsWith('https://')) {
+      baseUrl = `https://${baseUrl}`;
+    }
 
     // Отправляем запрос на подтверждение привязки
-    const response = await fetch(`${baseUrl}/api/telegram/link-confirm`, {
+    const response = await fetch(`${baseUrl}/api/direct-bot/auth/link-confirm`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token, telegramId }),

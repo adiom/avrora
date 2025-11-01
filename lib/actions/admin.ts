@@ -11,7 +11,7 @@ import {
   avroraMemory as AvroraMemory,
   avroraNotes as AvroraNotes
 } from '@/lib/db/schema';
-import { sql, count, desc, asc, gte } from 'drizzle-orm';
+import { sql, count, gte } from 'drizzle-orm';
 import { getLanguageModelId, type LanguageModelKey } from '@/lib/ai/providers';
 import { generateText } from 'ai';
 import { myProvider } from '@/lib/ai/providers';
@@ -148,7 +148,7 @@ export async function getModelsStatus(): Promise<ModelStatus[]> {
   
   for (const key of modelKeys) {
     const modelId = getLanguageModelId(key);
-    let status: ModelStatus = {
+    const status: ModelStatus = {
       id: modelId,
       name: key,
       provider: modelId.split('/')[0] || 'unknown',

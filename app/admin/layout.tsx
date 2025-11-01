@@ -9,7 +9,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { Home, Settings, BotMessageSquare, BarChart3, Activity, Bot, Send } from 'lucide-react';
+import { Settings, BotMessageSquare, BarChart3, Activity, Bot, Send } from 'lucide-react';
 import Link from 'next/link';
 import { auth } from '@/app/(auth)/auth';
 import { redirect } from 'next/navigation';

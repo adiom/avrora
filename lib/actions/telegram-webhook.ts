@@ -97,7 +97,7 @@ export async function reinstallWebhook(userId: string): Promise<{ success: boole
     
     // Формируем URL webhook
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-    const webhookUrl = `${baseUrl}/api/telegram/inbox/${userId}`;
+    const webhookUrl = `${baseUrl}/api/inbox-bot/webhook/${userId}`;
     
     // Устанавливаем webhook
     const response = await fetch(

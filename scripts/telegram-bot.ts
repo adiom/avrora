@@ -1,4 +1,4 @@
-import { config } from 'dotenv';
+
 import { Telegraf, session } from 'telegraf';
 import { sendMessageViaAurora2 } from '@/lib/bot/api';
 import { generateUUID } from '@/lib/utils';}

@@ -7,18 +7,13 @@ export type McpModule = {
   id: string;
   name: string;
   description?: string;
-  transport: 'http' | 'stdio';
+  transport: 'http';
   status: 'pending' | 'ready' | 'error';
   error?: string;
-  tools?: McpModuleTool[]; // заполняется после handshake
-  // config зависит от транспорта
+  tools?: McpModuleTool[];
   config: {
-    endpoint?: string; // для http MCP
+    endpoint: string;
     authToken?: string;
-    package?: string; // npm пакет / команда для stdio
-    command?: string; // кастомная команда запуска (если нужно)
-    args?: string[]; // аргументы запуска
-    pid?: number; // pid процесса (stdio)
   };
   enabled: boolean;
   createdAt: Date;

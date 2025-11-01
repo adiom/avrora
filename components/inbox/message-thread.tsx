@@ -67,28 +67,9 @@ export function MessageThread({
 
       if (!response.ok) throw new Error('Failed to suggest reply');
 
-      // Читаем stream
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      let suggestedText = '';
-
-      if (reader) {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          const chunk = decoder.decode(value);
-          const lines = chunk.split('\n');
-
-          for (const line of lines) {
-            if (line.startsWith('0:')) {
-              const text = line.slice(2).replace(/^"/, '').replace(/"$/, '');
-              suggestedText += text;
-              setInputText(suggestedText);
-            }
-          }
-        }
-      }
+      // Получаем JSON с предложенным текстом
+      const data = await response.json();
+      setInputText(data.suggestion);
     } catch (error) {
       console.error('Error suggesting reply:', error);
     } finally {

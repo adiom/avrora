@@ -62,7 +62,7 @@ export function MessagePortalWrapper({
         if (navigator.share && shareUrl) {
           try {
             await navigator.share({
-              title: 'Сообщение от ' + author.name,
+              title: `Сообщение от ${author.name}`,
               text: content.text || 'Посмотрите это сообщение',
               url: shareUrl,
             });

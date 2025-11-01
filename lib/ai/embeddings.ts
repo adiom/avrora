@@ -32,7 +32,7 @@ export async function generateEmbedding(
     };
     
     if (apiKey) {
-      headers['Authorization'] = `Bearer ${apiKey}`;
+      headers.Authorization = `Bearer ${apiKey}`;
     }
 
     const response = await fetch(`${apiUrl}/api/embeddings`, {

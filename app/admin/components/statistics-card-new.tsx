@@ -11,7 +11,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { 
   Users, 
   MessageSquare, 
-  TrendingUp,
   BarChart3,
   Activity,
   Calendar,
@@ -19,7 +18,6 @@ import {
   Brain,
   AlertTriangle,
   ArrowUp,
-  ArrowDown
 } from 'lucide-react';
 import { getStatistics, type Statistics } from '@/lib/actions/admin';
 

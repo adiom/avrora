@@ -14,7 +14,6 @@ import {
   HardDrive, 
   Activity,
   MemoryStick,
-  Clock,
   AlertTriangle
 } from 'lucide-react';
 import { getSystemStatus } from '@/lib/actions/admin';

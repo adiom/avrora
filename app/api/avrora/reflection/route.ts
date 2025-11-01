@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     }
 
     // Запускаем процесс саморефлексии
-    const { spawn } = await import('child_process');
+    const { spawn } = await import('node:child_process');
     
     const reflectionProcess = spawn('pnpm', ['run', 'avrora:reflect'], {
       cwd: process.cwd(),

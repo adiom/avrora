@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { 
   FileText, 
-  Database, 
   ArrowRight,
   AlertTriangle,
   CheckCircle,

@@ -133,23 +133,9 @@ export function McpModuleCard({ module, onUpdate }: McpModuleCardProps) {
       </CardHeader>
       <CardContent className="pt-0">
         <div className="space-y-2 text-sm text-muted-foreground">
-          {module.transport === 'http' && module.config.endpoint && (
+          {module.config.endpoint && (
             <div>
               <strong>Endpoint:</strong> {module.config.endpoint}
-            </div>
-          )}
-          {module.transport === 'stdio' && (
-            <div className="space-y-1">
-              {module.config.package && (
-                <div>
-                  <strong>Package:</strong> {module.config.package}
-                </div>
-              )}
-              {typeof module.config.pid === 'number' && (
-                <div>
-                  <strong>PID:</strong> {module.config.pid}
-                </div>
-              )}
             </div>
           )}
           {module.config.authToken && (

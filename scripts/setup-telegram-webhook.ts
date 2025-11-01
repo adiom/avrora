@@ -1,8 +1,13 @@
 #!/usr/bin/env tsx
 
 /**
- * Скрипт для установки вебхука Telegram Bot
- * Использование: tsx scripts/setup-telegram-webhook.ts
+ * Скрипт для установки вебхука Direct Bot (@avrora_bot)
+ * Настраивает webhook на /api/direct-bot/webhook
+ *
+ * Использование:
+ *   tsx scripts/setup-telegram-webhook.ts          # установить webhook
+ *   tsx scripts/setup-telegram-webhook.ts info     # показать информацию
+ *   tsx scripts/setup-telegram-webhook.ts delete   # удалить webhook
  */
 
 import { setDefaultResultOrder } from 'node:dns';
@@ -30,7 +35,7 @@ if (!TELEGRAM_BOT_TOKEN) {
 }
 
 const TELEGRAM_API_URL = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}`;
-const WEBHOOK_URL = `${APP_URL}/api/telegram/webhook`;
+const WEBHOOK_URL = `${APP_URL}/api/direct-bot/webhook`;
 
 async function setWebhook() {
   console.log('🔧 Установка вебхука Telegram...');

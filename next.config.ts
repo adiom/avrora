@@ -62,6 +62,125 @@ const nextConfig: NextConfig = {
   // Модульные импорты библиотек
 
   // Webpack оптимизации
+  // Redirects для обратной совместимости после рефакторинга Variant B (direct-bot / inbox-bot)
+  async redirects() {
+    return [
+      // Direct Bot API redirects (main @avrora_bot)
+      {
+        source: '/api/telegram/webhook',
+        destination: '/api/direct-bot/webhook',
+        permanent: true,
+      },
+      {
+        source: '/api/telegram/link-token',
+        destination: '/api/direct-bot/auth/link-token',
+        permanent: true,
+      },
+      {
+        source: '/api/telegram/link-confirm',
+        destination: '/api/direct-bot/auth/link-confirm',
+        permanent: true,
+      },
+      {
+        source: '/api/telegram/unlink',
+        destination: '/api/direct-bot/auth/unlink',
+        permanent: true,
+      },
+      {
+        source: '/api/telegram/transcribe',
+        destination: '/api/direct-bot/auth/transcribe',
+        permanent: true,
+      },
+      // Old intermediate paths (from Option 1)
+      {
+        source: '/api/webhook/direct',
+        destination: '/api/direct-bot/webhook',
+        permanent: true,
+      },
+      {
+        source: '/api/auth/link-token',
+        destination: '/api/direct-bot/auth/link-token',
+        permanent: true,
+      },
+      {
+        source: '/api/auth/link-confirm',
+        destination: '/api/direct-bot/auth/link-confirm',
+        permanent: true,
+      },
+      {
+        source: '/api/auth/unlink',
+        destination: '/api/direct-bot/auth/unlink',
+        permanent: true,
+      },
+      {
+        source: '/api/auth/transcribe',
+        destination: '/api/direct-bot/auth/transcribe',
+        permanent: true,
+      },
+      // Inbox Bot API redirects (user's own bots for CRM)
+      {
+        source: '/api/telegram/inbox',
+        destination: '/api/inbox-bot/webhook',
+        permanent: true,
+      },
+      {
+        source: '/api/webhook/inbox',
+        destination: '/api/inbox-bot/webhook',
+        permanent: true,
+      },
+      {
+        source: '/api/inbox/contacts',
+        destination: '/api/inbox-bot/crm/contacts',
+        permanent: true,
+      },
+      {
+        source: '/api/inbox/messages',
+        destination: '/api/inbox-bot/crm/messages',
+        permanent: true,
+      },
+      {
+        source: '/api/inbox/send',
+        destination: '/api/inbox-bot/crm/send',
+        permanent: true,
+      },
+      {
+        source: '/api/inbox/suggest-reply',
+        destination: '/api/inbox-bot/crm/suggest-reply',
+        permanent: true,
+      },
+      {
+        source: '/api/inbox/configure-bot',
+        destination: '/api/inbox-bot/crm/configure-bot',
+        permanent: true,
+      },
+      {
+        source: '/api/inbox/bot-status',
+        destination: '/api/inbox-bot/crm/bot-status',
+        permanent: true,
+      },
+      {
+        source: '/api/inbox/import-chat',
+        destination: '/api/inbox-bot/crm/import-chat',
+        permanent: true,
+      },
+      {
+        source: '/api/inbox/save-to-room',
+        destination: '/api/inbox-bot/crm/save-to-room',
+        permanent: true,
+      },
+      // UI redirects
+      {
+        source: '/telegram/inbox',
+        destination: '/inbox-bot/inbox',
+        permanent: true,
+      },
+      {
+        source: '/messages',
+        destination: '/inbox-bot/inbox',
+        permanent: true,
+      },
+    ];
+  },
   // Настройка заголовков CORS
   async headers() {
     const isDevelopment = process.env.NODE_ENV === 'development';

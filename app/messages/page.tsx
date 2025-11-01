@@ -1,13 +1,7 @@
 import { redirect } from 'next/navigation';
-import { auth } from '../(auth)/auth';
-import { InboxLayout } from '@/components/inbox/inbox-layout';
 
-export default async function MessagesPage() {
-  const session = await auth();
-
-  if (!session?.user) {
-    redirect('/login?callbackUrl=/messages');
-  }
-
-  return <InboxLayout />;
+// Backward compatibility redirect
+// This page has been moved to /telegram/inbox
+export default function MessagesPage() {
+  redirect('/telegram/inbox');
 }

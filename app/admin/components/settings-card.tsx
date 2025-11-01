@@ -12,23 +12,11 @@ import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { 
   Settings, 
-  Database, 
-  Key, 
-  RefreshCw,
   AlertTriangle,
   Save,
   Globe,
-  Bell,
-  Shield,
   Brain
 } from 'lucide-react';
 import {
@@ -68,11 +56,11 @@ async function getSettings(): Promise<Settings> {
   return {
     systemPrompt: initialSystemPrompt,
     autoReplyEnabled: user?.autoReplySettings?.enabled || false,
-    maxTokens: parseInt(process.env.MAX_TOKENS || '4000'),
+    maxTokens: Number.parseInt(process.env.MAX_TOKENS || '4000'),
     defaultModel: process.env.DEFAULT_MODEL || 'chat-model',
-    webhookTimeout: parseInt(process.env.WEBHOOK_TIMEOUT || '30'),
+    webhookTimeout: Number.parseInt(process.env.WEBHOOK_TIMEOUT || '30'),
     cacheEnabled: process.env.CACHE_ENABLED !== 'false',
-    rateLimitPerMin: parseInt(process.env.RATE_LIMIT_PER_MIN || '60'),
+    rateLimitPerMin: Number.parseInt(process.env.RATE_LIMIT_PER_MIN || '60'),
     maintenanceMode: process.env.MAINTENANCE_MODE === 'true',
     debugMode: process.env.NODE_ENV === 'development',
   };
@@ -96,7 +84,7 @@ export async function saveSettings(formData: FormData) {
   // In production, you would update these in a settings table or environment config
   // For now, we'll just log the changes
   console.log('Settings update request:', {
-    systemPrompt: systemPrompt.substring(0, 100) + '...',
+    systemPrompt: `${systemPrompt.substring(0, 100)}...`,
     autoReplyEnabled,
   });
 

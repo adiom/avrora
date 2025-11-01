@@ -46,8 +46,23 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Пропускаем запросы к Telegram API
+  // Пропускаем запросы к Telegram API (старые пути - для backward compatibility)
   if (pathname.startsWith('/api/telegram')) {
+    return response;
+  }
+
+  // Пропускаем запросы к Direct Bot API (main @avrora_bot)
+  if (pathname.startsWith('/api/direct-bot')) {
+    return response;
+  }
+
+  // Пропускаем запросы к Inbox Bot API (user's own bots)
+  if (pathname.startsWith('/api/inbox-bot')) {
+    return response;
+  }
+
+  // Пропускаем запросы к Inbox CRM API (старые пути - для backward compatibility)
+  if (pathname.startsWith('/api/inbox')) {
     return response;
   }
 

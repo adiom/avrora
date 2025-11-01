@@ -10,7 +10,7 @@ import {
 import { guestRegex } from '@/lib/constants';
 import type { McpModule } from '@/lib/types/profile';
 import { generateUUID } from '@/lib/utils';
-import { spawn } from 'child_process';
+import { clearMCPClientCache } from '@/lib/mcp/client-cache';
 
 export type ProfileActionState = {
   status: 'idle' | 'success' | 'error';
@@ -77,34 +77,38 @@ export async function addMcpModule(
 
     const name = formData.get('name') as string;
     const description = formData.get('description') as string;
-    const endpointRaw = formData.get('endpoint') as string; // может быть http URL или stdio:package
+    const endpointRaw = formData.get('endpoint') as string;
     const authToken = formData.get('authToken') as string;
 
     if (!name || !endpointRaw) {
       return { status: 'error', message: 'Название и endpoint обязательны' };
     }
 
+    // Валидация: только HTTP транспорт поддерживается в serverless окружении
+    if (!endpointRaw.startsWith('http://') && !endpointRaw.startsWith('https://')) {
+      return {
+        status: 'error',
+        message: 'Поддерживаются только HTTP MCP серверы. Endpoint должен начинаться с http:// или https://'
+      };
+    }
+
     const currentModules = await getUserMcpModules({ userId: session.user.id });
 
-    // Определяем транспорт
-    let transport: 'http' | 'stdio';
-    let status: McpModule['status'] = 'pending';
+    const transport = 'http' as const;
+    const status: McpModule['status'] = 'pending';
     let error: string | undefined;
     const tools: McpModule['tools'] = [];
 
-    const config: McpModule['config'] = { authToken: authToken || undefined } as McpModule['config'];
+    const config: McpModule['config'] = {
+      endpoint: endpointRaw,
+      authToken: authToken || undefined
+    };
 
-    if (endpointRaw.startsWith('http://') || endpointRaw.startsWith('https://')) {
-      transport = 'http';
-      config.endpoint = endpointRaw;
-    } else if (endpointRaw.startsWith('stdio:')) {
-      transport = 'stdio';
-      const pkg = endpointRaw.replace('stdio:', '').trim();
-      if (!pkg) return { status: 'error', message: 'Не указан пакет после stdio:' };
-      config.package = pkg;
-    } else {
-      return { status: 'error', message: 'Неизвестный формат endpoint (http:// или stdio:pkg)' };
-    }
+    console.log('[MCP] Creating module with config:', {
+      endpoint: endpointRaw,
+      hasAuthToken: !!authToken,
+      authTokenLength: authToken?.length || 0,
+    });
 
     const newModule: McpModule = {
       id: generateUUID(),
@@ -129,64 +133,20 @@ export async function addMcpModule(
       await updateUserMcpModules({ userId: session.user.id, modules: updatedModules });
     };
 
-    if (transport === 'http') {
-      try {
-        const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
-        const headers: Record<string,string> = { 'Content-Type': 'application/json' };
-        if (config.authToken) headers['Authorization'] = `Bearer ${config.authToken}`;
-        const resp = await fetch(config.endpoint!, { method: 'POST', headers, body });
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const json = await resp.json().catch(() => ({}));
-        const listed = json?.result?.tools || json?.tools || [];
-        await updateModule({ status: 'ready', tools: listed.map((t: any) => ({ name: t.name, description: t.description })) });
-        return { status: 'success', message: 'HTTP MCP модуль добавлен' };
-      } catch (e: any) {
-        await updateModule({ status: 'error', error: e?.message || 'Handshake ошибка' });
-        return { status: 'error', message: 'Ошибка handshake HTTP MCP' };
-      }
-    } else {
-      // stdio запуск
-      try {
-        const pkg = config.package!;
-        // pnpm dlx <pkg>
-        const child = spawn('pnpm', ['dlx', pkg], { stdio: ['pipe','pipe','pipe'] });
-        config.pid = child.pid;
-        await updateModule({ config });
-
-        const jsonrpcMsg = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }) + '\n';
-        child.stdin.write(jsonrpcMsg);
-        let buffer = '';
-        const timeoutMs = 7000;
-        const handshake = await new Promise<{ ok: boolean; tools?: any[]; error?: string }>((resolve) => {
-          const timer = setTimeout(() => resolve({ ok: false, error: 'Timeout' }), timeoutMs);
-          child.stdout.on('data', (chunk) => {
-            buffer += chunk.toString();
-            // Пытаемся распарсить первое полноценное JSON сообщение
-            try {
-              const maybe = buffer.trim().split('\n').find(l => l.includes('tools')); // грубо
-              if (maybe) {
-                const parsed = JSON.parse(maybe);
-                clearTimeout(timer);
-                const listed = parsed?.result?.tools || parsed?.tools || [];
-                resolve({ ok: true, tools: listed });
-              }
-            } catch (_) { /* ждём */ }
-          });
-          child.on('error', (err) => { clearTimeout(timer); resolve({ ok: false, error: err.message }); });
-          child.stderr.on('data', (d) => { /* можно логировать */ });
-        });
-
-        if (handshake.ok) {
-          await updateModule({ status: 'ready', tools: handshake.tools?.map(t => ({ name: t.name, description: t.description })) });
-          return { status: 'success', message: 'STDIO MCP модуль добавлен' };
-        } else {
-          await updateModule({ status: 'error', error: handshake.error || 'Handshake fail' });
-          return { status: 'error', message: 'Ошибка handshake STDIO MCP' };
-        }
-      } catch (e: any) {
-        await updateModule({ status: 'error', error: e?.message || 'Spawn ошибка' });
-        return { status: 'error', message: 'Ошибка запуска STDIO MCP' };
-      }
+    // HTTP handshake
+    try {
+      const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
+      const headers: Record<string,string> = { 'Content-Type': 'application/json' };
+      if (config.authToken) headers.Authorization = `Bearer ${config.authToken}`;
+      const resp = await fetch(config.endpoint!, { method: 'POST', headers, body });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = await resp.json().catch(() => ({}));
+      const listed = json?.result?.tools || json?.tools || [];
+      await updateModule({ status: 'ready', tools: listed.map((t: any) => ({ name: t.name, description: t.description })) });
+      return { status: 'success', message: 'MCP модуль добавлен' };
+    } catch (e: any) {
+      await updateModule({ status: 'error', error: e?.message || 'Handshake ошибка' });
+      return { status: 'error', message: 'Ошибка handshake MCP' };
     }
   } catch (error) {
     console.error('Failed to add MCP module:', error);
@@ -205,14 +165,12 @@ export async function removeMcpModule(
     }
 
     const currentModules = await getUserMcpModules({ userId: session.user.id });
-    const target = currentModules.find(m => m.id === moduleId);
-    // Пытаемся завершить stdio процесс
-    if (target && target.transport === 'stdio' && target.config.pid) {
-      try { process.kill(target.config.pid); } catch (_) { /* игнор */ }
-    }
-
     const updatedModules = currentModules.filter(m => m.id !== moduleId);
     await updateUserMcpModules({ userId: session.user.id, modules: updatedModules });
+
+    // Очищаем кеш клиента
+    await clearMCPClientCache(moduleId);
+
     return { status: 'success', message: 'Модуль удалён' };
   } catch (error) {
     console.error('Failed to remove MCP module:', error);

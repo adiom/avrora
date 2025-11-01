@@ -1,6 +1,21 @@
 module.exports = {
   apps: [
     {
+      name: 'avrora-dev',
+      script: 'bash',
+      args: '-lc "pnpm dev"',
+      instances: 1,
+      exec_mode: 'fork',
+      autorestart: true,
+      watch: true,
+      env: {
+        NODE_ENV: 'development',
+        PORT: 3000
+      }
+    },
+
+  
+    {
       name: 'avrora-click',
       script: 'node_modules/.bin/next',
       args: 'start',
@@ -74,19 +89,6 @@ module.exports = {
   ],
 
   deploy: {
-    develop: {
-      user: 'adiom',
-      host: '176.108.253.193',
-      ref: 'origin/develop',
-      repo: 'GIT_URL_HERE', // Замените на URL вашего репозитория
-      path: '/home/adiom/avrora-click',
-      'pre-deploy': 'git fetch --all',
-      'post-deploy': 'pnpm install && pnpm db:migrate && pnpm build && pm2 reload ecosystem.config.js --env production && pm2 save',
-      'pre-setup': 'mkdir -p logs',
-      env: {
-        NODE_ENV: 'production'
-      }
-    },
     develop: {
       user: 'adiom',
       host: '176.108.253.193',

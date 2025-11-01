@@ -130,15 +130,15 @@ export function McpModules() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="endpoint">Endpoint / STDIO пакет</Label>
+                    <Label htmlFor="endpoint">HTTP Endpoint</Label>
                     <Input
                       id="endpoint"
                       name="endpoint"
-                      placeholder="https://example.com/mcp или stdio:server-memory"
+                      placeholder="https://example.com/mcp"
                       required
                     />
                     <p className="text-xs text-muted-foreground">
-                      HTTP: полный URL. STDIO: префикс stdio: + npm пакет (пример: stdio:modelcontextprotocol/server-memory)
+                      Полный URL HTTP MCP сервера
                     </p>
                   </div>
                   <div className="space-y-2">

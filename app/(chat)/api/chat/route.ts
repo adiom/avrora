@@ -1,8 +1,5 @@
-import { streamText, convertToModelMessages, stepCountIs, tool } from 'ai';
-import { experimental_createMCPClient as createMCPClient } from '@ai-sdk/mcp';
-import { Experimental_StdioMCPTransport } from '@ai-sdk/mcp/mcp-stdio';
-
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { streamText, convertToModelMessages, stepCountIs, } from 'ai';
+import { getCachedMCPClient } from '@/lib/mcp/client-cache';
 
 
 import { convertV5MessageToV4 } from '@/lib/convert-messages';
@@ -46,7 +43,6 @@ import { getLanguageModelId, myProvider } from '@/lib/ai/providers';
 import { buildArtifactBrief } from '@/lib/ai/brief';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
 import { postRequestBodySchema, type PostRequestBody } from './schema';
-import { z } from 'zod/v3';
 import { geolocation } from '@vercel/functions';
 import {
   createResumableStreamContext,
@@ -677,7 +673,6 @@ export async function POST(request: Request) {
     // ================== DYNAMIC MCP TOOLS LOADING ==================
     const userModules = await getUserMcpModules({ userId: session.user.id }).catch(() => [] as any[]);
     const dynamicMcpTools: Record<string, any> = {};
-    const mcpClients: Array<{ client: any; moduleId: string; name: string }> = [];
 
     const mcpLoadStartedAt = Date.now();
 
@@ -712,62 +707,34 @@ export async function POST(request: Request) {
       }
 
       try {
-        console.log('[MCP][CONNECT] creating httpClient', { name: mod.name, transport: mod.transport, endpoint: mod.config?.endpoint });
+        console.log('[MCP][CONNECT] loading module', { name: mod.name, endpoint: mod.config?.endpoint });
 
-
- // Initialize an MCP client to connect to a `stdio` MCP server (local only):
-    const transport = new Experimental_StdioMCPTransport({
-      command: 'node',
-      args: ['src/stdio/dist/server.js'],
-    });
-
-    const stdioClient = await experimental_createMCPClient({
-      transport,
-    });
-
-
-    const httpClient = await experimental_createMCPClient({
-      transport: {
-        type: 'http',
-        url: 'https://dev.canfly.org/api/mcp',
-        headers: { Authorization: 'Bearer ${mod.config.authToken}' },
-
-        // optional: provide an OAuth client provider for automatic authorization
-        // authProvider: myOAuthClientProvider,
-      },
-    });
-
-        const toolSetTwo = await httpClient.tools();
-
-
-        let mcpClient;
-        if (mod.transport === 'http' && mod.config?.endpoint) {
-          const url = new URL(mod.config.endpoint);
-          const transport = new StreamableHTTPClientTransport(url, {
-            sessionId: `session-${Date.now()}`,
-            headers: mod.config.authToken ? {
-              Authorization: `Bearer ${mod.config.authToken}`,
-              'Content-Type': 'application/json',
-            } : undefined,
-          });
-          mcpClient = await createMCPClient({ transport });
-        } else {
+        if (!mod.config?.endpoint) {
           console.warn('[MCP][SKIP] invalid-config', { name: mod.name });
           continue;
         }
 
         const toolsStart = Date.now();
-        const tools = await httpClient.tools();
+        const { client, tools } = await getCachedMCPClient(mod);
         const toolKeys = Object.keys(tools || {});
         const toolLoadMs = Date.now() - toolsStart;
 
-        Object.assign(dynamicMcpTools, tools);
-        mcpClients.push({ client: mcpClient, moduleId: mod.id, name: mod.name });
+        // Добавляем префикс к именам tools для избежания конфликтов
+        const modulePrefix = `mcp_${mod.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}_`;
+        const prefixedTools: Record<string, any> = {};
+        for (const [toolName, toolDef] of Object.entries(tools || {})) {
+          const prefixedName = `${modulePrefix}${toolName}`;
+          prefixedTools[prefixedName] = toolDef;
+        }
+
+        Object.assign(dynamicMcpTools, prefixedTools);
 
         console.log('[MCP][TOOLS] received', {
           module: mod.name,
+          prefix: modulePrefix,
           count: toolKeys.length,
-          keys: short(toolKeys),
+          originalKeys: short(toolKeys),
+          prefixedKeys: short(Object.keys(prefixedTools)),
           loadMs: toolLoadMs,
           moduleTotalMs: Date.now() - moduleStart,
         });
@@ -816,8 +783,19 @@ export async function POST(request: Request) {
       ...dynamicMcpTools,
     };
 
-    console.log('🛠️ Dynamic MCP tools:', Object.keys(dynamicMcpTools));
-    console.log('🛠️ All available tools:', Object.keys(toolsConfig));
+    const mcpToolsList = Object.keys(dynamicMcpTools);
+    const allToolsList = Object.keys(toolsConfig);
+
+    console.log('[TOOLS] Dynamic MCP tools loaded:', {
+      count: mcpToolsList.length,
+      tools: mcpToolsList,
+    });
+    console.log('[TOOLS] All available tools:', {
+      total: allToolsList.length,
+      static: allToolsList.filter(t => !t.startsWith('mcp_')).length,
+      mcp: allToolsList.filter(t => t.startsWith('mcp_')).length,
+      list: allToolsList,
+    });
 
     const result = streamText({
       model: myProvider.languageModel(selectedChatModel),
@@ -840,17 +818,6 @@ export async function POST(request: Request) {
         functionId: 'stream-text',
       },
     });
-
-    const closeMcpClients = async () => {
-      for (const { client, moduleId } of mcpClients) {
-        try {
-          await client.close();
-          console.log('[MCP] Closed client for module:', moduleId);
-        } catch (error) {
-          console.error('[MCP] Error closing client:', moduleId, error);
-        }
-      }
-    };
 
     console.log('🚀 streamText setup complete, starting AI processing...');
 
@@ -905,7 +872,6 @@ export async function POST(request: Request) {
                 messages.length,
               );
 
-              await closeMcpClients();
 
               try {
                 // Сохраняем только новые сообщения (исключаем уже сохраненное сообщение пользователя)
@@ -1103,7 +1069,6 @@ export async function POST(request: Request) {
                 messages.length,
               );
 
-              await closeMcpClients();
 
               try {
             // Сохраняем только новые сообщения (исключаем уже сохраненное сообщение пользователя)
