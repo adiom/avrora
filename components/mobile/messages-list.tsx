@@ -22,17 +22,19 @@ export function MessagesList({ messages, isStreaming }: MessagesListProps) {
   useEffect(() => {
     const scrollToBottom = () => {
       if (messagesEndRef.current) {
+        // Используем instant scroll во время стриминга для плавности
+        // smooth только когда добавляется новое сообщение
         messagesEndRef.current.scrollIntoView({
-          behavior: 'smooth',
+          behavior: isStreaming ? 'instant' : 'smooth',
           block: 'end',
         });
       }
     };
 
-    // Small delay to ensure DOM is updated
-    const timeoutId = setTimeout(scrollToBottom, 100);
+    // Немедленный скролл во время стриминга, небольшая задержка для новых сообщений
+    const timeoutId = setTimeout(scrollToBottom, isStreaming ? 0 : 100);
     return () => clearTimeout(timeoutId);
-  }, [messages, isStreaming]);
+  }, [messages.length, isStreaming]); // Отслеживаем только длину массива, а не сами сообщения
 
   if (messages.length === 0) {
     return (

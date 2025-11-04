@@ -4,6 +4,7 @@ import { memo } from 'react';
 import type { UIMessage } from '@/lib/types/messages';
 import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
+import { ToolCallBadge } from './tool-call-badge';
 
 interface MessageBubbleProps {
   message: UIMessage;
@@ -12,8 +13,8 @@ interface MessageBubbleProps {
 
 /**
  * MessageBubble - компонент для отображения одного сообщения
- * Поддерживает text, file, reasoning части сообщения
- * Показывает индикатор потоковой загрузки
+ * Поддерживает text, file, reasoning, tool-call, tool-result части сообщения
+ * Показывает индикатор потоковой загрузки и вызовы инструментов
  */
 export const MessageBubble = memo(function MessageBubble({
   message,
@@ -138,6 +139,31 @@ export const MessageBubble = memo(function MessageBubble({
                       {part.text || part.reasoning || ''}
                     </div>
                   </details>
+                );
+              }
+
+              if (part.type === 'tool-call') {
+                return (
+                  <div key={index} className="mt-2">
+                    <ToolCallBadge
+                      toolName={part.toolName}
+                      args={part.args}
+                      state="call"
+                    />
+                  </div>
+                );
+              }
+
+              if (part.type === 'tool-result') {
+                return (
+                  <div key={index} className="mt-2">
+                    <ToolCallBadge
+                      toolName={part.toolName}
+                      args={part.args}
+                      result={part.result}
+                      state="result"
+                    />
+                  </div>
                 );
               }
 
