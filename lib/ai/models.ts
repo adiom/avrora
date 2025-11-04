@@ -1,30 +1,265 @@
-export const DEFAULT_CHAT_MODEL: string = 'openai-gpt-5';
+import type { UserType } from '@/app/(auth)/auth';
 
+/**
+ * Типы ключей моделей - синхронизированы с providers.ts
+ */
+export type LanguageModelKey =
+  | 'chat-model'
+  | 'chat-model-reasoning'
+  | 'title-model'
+  | 'artifact-model'
+  | 'small-model'
+  | 'lmstudio-model'
+  | 'sonar-pro'
+  | 'openai-gpt-5';
+
+/**
+ * Категории моделей для группировки в UI
+ */
+export type ModelCategory = 'chat' | 'reasoning' | 'utility' | 'local' | 'search';
+
+/**
+ * Провайдеры моделей
+ */
+export type ModelProvider = 'openrouter' | 'openai' | 'perplexity' | 'ollama';
+
+/**
+ * Полная конфигурация модели - единый источник истины
+ */
+export interface ModelConfig {
+  // Backend configuration
+  key: LanguageModelKey;
+  providerId: string;
+  provider: ModelProvider;
+
+  // UI metadata
+  name: string;
+  description: string;
+  category: ModelCategory;
+  isVisibleInSelector: boolean;
+
+  // Features
+  features: {
+    streaming: boolean;
+    tools: boolean;
+    vision: boolean;
+    reasoning: boolean;
+  };
+
+  // Limits
+  limits: {
+    maxTokens: number;
+    contextWindow: number;
+  };
+
+  // Access control (если не указано - доступна всем)
+  requiredUserTypes?: UserType[];
+}
+
+/**
+ * MODEL_REGISTRY - единственный источник истины для всех моделей
+ * Все остальные массивы и конфигурации генерируются из этого реестра
+ */
+export const MODEL_REGISTRY: Record<LanguageModelKey, ModelConfig> = {
+  'chat-model': {
+    key: 'chat-model',
+    providerId: 'openai/gpt-oss-20b:free',
+    provider: 'openrouter',
+    name: 'Avrora',
+    description: 'Основная разговорная модель с быстрыми ответами',
+    category: 'chat',
+    isVisibleInSelector: true,
+    features: {
+      streaming: true,
+      tools: true,
+      vision: false,
+      reasoning: false,
+    },
+    limits: {
+      maxTokens: 4096,
+      contextWindow: 128000,
+    },
+  },
+
+  'chat-model-reasoning': {
+    key: 'chat-model-reasoning',
+    providerId: 'openai/o4-mini-high',
+    provider: 'openrouter',
+    name: 'Avrora Reasoning',
+    description: 'Модель с глубоким мышлением для сложных задач',
+    category: 'reasoning',
+    isVisibleInSelector: true,
+    features: {
+      streaming: true,
+      tools: true,
+      vision: false,
+      reasoning: true,
+    },
+    limits: {
+      maxTokens: 8192,
+      contextWindow: 128000,
+    },
+  },
+
+  'openai-gpt-5': {
+    key: 'openai-gpt-5',
+    providerId: 'gpt-5',
+    provider: 'openai',
+    name: 'GPT-5',
+    description: 'Самая мощная модель для сложных задач',
+    category: 'chat',
+    isVisibleInSelector: true,
+    features: {
+      streaming: true,
+      tools: true,
+      vision: true,
+      reasoning: true,
+    },
+    limits: {
+      maxTokens: 16384,
+      contextWindow: 200000,
+    },
+  },
+
+  'lmstudio-model': {
+    key: 'lmstudio-model',
+    providerId: 'granite4:micro-h',
+    provider: 'ollama',
+    name: 'Ингрия',
+    description: 'Локальная модель для быстрых ответов',
+    category: 'local',
+    isVisibleInSelector: true,
+    features: {
+      streaming: true,
+      tools: false,
+      vision: false,
+      reasoning: false,
+    },
+    limits: {
+      maxTokens: 2048,
+      contextWindow: 8192,
+    },
+  },
+
+  'sonar-pro': {
+    key: 'sonar-pro',
+    providerId: 'sonar-pro',
+    provider: 'perplexity',
+    name: 'Sonar Pro',
+    description: 'Поиск в реальном времени с цитированием источников',
+    category: 'search',
+    isVisibleInSelector: true,
+    features: {
+      streaming: true,
+      tools: true,
+      vision: false,
+      reasoning: false,
+    },
+    limits: {
+      maxTokens: 4096,
+      contextWindow: 128000,
+    },
+  },
+
+  'title-model': {
+    key: 'title-model',
+    providerId: 'openai/gpt-oss-20b',
+    provider: 'openrouter',
+    name: 'Title Generator',
+    description: 'Служебная модель для генерации заголовков',
+    category: 'utility',
+    isVisibleInSelector: false,
+    features: {
+      streaming: false,
+      tools: false,
+      vision: false,
+      reasoning: false,
+    },
+    limits: {
+      maxTokens: 100,
+      contextWindow: 8192,
+    },
+  },
+
+  'artifact-model': {
+    key: 'artifact-model',
+    providerId: 'gpt-5',
+    provider: 'openai',
+    name: 'Artifact Generator',
+    description: 'Служебная модель для генерации артефактов',
+    category: 'utility',
+    isVisibleInSelector: false,
+    features: {
+      streaming: true,
+      tools: false,
+      vision: false,
+      reasoning: false,
+    },
+    limits: {
+      maxTokens: 8192,
+      contextWindow: 128000,
+    },
+  },
+
+  'small-model': {
+    key: 'small-model',
+    providerId: 'google/gemini-2.5-flash-image-preview',
+    provider: 'openrouter',
+    name: 'Vision Model',
+    description: 'Служебная модель для обработки изображений',
+    category: 'utility',
+    isVisibleInSelector: false,
+    features: {
+      streaming: true,
+      tools: true,
+      vision: true,
+      reasoning: false,
+    },
+    limits: {
+      maxTokens: 8192,
+      contextWindow: 32768,
+    },
+  },
+} as const;
+
+/**
+ * Дефолтная модель для новых чатов
+ */
+export const DEFAULT_CHAT_MODEL: LanguageModelKey = 'openai-gpt-5';
+
+/**
+ * Legacy interface для обратной совместимости
+ */
 export interface ChatModel {
-  id: string;
+  id: LanguageModelKey;
   name: string;
   description: string;
 }
 
-export const chatModels: Array<ChatModel> = [
-  {
-    id: 'chat-model',
-    name: 'Avrora',
-    description: '2',
-  },
-  {
-    id: 'lmstudio-model',
-    name: 'Ингрия',
-    description: 'Будущее впереди',
-  },
-  {
-    id: 'sonar-pro',
-    name: 'Sonar',
-    description: 'Дар',
-  },
-  {
-    id: 'openai-gpt-5',
-    name: 'GPT-5',
-    description: 'Глубокая',
-  },
+/**
+ * Модели, доступные в UI селекторе
+ * Генерируется автоматически из MODEL_REGISTRY
+ */
+export const chatModels: Array<ChatModel> = Object.values(MODEL_REGISTRY)
+  .filter((model) => model.isVisibleInSelector)
+  .map((model) => ({
+    id: model.key,
+    name: model.name,
+    description: model.description,
+  }));
+
+/**
+ * Валидные ключи моделей для zod схем
+ */
+export const VALID_MODEL_KEYS = Object.keys(MODEL_REGISTRY) as [
+  LanguageModelKey,
+  ...LanguageModelKey[]
+];
+
+/**
+ * Валидные ключи моделей, видимых в селекторе
+ */
+export const VALID_CHAT_MODEL_KEYS = chatModels.map((m) => m.id) as [
+  LanguageModelKey,
+  ...LanguageModelKey[]
 ];

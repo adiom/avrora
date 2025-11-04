@@ -7,37 +7,18 @@ import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { createOllama } from 'ollama-ai-provider-v2';
 import { createPerplexity } from '@ai-sdk/perplexity';
 import { createOpenAI } from '@ai-sdk/openai';
+import { MODEL_REGISTRY, type LanguageModelKey } from './models';
 
+// Re-export типов для обратной совместимости
+export type { LanguageModelKey } from './models';
 
-// Публичные типы
-export type LanguageModelKey =
-  | 'chat-model'
-  | 'chat-model-reasoning'
-  | 'title-model'
-  | 'artifact-model'
-  | 'small-model'
-  | 'lmstudio-model'
-  | 'sonar-pro'
-  | 'openai-gpt-5';
-
-// Конфигурация продакшн моделей - единственный источник истины
-const PROD_MODELS = {
-  'chat-model': 'openai/gpt-oss-20b:free',
-  'chat-model-reasoning': 'openai/o4-mini-high',
-  'title-model': 'openai-gpt-oss-20b',
-  'artifact-model': 'gpt-5',
-  'small-model': 'google/gemini-2.5-flash-image-preview',
-  'lmstudio-model': 'granite4:micro-h',
-  'sonar-pro': 'sonar-pro',
-  'openai-gpt-5': 'gpt-5'
-
-} as const satisfies Record<LanguageModelKey, string>;
-
+/**
+ * Провайдеры моделей
+ */
 const perplexity = createPerplexity({
   apiKey: process.env.SONAR_API_KEY ?? '',
 });
 
-// Провайдер OpenRouter (AI SDK v5)
 const openrouterApiKey = process.env.OPENROUTER_API_KEY;
 let openrouter: ReturnType<typeof createOpenRouter> | null = null;
 if (openrouterApiKey) {
@@ -46,7 +27,6 @@ if (openrouterApiKey) {
   console.warn('[providers] OPENROUTER_API_KEY отсутствует. Модели OpenRouter будут недоступны.');
 }
 
-// Ollama провайдер (официальный)
 const ollama = createOllama({
   baseURL: 'http://192.168.199.11:11434/api',
 });
@@ -56,25 +36,85 @@ const openai = createOpenAI({
   baseURL: 'https://ai.megallm.io/v1',
 });
 
+/**
+ * Получить провайдер для модели на основе MODEL_REGISTRY
+ */
+function getProviderForModel(key: LanguageModelKey) {
+  const config = MODEL_REGISTRY[key];
+
+  switch (config.provider) {
+    case 'openrouter':
+      return openrouter;
+    case 'perplexity':
+      return perplexity;
+    case 'ollama':
+      return ollama;
+    case 'openai':
+      return openai;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Создать language model для конкретного ключа
+ */
+function createLanguageModel(key: LanguageModelKey) {
+  const config = MODEL_REGISTRY[key];
+  const provider = getProviderForModel(key);
+
+  if (!provider) {
+    console.warn(`[providers] Provider for model "${key}" is not available`);
+    return null;
+  }
+
+  let baseModel;
+
+  // Для Perplexity используем функциональный вызов
+  if (config.provider === 'perplexity') {
+    baseModel = provider(config.providerId);
+  }
+  // Для Ollama используем прямой вызов
+  else if (config.provider === 'ollama') {
+    baseModel = provider(config.providerId);
+  }
+  // Для остальных используем .chat()
+  else if ('chat' in provider) {
+    baseModel = provider.chat(config.providerId);
+  } else {
+    return null;
+  }
+
+  // Если модель поддерживает reasoning - оборачиваем в middleware
+  if (config.features.reasoning) {
+    return wrapLanguageModel({
+      model: baseModel,
+      middleware: extractReasoningMiddleware({ tagName: 'think' }),
+    });
+  }
+
+  return baseModel;
+}
+
+/**
+ * Кастомный провайдер с автоматической генерацией моделей из MODEL_REGISTRY
+ */
 export const myProvider = customProvider({
-  languageModels: {
-    ...(openrouter ? {
-      'chat-model': openrouter.chat(PROD_MODELS['chat-model']),
-      'chat-model-reasoning': wrapLanguageModel({
-        model: openrouter.chat(PROD_MODELS['chat-model-reasoning']),
-        middleware: extractReasoningMiddleware({ tagName: 'think' }),
-      }),
-      'title-model': openai.chat(PROD_MODELS['title-model']),
-      'artifact-model': openrouter.chat(PROD_MODELS['artifact-model']),
-      'small-model': openrouter.chat(PROD_MODELS['small-model']),
-    } : {}),
-    ...(process.env.SONAR_API_KEY ? { 'sonar-pro': perplexity(PROD_MODELS['sonar-pro']) } : {}),
-    'lmstudio-model': ollama(PROD_MODELS['lmstudio-model']),
-    'openai-gpt-5': openai.chat(PROD_MODELS['openai-gpt-5']),
-  },
+  languageModels: Object.keys(MODEL_REGISTRY).reduce((acc, key) => {
+    const modelKey = key as LanguageModelKey;
+    const model = createLanguageModel(modelKey);
+
+    if (model) {
+      acc[modelKey] = model;
+    }
+
+    return acc;
+  }, {} as Record<string, any>),
 });
 
-// Функция для получения ID модели по ключу
+/**
+ * Получить ID провайдера для модели (из MODEL_REGISTRY)
+ */
 export function getLanguageModelId(modelKey: LanguageModelKey): string {
-  return PROD_MODELS[modelKey];
+  return MODEL_REGISTRY[modelKey].providerId;
 }

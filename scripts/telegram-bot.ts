@@ -1,7 +1,8 @@
 
 import { Telegraf, session } from 'telegraf';
 import { sendMessageViaAurora2 } from '@/lib/bot/api';
-import { generateUUID } from '@/lib/utils';}
+import { generateUUID } from '@/lib/utils';
+import { config } from 'dotenv';
 
 // Загружаем переменные окружения из .env.local
 config({ path: '.env.local' });

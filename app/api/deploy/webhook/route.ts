@@ -1,7 +1,7 @@
-import { exec } from 'child_process';
-import { promisify } from 'util';
-import { NextRequest, NextResponse } from 'next/server';
-import crypto from 'crypto';
+import { exec } from 'node:child_process';
+import { promisify } from 'node:util';
+import { type NextRequest, NextResponse } from 'next/server';
+import crypto from 'node:crypto';
 
 const execAsync = promisify(exec);
 
@@ -19,7 +19,7 @@ function verifySignature(payload: string, signature: string): boolean {
   }
 
   const hmac = crypto.createHmac('sha256', WEBHOOK_SECRET);
-  const digest = 'sha256=' + hmac.update(payload).digest('hex');
+  const digest = `sha256=${hmac.update(payload).digest('hex')}`;
 
   return crypto.timingSafeEqual(
     Buffer.from(signature),

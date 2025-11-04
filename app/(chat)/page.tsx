@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { HomePage } from '@/components/home-page';
-import { DEFAULT_CHAT_MODEL } from '@/lib/ai/models';
+import { ModelManager } from '@/lib/ai/model-manager';
 import { generateUUID } from '@/lib/utils';
 import DataStreamHandler from '@/components/data-stream-handler';
 import { auth } from '../(auth)/auth';
@@ -46,7 +46,12 @@ export default async function Page({
 
   const cookieStore = await cookies();
   const modelIdFromCookie = cookieStore.get('chat-model');
-  const chatModel = modelIdFromCookie?.value || DEFAULT_CHAT_MODEL;
+
+  // Используем ModelManager для безопасной санитизации cookie
+  const chatModel = ModelManager.sanitizeCookie(
+    modelIdFromCookie?.value,
+    session.user.type
+  );
 
   // Получаем недавние чаты пользователя
   const recentChats = await getRecentChatsForUser({

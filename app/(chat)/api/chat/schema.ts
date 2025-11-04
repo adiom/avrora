@@ -1,4 +1,5 @@
 import { z } from 'zod/v3';
+import { VALID_CHAT_MODEL_KEYS } from '@/lib/ai/models';
 
 const textPartSchema = z.object({
   text: z.string().min(1).max(15000),
@@ -24,7 +25,7 @@ export const postRequestBodySchema = z.object({
     role: z.enum(['user']),
     parts: z.array(partSchema),
   }),
-  selectedChatModel: z.string(),
+  selectedChatModel: z.enum(VALID_CHAT_MODEL_KEYS),
   selectedVisibilityType: z.enum(['public', 'private']),
   roomId: z.string().uuid().optional(),
 });
