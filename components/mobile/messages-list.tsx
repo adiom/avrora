@@ -61,6 +61,7 @@ export function MessagesList({ messages, isStreaming }: MessagesListProps) {
       style={{
         WebkitOverflowScrolling: 'touch',
       }}
+      data-testid="mobile-messages-container"
     >
       <div className="w-full">
         {messages.map((message, index) => {

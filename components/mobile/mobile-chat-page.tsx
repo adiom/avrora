@@ -99,9 +99,9 @@ export function MobileChatPage({
   );
 
   return (
-    <div className="h-dvh flex flex-col bg-gradient-to-br from-orange-50 to-rose-50 dark:from-slate-900 dark:to-slate-800">
+    <div className="h-dvh flex flex-col bg-gradient-to-br from-orange-50 to-rose-50 dark:from-slate-900 dark:to-slate-800" data-testid="mobile-chat-page">
       {/* Header */}
-      <div className="flex-shrink-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-orange-200/50 dark:border-slate-700 px-3 py-3">
+      <div className="flex-shrink-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-orange-200/50 dark:border-slate-700 px-3 py-3" data-testid="mobile-chat-header">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"

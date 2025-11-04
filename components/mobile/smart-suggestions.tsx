@@ -126,7 +126,7 @@ export function SmartSuggestions({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {suggestions.map((suggestion) => (
+        {suggestions.map((suggestion, index) => (
           <Button
             key={suggestion.id}
             type="button"
@@ -139,6 +139,7 @@ export function SmartSuggestions({
                 ? 'border-purple-300 bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/30'
                 : 'border-orange-300 bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/30',
             )}
+            data-testid={`mobile-suggestion-${index}`}
           >
             <div className="flex items-center gap-1.5">
               {suggestion.isFromMemory && (

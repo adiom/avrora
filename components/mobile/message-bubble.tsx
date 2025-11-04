@@ -29,6 +29,7 @@ export const MessageBubble = memo(function MessageBubble({
         'flex w-full mb-4 px-3',
         isUser ? 'justify-end' : 'justify-start',
       )}
+      data-testid={`mobile-message-${message.id}`}
     >
       <div
         className={cn(

@@ -186,6 +186,7 @@ export function SimpleChatInput({
             onClick={() => fileInputRef.current?.click()}
             disabled={disabled || isStreaming}
             className="flex-shrink-0 h-10 w-10 rounded-full hover:bg-orange-100 dark:hover:bg-slate-700"
+            data-testid="mobile-attach-button"
           >
             <Paperclip className="w-5 h-5" />
           </Button>
@@ -209,6 +210,7 @@ export function SimpleChatInput({
             disabled={disabled || isStreaming}
             className="flex-1 min-h-[44px] max-h-[200px] resize-none bg-white dark:bg-slate-800 border-orange-200 dark:border-slate-700 focus:border-orange-400 dark:focus:border-orange-500 rounded-2xl px-4 py-3 text-sm"
             rows={1}
+            data-testid="mobile-chat-input"
           />
 
           {/* Submit / Stop Button */}
@@ -219,6 +221,7 @@ export function SimpleChatInput({
               variant="ghost"
               size="icon"
               className="flex-shrink-0 h-10 w-10 rounded-full bg-red-500 hover:bg-red-600 text-white"
+              data-testid="mobile-stop-button"
             >
               <StopCircle className="w-5 h-5" />
             </Button>
@@ -233,6 +236,7 @@ export function SimpleChatInput({
                   ? 'bg-gradient-to-br from-orange-500 to-pink-500 hover:from-orange-600 hover:to-pink-600 text-white shadow-lg'
                   : 'bg-gray-200 dark:bg-slate-700 text-gray-400 dark:text-slate-500',
               )}
+              data-testid="mobile-send-button"
             >
               {isUploading ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
