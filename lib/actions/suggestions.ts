@@ -4,7 +4,7 @@ import { db } from '@/lib/db';
 import { auroraSuggestion } from '@/lib/db/schema';
 import { and, eq, desc } from 'drizzle-orm';
 
-export interface AuroraSuggestion {
+export interface AvroraSuggestion {
   id: string;
   title: string;
   label: string;
@@ -15,7 +15,7 @@ export interface AuroraSuggestion {
   updatedAt: Date;
 }
 
-export async function getSuggestions(): Promise<AuroraSuggestion[]> {
+export async function getSuggestions(): Promise<AvroraSuggestion[]> {
   try {
     const suggestions = await db
       .select()

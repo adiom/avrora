@@ -60,7 +60,7 @@ export default async function Page({
       title: 'Новый чат',
       visibility: 'private',
       hidden: false,
-      isAuroraReflection: false,
+      isAvroraReflection: false,
     } as any;
   } else if (!chat) {
     notFound();

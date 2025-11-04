@@ -143,7 +143,7 @@ export async function createReflectionChat(input: {
       title: input.title,
       visibility: 'public' as any, // Публичные чаты рефлексии
       createdAt: new Date(),
-      isAuroraReflection: true,
+      isAvroraReflection: true,
     } as any)
     .returning();
 

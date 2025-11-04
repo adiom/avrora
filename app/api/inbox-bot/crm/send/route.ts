@@ -16,7 +16,7 @@ const httpsAgent = new Agent({
 interface SendMessageBody {
   contactId: string;
   text: string;
-  generatedByAurora?: boolean;
+  generatedByAvrora?: boolean;
 }
 
 export async function POST(request: NextRequest) {
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body: SendMessageBody = await request.json();
-    const { contactId, text, generatedByAurora = false } = body;
+    const { contactId, text, generatedByAvrora = false } = body;
 
     if (!contactId || !text) {
       return new Response('contactId and text are required', { status: 400 });
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
       contactId,
       direction: 'outgoing',
       text,
-      generatedByAurora,
+      generatedByAvrora,
     });
 
     return Response.json(message);

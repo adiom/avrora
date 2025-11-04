@@ -1,6 +1,6 @@
-# Aurora 2 Production Deployment Guide
+# Avrora 2 Production Deployment Guide
 
-This directory contains production deployment configurations for Aurora 2 (avrora.click).
+This directory contains production deployment configurations for Avrora 2 (avrora.click).
 
 ## 📋 Prerequisites
 

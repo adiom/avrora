@@ -50,7 +50,7 @@ export async function handleNewCommand(
     }
   }
 
-  // Получаем пользователя для создания чата в Aurora
+  // Получаем пользователя для создания чата в Avrora
   const user = await getUserByTelegramId(telegramId);
   if (!user) {
     await sendMessage({
@@ -60,40 +60,40 @@ export async function handleNewCommand(
     return;
   }
 
-  // Создание нового чата в Aurora
-  const newAuroraChatId = generateUUID();
+  // Создание нового чата в Avrora
+  const newAvroraChatId = generateUUID();
   const newChatLogFile = await createChatLog(telegramId, chatId);
 
   try {
-    // Создаем чат в базе данных Aurora
+    // Создаем чат в базе данных Avrora
     await saveChat({
-      id: newAuroraChatId,
+      id: newAvroraChatId,
       userId: user.id,
       title: `Telegram Chat ${new Date().toLocaleDateString('ru-RU')}`,
       visibility: 'private',
     });
 
     console.log(
-      `New Aurora chat created: ${newAuroraChatId} for user ${user.id}`,
+      `New Avrora chat created: ${newAvroraChatId} for user ${user.id}`,
     );
 
     // Обновляем состояние пользователя
     await updateUserState(telegramId, {
-      current_chat_id: newAuroraChatId,
+      current_chat_id: newAvroraChatId,
       chat_log_file: newChatLogFile,
     });
 
     // Уведомляем пользователя о создании нового чата
     await sendMessage({
       chat_id: chatId,
-      text: `✨ Новый чат создан в Aurora!\n\n💬 **Chat ID:** \`${newAuroraChatId}\`\n📝 Жду твоего сообщения`,
+      text: `✨ Новый чат создан в Avrora!\n\n💬 **Chat ID:** \`${newAvroraChatId}\`\n📝 Жду твоего сообщения`,
       parse_mode: 'Markdown',
     });
   } catch (error) {
-    console.error('Error creating Aurora chat:', error);
+    console.error('Error creating Avrora chat:', error);
     await sendMessage({
       chat_id: chatId,
-      text: '❌ Ошибка создания чата в Aurora. Попробуйте позже.',
+      text: '❌ Ошибка создания чата в Avrora. Попробуйте позже.',
     });
   }
 }

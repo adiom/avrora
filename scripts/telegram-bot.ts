@@ -1,6 +1,6 @@
 
 import { Telegraf, session } from 'telegraf';
-import { sendMessageViaAurora2 } from '@/lib/bot/api';
+import { sendMessageViaAvrora2 } from '@/lib/bot/api';
 import { generateUUID } from '@/lib/utils';
 import { config } from 'dotenv';
 
@@ -64,7 +64,7 @@ async function main() {
             `${ctx.from.first_name || ''} ${ctx.from.last_name || ''}`.trim())) ||
         'unknown',
     });
-    await ctx.reply('Привет! Отправьте мне сообщение, я спрошу Aurora-2.');
+    await ctx.reply('Привет! Отправьте мне сообщение, я спрошу Avrora-2.');
   });
 
   bot.help(async (ctx) => {
@@ -98,7 +98,7 @@ async function main() {
       });
 
       await ctx.sendChatAction('typing');
-      const reply = await sendMessageViaAurora2({
+      const reply = await sendMessageViaAvrora2({
         baseUrl: auroraBaseUrl,
         botToken,
         chatId,
@@ -108,7 +108,7 @@ async function main() {
       // For now, stream payload is raw text. Trim and limit to Telegram limits
       const text = reply.slice(0, 3500) || 'Пустой ответ';
       const durationMs = Date.now() - started;
-      log('info', 'Ответ получен от Aurora-2', {
+      log('info', 'Ответ получен от Avrora-2', {
         requestId,
         durationMs,
         replyLen: reply.length,

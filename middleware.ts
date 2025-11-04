@@ -51,7 +51,7 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Пропускаем запросы к API Aurora
+  // Пропускаем запросы к API Avrora
   if (pathname.startsWith('/api/aurora')) {
     return response;
   }

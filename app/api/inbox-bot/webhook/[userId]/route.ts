@@ -131,12 +131,12 @@ export async function POST(
           }),
         });
 
-        // Сохраняем в БД как outgoing с флагом generatedByAurora
+        // Сохраняем в БД как outgoing с флагом generatedByAvrora
         await saveInboxMessage({
           contactId: contact.id,
           direction: 'outgoing',
           text: replyText,
-          generatedByAurora: true,
+          generatedByAvrora: true,
         });
 
         console.log('✅ Auto-reply sent:', {

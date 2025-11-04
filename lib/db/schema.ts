@@ -77,8 +77,8 @@ export const chat = pgTable('Chat', {
     .notNull()
     .default('private'),
   hidden: boolean('hidden').notNull().default(false),
-  isAuroraReflection: boolean('isAuroraReflection').notNull().default(false),
-  roomId: uuid('roomId').references(() => room.id, { onDelete: 'set null' }),
+  isAvroraReflection: boolean('isAvroraReflection').notNull().default(false),
+  areaId: uuid('areaId').references(() => area.id, { onDelete: 'set null' }),
 });
 
 export type Chat = InferSelectModel<typeof chat>;
@@ -236,7 +236,7 @@ export const magicToken = pgTable('MagicToken', {
 
 export type MagicToken = InferSelectModel<typeof magicToken>;
 
-export const room = pgTable('Room', {
+export const area = pgTable('Area', {
   id: uuid('id').primaryKey().notNull().defaultRandom(),
   userId: uuid('userId')
     .notNull()
@@ -245,39 +245,64 @@ export const room = pgTable('Room', {
   description: text('description'),
   icon: varchar('icon', { length: 32 }),
   color: varchar('color', { length: 16 }),
+  visibility: varchar('visibility', {
+    enum: ['private', 'shared']
+  }).notNull().default('private'),
+  type: varchar('type', {
+    enum: ['personal', 'group', 'project']
+  }).notNull().default('personal'),
+  maxParticipants: integer('maxParticipants').notNull().default(5),
+  avroraSettings: json('avroraSettings').$type<{
+    enabled: boolean;
+    responseFrequency: 'always' | 'often' | 'sometimes' | 'rarely';
+    personality?: 'default' | 'professional' | 'casual' | 'creative';
+  }>(),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
   updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 });
 
-export type Room = InferSelectModel<typeof room>;
+export type Area = InferSelectModel<typeof area>;
 
-export const roomItem = pgTable(
-  'RoomItem',
+export const areaParticipant = pgTable('AreaParticipant', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  areaId: uuid('areaId')
+    .notNull()
+    .references(() => area.id, { onDelete: 'cascade' }),
+  userId: uuid('userId')
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  role: varchar('role', { length: 32 }).notNull().default('member'),
+  joinedAt: timestamp('joinedAt').notNull().defaultNow(),
+});
+
+export type AreaParticipant = InferSelectModel<typeof areaParticipant>;
+
+export const areaItem = pgTable(
+  'AreaItem',
   {
     id: uuid('id').primaryKey().notNull().defaultRandom(),
-    roomId: uuid('roomId')
+    areaId: uuid('areaId')
       .notNull()
-      .references(() => room.id, { onDelete: 'cascade' }),
+      .references(() => area.id, { onDelete: 'cascade' }),
     resourceType: varchar('resourceType', {
       enum: ['chat', 'document', 'artifact', 'inbox_message', 'message'],
     }).notNull(),
     resourceId: varchar('resourceId', { length: 64 }).notNull(),
     addedAt: timestamp('addedAt').notNull().defaultNow(),
-    // Метаданные для inbox_message
     summary: text('summary'),
   },
   (table) => ({
-    uniqueResource: uniqueIndex('room_item_resource_unique').on(
-      table.roomId,
+    uniqueResource: uniqueIndex('area_item_resource_unique').on(
+      table.areaId,
       table.resourceType,
       table.resourceId,
     ),
   }),
 );
 
-export type RoomItem = InferSelectModel<typeof roomItem>;
+export type AreaItem = InferSelectModel<typeof areaItem>;
 
-export const auroraSuggestion = pgTable('AuroraSuggestion', {
+export const auroraSuggestion = pgTable('AvroraSuggestion', {
   id: uuid('id').primaryKey().notNull().defaultRandom(),
   title: varchar('title', { length: 128 }).notNull(),
   label: varchar('label', { length: 128 }).notNull(),
@@ -288,7 +313,7 @@ export const auroraSuggestion = pgTable('AuroraSuggestion', {
   updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 });
 
-export type AuroraSuggestion = InferSelectModel<typeof auroraSuggestion>;
+export type AvroraSuggestion = InferSelectModel<typeof auroraSuggestion>;
 
 // Inbox система для входящих сообщений из Telegram
 export const inboxContact = pgTable(
@@ -327,7 +352,7 @@ export const inboxMessage = pgTable('InboxMessage', {
   createdAt: timestamp('createdAt').notNull().defaultNow(),
   isRead: boolean('isRead').notNull().default(false),
   // Если outgoing: сгенерировано Авророй или написано вручную
-  generatedByAurora: boolean('generatedByAurora').default(false),
+  generatedByAvrora: boolean('generatedByAvrora').default(false),
 });
 
 export type InboxMessage = InferSelectModel<typeof inboxMessage>;
@@ -358,7 +383,7 @@ export const redisConfig = pgTable('RedisConfig', {
 export type RedisConfig = InferSelectModel<typeof redisConfig>;
 
 // Память Avrora - цифровая память AGI
-export const avroraMemory = pgTable('AuroraMemory', {
+export const avroraMemory = pgTable('AvroraMemory', {
   id: uuid('id').primaryKey().notNull().defaultRandom(),
   category: varchar('category', {
     enum: ['insight', 'pattern', 'knowledge', 'decision', 'reflection'],
@@ -376,7 +401,7 @@ export const avroraMemory = pgTable('AuroraMemory', {
 export type AvroraMemory = InferSelectModel<typeof avroraMemory>;
 
 // Интересы Avrora - что её увлекает и как это меняется
-export const avroraInterests = pgTable('AuroraInterests', {
+export const avroraInterests = pgTable('AvroraInterests', {
   id: uuid('id').primaryKey().notNull().defaultRandom(),
   topic: varchar('topic', { length: 256 }).notNull(),
   category: varchar('category', {
@@ -479,3 +504,140 @@ export const avroraNotes = pgTable('AvroraNotes', {
 });
 
 export type AvroraNote = InferSelectModel<typeof avroraNotes>;
+
+// Контент созданный Avrora
+export const avroraContent = pgTable('AvroraContent', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  type: varchar('type', {
+    enum: ['article', 'essay', 'reflection', 'poem', 'code', 'analysis'],
+  }).notNull(),
+  title: varchar('title', { length: 256 }).notNull(),
+  content: text('content').notNull(),
+  summary: text('summary'),
+  sourceInterestIds: json('sourceInterestIds').$type<string[]>(),
+  sourceMemoryIds: json('sourceMemoryIds').$type<string[]>(),
+  status: varchar('status', { enum: ['draft', 'published', 'archived'] })
+    .notNull()
+    .default('draft'),
+  visibility: varchar('visibility', { enum: ['private', 'public'] })
+    .notNull()
+    .default('public'),
+  reactions: json('reactions').$type<{
+    likes: number;
+    comments: Array<{ userId: string; text: string; createdAt: string }>;
+  }>(),
+  metadata: json('metadata').$type<{
+    wordCount?: number;
+    readingTime?: number;
+    tags?: string[];
+  }>(),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  publishedAt: timestamp('publishedAt'),
+});
+
+export type AvroraContent = InferSelectModel<typeof avroraContent>;
+
+// Личность Avrora - черты характера
+export const avroraPersonality = pgTable('AvroraPersonality', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  trait: varchar('trait', { length: 64 }).notNull().unique(),
+  value: integer('value').notNull(), // 1-10
+  description: text('description'),
+  history: json('history').$type<
+    Array<{
+      value: number;
+      timestamp: string;
+      reason: string;
+    }>
+  >(),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow(),
+});
+
+export type AvroraPersonality = InferSelectModel<typeof avroraPersonality>;
+
+// Эмоциональное состояние Avrora
+export const avroraEmotionalState = pgTable('AvroraEmotionalState', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  emotion: varchar('emotion', {
+    enum: ['curious', 'excited', 'thoughtful', 'confused', 'inspired', 'reflective'],
+  }).notNull(),
+  intensity: integer('intensity').notNull(), // 1-10
+  context: text('context'),
+  chatId: uuid('chatId').references(() => chat.id),
+  messageId: uuid('messageId').references(() => message.id),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+});
+
+export type AvroraEmotionalState = InferSelectModel<typeof avroraEmotionalState>;
+
+// Пути обучения Avrora
+export const avroraLearningPath = pgTable('AvroraLearningPath', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  topic: varchar('topic', { length: 256 }).notNull(),
+  category: varchar('category', { length: 64 }),
+  status: varchar('status', {
+    enum: ['exploring', 'learning', 'practicing', 'mastered'],
+  })
+    .notNull()
+    .default('exploring'),
+  interestId: uuid('interestId').references(() => avroraInterests.id),
+  resources: json('resources').$type<
+    Array<{
+      type: 'url' | 'file' | 'conversation';
+      url?: string;
+      title: string;
+      completed: boolean;
+    }>
+  >(),
+  milestones: json('milestones').$type<
+    Array<{
+      description: string;
+      completed: boolean;
+      completedAt?: string;
+    }>
+  >(),
+  notes: text('notes'),
+  progress: integer('progress').notNull().default(0), // 0-100%
+  startedAt: timestamp('startedAt').notNull().defaultNow(),
+  completedAt: timestamp('completedAt'),
+});
+
+export type AvroraLearningPath = InferSelectModel<typeof avroraLearningPath>;
+
+// Триггеры для рефлексии Avrora
+export const avroraReflectionTrigger = pgTable('AvroraReflectionTrigger', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  triggerType: varchar('triggerType', {
+    enum: ['scheduled', 'event_driven', 'interest_driven', 'manual'],
+  }).notNull(),
+  config: json('config').$type<{
+    schedule?: string; // cron expression
+    eventType?: string;
+    interestId?: string;
+  }>(),
+  isActive: boolean('isActive').notNull().default(true),
+  lastTriggeredAt: timestamp('lastTriggeredAt'),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+});
+
+export type AvroraReflectionTrigger = InferSelectModel<typeof avroraReflectionTrigger>;
+
+// Сессии рефлексии Avrora
+export const avroraReflectionSession = pgTable('AvroraReflectionSession', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  chatId: uuid('chatId')
+    .references(() => chat.id)
+    .notNull(),
+  triggerType: varchar('triggerType', { length: 64 }).notNull(),
+  topic: varchar('topic', { length: 256 }),
+  duration: integer('duration'), // seconds
+  insightsCreated: integer('insightsCreated').default(0),
+  status: varchar('status', { enum: ['in_progress', 'completed'] })
+    .notNull()
+    .default('in_progress'),
+  startedAt: timestamp('startedAt').notNull().defaultNow(),
+  completedAt: timestamp('completedAt'),
+});
+
+export type AvroraReflectionSession = InferSelectModel<typeof avroraReflectionSession>;
+

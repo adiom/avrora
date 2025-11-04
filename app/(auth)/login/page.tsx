@@ -193,11 +193,11 @@ function LoginContent() {
           offsetY={0}
           speed={1}
           colors={[
-            'hsl(25, 95%, 53%)', // Orange Aurora
-            'hsl(330, 81%, 60%)', // Pink Aurora
-            'hsl(280, 100%, 70%)', // Violet Aurora
-            'hsl(200, 100%, 50%)', // Cyan Aurora
-            'hsl(180, 100%, 40%)', // Teal Aurora
+            'hsl(25, 95%, 53%)', // Orange Avrora
+            'hsl(330, 81%, 60%)', // Pink Avrora
+            'hsl(280, 100%, 70%)', // Violet Avrora
+            'hsl(200, 100%, 50%)', // Cyan Avrora
+            'hsl(180, 100%, 40%)', // Teal Avrora
           ]}
         />
       </motion.div>

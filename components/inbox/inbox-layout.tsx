@@ -97,7 +97,7 @@ export function InboxLayout() {
     return () => clearInterval(interval);
   }, [selectedContactId]);
 
-  const handleSendMessage = async (text: string, generatedByAurora = false) => {
+  const handleSendMessage = async (text: string, generatedByAvrora = false) => {
     if (!selectedContactId) return;
 
     try {
@@ -109,7 +109,7 @@ export function InboxLayout() {
         body: JSON.stringify({
           contactId: selectedContactId,
           text,
-          generatedByAurora,
+          generatedByAvrora,
         }),
       });
 

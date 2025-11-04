@@ -4,12 +4,12 @@ This directory contains all API routes and UI for **user-created Telegram bots**
 
 ## What is the Inbox Bot?
 
-The Inbox Bot feature allows Aurora users to:
+The Inbox Bot feature allows Avrora users to:
 - Create their own bot via @BotFather
-- Configure that bot in Aurora to receive messages
+- Configure that bot in Avrora to receive messages
 - Manage incoming Telegram messages in a CRM-style interface
 - Use AI to generate reply suggestions
-- Send responses directly from the Aurora UI
+- Send responses directly from the Avrora UI
 
 This is separate from the Direct Bot (@avrora_bot) - these are **user-owned bots** for managing their own Telegram conversations.
 
@@ -28,7 +28,7 @@ inbox-bot/
 │       ├── messages/        # List messages for contact
 │       ├── send/            # Send message via user's bot
 │       ├── suggest-reply/   # AI-generated reply suggestions
-│       ├── import-chat/     # Import Telegram chat to Aurora
+│       ├── import-chat/     # Import Telegram chat to Avrora
 │       └── save-to-room/    # Save message to room
 ├── inbox/
 │   └── page.tsx         # Main inbox UI
@@ -64,7 +64,7 @@ inbox-bot/
 #### Configure Bot
 - **Path**: `/api/inbox-bot/crm/configure-bot`
 - **Method**: POST
-- **Purpose**: Setup user's bot with Aurora webhook
+- **Purpose**: Setup user's bot with Avrora webhook
 - **Authentication**: NextAuth session required
 - **Request Body**:
   ```typescript
@@ -125,7 +125,7 @@ inbox-bot/
 #### Import Chat
 - **Path**: `/api/inbox-bot/crm/import-chat`
 - **Method**: POST
-- **Purpose**: Import inbox conversation into Aurora chat
+- **Purpose**: Import inbox conversation into Avrora chat
 - **Authentication**: NextAuth session required
 
 #### Save to Room
@@ -141,7 +141,7 @@ Stores contacts who message user's bot:
 ```typescript
 {
   id: string;
-  userId: string;           // Aurora user who owns the bot
+  userId: string;           // Avrora user who owns the bot
   telegramId: string;       // Contact's Telegram ID
   firstName?: string;
   lastName?: string;
@@ -169,7 +169,7 @@ Stores messages from user's bot:
 1. **Configure Bot**:
    - User creates bot via @BotFather
    - Gets bot token
-   - Opens `/inbox-bot/inbox` in Aurora
+   - Opens `/inbox-bot/inbox` in Avrora
    - Enters bot token
    - System calls `/api/inbox-bot/crm/configure-bot`
    - Webhook is set up at `/api/inbox-bot/webhook/[userId]`
@@ -179,10 +179,10 @@ Stores messages from user's bot:
    - Telegram sends update to `/api/inbox-bot/webhook/[userId]`
    - System creates/updates `InboxContact` record
    - System saves `InboxMessage` record (direction: 'incoming')
-   - User sees message in Aurora inbox UI
+   - User sees message in Avrora inbox UI
 
 3. **Reply to Message**:
-   - User opens message thread in Aurora
+   - User opens message thread in Avrora
    - Optionally clicks "Suggest Reply" (AI generates suggestion)
    - User types/edits reply
    - Clicks "Send"
@@ -193,7 +193,7 @@ Stores messages from user's bot:
 4. **Import to Chat**:
    - User clicks "Import to Chat" button
    - System calls `/api/inbox-bot/crm/import-chat`
-   - Conversation imported as Aurora chat
+   - Conversation imported as Avrora chat
    - Can continue conversation with AI
 
 ## Related Code

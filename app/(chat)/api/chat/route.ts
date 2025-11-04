@@ -39,6 +39,9 @@ import {
 } from '@/lib/ai/tools/avrora-memory';
 import { updateSuggestionsTool } from '@/lib/ai/tools/update-suggestions-tool';
 import { generateInterestsFromMemory } from '@/lib/ai/tools/generate-interests-from-memory';
+import { exploreCodebaseTool } from '@/lib/ai/tools/explore-codebase';
+import { manageContentTool } from '@/lib/ai/tools/manage-content';
+import { adminRequestTool, isAdmin } from '@/lib/ai/tools/admin-request';
 import { getLanguageModelId, myProvider } from '@/lib/ai/providers';
 import { buildArtifactBrief } from '@/lib/ai/brief';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
@@ -759,6 +762,9 @@ export async function POST(request: Request) {
     logModuleSummary();
     // ==============================================================
 
+    // Check if user is admin
+    const userIsAdmin = isAdmin(session.user.email);
+
     const toolsConfig = {
       getWeather,
       parseUrl: parseUrl({ session }),
@@ -779,6 +785,10 @@ export async function POST(request: Request) {
       requestSuggestions: requestSuggestions({ session }),
       updateSuggestions: updateSuggestionsTool,
       generateInterestsFromMemory,
+      exploreCodebase: exploreCodebaseTool,
+      manageContent: manageContentTool,
+      // Admin-only tools
+      ...(userIsAdmin ? { adminRequest: adminRequestTool } : {}),
       // Распаковываем динамические MCP инструменты
       ...dynamicMcpTools,
     };

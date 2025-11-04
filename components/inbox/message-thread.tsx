@@ -11,7 +11,7 @@ import { Send, Sparkles } from 'lucide-react';
 interface MessageThreadProps {
   contact: InboxContact;
   messages: InboxMessage[];
-  onSendMessage: (text: string, generatedByAurora?: boolean) => Promise<void>;
+  onSendMessage: (text: string, generatedByAvrora?: boolean) => Promise<void>;
 }
 
 export function MessageThread({
@@ -120,7 +120,7 @@ export function MessageThread({
             direction={message.direction}
             text={message.text}
             timestamp={message.createdAt}
-            generatedByAvrora={message.generatedByAurora}
+            generatedByAvrora={message.generatedByAvrora}
             showSaveButton={true}
             onSaveToRoom={() => {
               // TODO: показать диалог выбора room

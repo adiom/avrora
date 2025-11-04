@@ -1,6 +1,6 @@
 'use client';
-// Анимация круга Aurora по всему экрану
-export function AuroraAnimatedCircle() {
+// Анимация круга Avrora по всему экрану
+export function AvroraAnimatedCircle() {
   return (
     <motion.div
       className="fixed z-0 pointer-events-none"
@@ -73,19 +73,19 @@ const PulsingBorder = dynamic(
   { ssr: false },
 );
 
-interface AuroraBackgroundEffectsProps {
+interface AvroraBackgroundEffectsProps {
   isFocused: boolean;
   className?: string;
 }
 
-export function AuroraBackgroundEffects({
+export function AvroraBackgroundEffects({
   isFocused,
   className,
-}: AuroraBackgroundEffectsProps) {
+}: AvroraBackgroundEffectsProps) {
   return (
     <div className={`w-full max-w-4xl relative ${className || ''}`}>
       <div className="flex flex-row items-center mb-2">
-        {/* Shader Circle - Aurora Theme */}
+        {/* Shader Circle - Avrora Theme */}
         <motion.div
           id="circle-ball"
           className="relative flex items-center justify-center z-10"
@@ -123,7 +123,7 @@ export function AuroraBackgroundEffects({
               position: 'absolute',
             }}
             colorBack="hsl(0, 0%, 0%, 0)"
-            colorTint="hsl(25, 95%, 53%)" // Orange Aurora
+            colorTint="hsl(25, 95%, 53%)" // Orange Avrora
             repetition={4}
             softness={0.5}
             shiftRed={0.3}
@@ -140,7 +140,7 @@ export function AuroraBackgroundEffects({
           <LiquidMetal
             style={{ height: 80, width: 80 }}
             colorBack="hsl(0, 0%, 0%, 0)"
-            colorTint="hsl(25, 95%, 53%)" // Orange Aurora
+            colorTint="hsl(25, 95%, 53%)" // Orange Avrora
             repetition={4}
             softness={0.5}
             shiftRed={0.3}
@@ -185,11 +185,11 @@ export function AuroraBackgroundEffects({
             offsetY={0}
             speed={1}
             colors={[
-              'hsl(25, 95%, 53%)', // Orange Aurora
-              'hsl(330, 81%, 60%)', // Pink Aurora
-              'hsl(280, 100%, 70%)', // Violet Aurora
-              'hsl(200, 100%, 50%)', // Cyan Aurora
-              'hsl(180, 100%, 40%)', // Teal Aurora
+              'hsl(25, 95%, 53%)', // Orange Avrora
+              'hsl(330, 81%, 60%)', // Pink Avrora
+              'hsl(280, 100%, 70%)', // Violet Avrora
+              'hsl(200, 100%, 50%)', // Cyan Avrora
+              'hsl(180, 100%, 40%)', // Teal Avrora
             ]}
           />
         </motion.div>

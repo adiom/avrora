@@ -4,10 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Aurora 2** (avrora.click) is an AI-powered conversational chatbot platform built with Next.js 16 (canary) and the Vercel AI SDK v5. The application features:
+**Avrora 2** (avrora.click) is an AI-powered conversational chatbot platform built with Next.js 16 (canary) and the Vercel AI SDK v5. The application features:
 
 - Multi-AI model support (OpenRouter, Ollama, Perplexity, OpenAI)
-- Custom AI persona "Avrora" (Aurora) with memory and interest tracking
+- Custom AI persona "Avrora" (Avrora) with memory and interest tracking
 - Telegram bot integration for direct messaging
 - Inbox CRM system for managing Telegram messages from users' own bots
 - Real-time chat with streaming responses
@@ -130,19 +130,19 @@ Key tables in [lib/db/schema.ts](lib/db/schema.ts):
 
 **Core Tables:**
 - `User`: User accounts with Telegram linking, billing plans, bot configuration for inbox
-- `Chat`: Chat sessions (can belong to `Room`, has `isAuroraReflection` flag)
+- `Chat`: Chat sessions (can belong to `Room`, has `isAvroraReflection` flag)
 - `Message_v2`: New message format with `parts` and `attachments` (replaces deprecated `Message`)
 - `Vote_v2`: Message upvote/downvote tracking
 
 **Avrora AI Memory:**
-- `AuroraMemory`: Vector embeddings (1536 dimensions) for semantic memory retrieval
-- `AuroraInterests`: Topics/categories with interest levels (1-10), exploration tracking
+- `AvroraMemory`: Vector embeddings (1536 dimensions) for semantic memory retrieval
+- `AvroraInterests`: Topics/categories with interest levels (1-10), exploration tracking
 - `AvroraNotes`: Fallback when embedding API unavailable
-- `AuroraSuggestion`: Quick-start suggestions displayed in UI
+- `AvroraSuggestion`: Quick-start suggestions displayed in UI
 
 **Inbox CRM:**
 - `InboxContact`: Telegram contacts for user's bot (unique per user+telegramId)
-- `InboxMessage`: Messages from user's bot (incoming/outgoing, Aurora can generate replies)
+- `InboxMessage`: Messages from user's bot (incoming/outgoing, Avrora can generate replies)
 
 **Rooms & Organization:**
 - `Room`: User-created spaces for organizing chats/documents
@@ -260,7 +260,7 @@ Prompts located in [lib/ai/prompts/](lib/ai/prompts/):
 - `tools.ts`: General tool instructions
 
 **Avrora Personality** (from `corePersonality`):
-- Named "Аврора" (Aurora)
+- Named "Аврора" (Avrora)
 - Mission: Explore world through conversation with emotional, sincere style
 - Strict content filters for drugs/narcotics and LGBTQ propaganda
 - Avoids template phrases like "I'm here to help"
@@ -355,7 +355,7 @@ Rooms provide context injection:
 ### Telegram
 - [lib/telegram/handlers/message.ts](lib/telegram/handlers/message.ts) - Message handler
 - [lib/telegram/services/telegram-api.ts](lib/telegram/services/telegram-api.ts) - Telegram Bot API client
-- [lib/telegram/services/aurora-api.ts](lib/telegram/services/aurora-api.ts) - Aurora API integration
+- [lib/telegram/services/aurora-api.ts](lib/telegram/services/aurora-api.ts) - Avrora API integration
 - [scripts/telegram-bot.ts](scripts/telegram-bot.ts) - Standalone bot script
 
 ## Testing

@@ -8,7 +8,7 @@ type SendMessageFunction = (message: { text: string }) => void;
 import type { VisibilityType } from './visibility-selector';
 import {
   getSuggestions,
-  type AuroraSuggestion,
+  type AvroraSuggestion,
 } from '@/lib/actions/suggestions';
 
 interface SuggestedActionsProps {
@@ -22,7 +22,7 @@ function PureSuggestedActions({
   sendMessage,
   selectedVisibilityType,
 }: SuggestedActionsProps) {
-  const [suggestedActions, setSuggestedActions] = useState<AuroraSuggestion[]>(
+  const [suggestedActions, setSuggestedActions] = useState<AvroraSuggestion[]>(
     [],
   );
   const [isLoading, setIsLoading] = useState(true);

@@ -131,7 +131,7 @@ export const addToAvroraMemory = () =>
           );
         }
 
-        // Если embedding доступен - сохраняем в AuroraMemory
+        // Если embedding доступен - сохраняем в AvroraMemory
         if (embedding && embeddingModel) {
           const memory = await saveMemory({
             category,

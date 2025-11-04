@@ -11,7 +11,7 @@ import { MobileChatPage } from '@/components/mobile/mobile-chat-page';
  * Особенности:
  * - Полная аутентификация через NextAuth
  * - Автоматическое сохранение в БД (Chat, Message_v2)
- * - Поддержка всех Aurora AI tools
+ * - Поддержка всех Avrora AI tools
  * - AI SDK v5 с полной поддержкой стриминга
  * - Минималистичный дизайн для Chrome/Safari mobile
  * - Умные подсказки из памяти Авроры

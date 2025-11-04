@@ -1,14 +1,14 @@
-// Сервис для взаимодействия с Aurora API
+// Сервис для взаимодействия с Avrora API
 // Аналог make_api_request_with_retry из bot.py:634-744
 
 import { generateUUID } from '@/lib/utils';
-import { parseAuroraStreamResponse } from '../utils/format';
+import { parseAvroraStreamResponse } from '../utils/format';
 import { convertV5MessageToV4 } from '@/lib/convert-messages';
 
 const MAX_RETRIES = 1;
 const RETRY_DELAY = 2000; // 2 секунды
 
-interface AuroraRequestData {
+interface AvroraRequestData {
   id: string;
   message: {
     id: string;
@@ -24,9 +24,9 @@ interface AuroraRequestData {
 }
 
 /**
- * Отправляет запрос к Aurora API с повторными попытками
+ * Отправляет запрос к Avrora API с повторными попытками
  */
-export async function sendToAuroraAPI(
+export async function sendToAvroraAPI(
   content: string,
   chatId: string,
   telegramId: string,
@@ -79,7 +79,7 @@ export async function sendToAuroraAPI(
         | { type: 'file'; url: string; mediaType: string }
       >;
 
-      const requestData: AuroraRequestData = {
+      const requestData: AvroraRequestData = {
         id: chatId,
         message: {
           id: v4Message.id,
@@ -98,7 +98,7 @@ export async function sendToAuroraAPI(
         'x-telegram-id': telegramId,
       };
 
-      console.log('Отправка запроса к Aurora API:', url);
+      console.log('Отправка запроса к Avrora API:', url);
       console.log(
         'Данные запроса:',
         JSON.stringify(requestData, null, 2).slice(0, 500),
@@ -114,7 +114,7 @@ export async function sendToAuroraAPI(
       const contentType = response.headers.get('Content-Type') || '';
 
       console.log(
-        `Ответ Aurora API: status=${responseStatus}, content_type=${contentType}`,
+        `Ответ Avrora API: status=${responseStatus}, content_type=${contentType}`,
       );
 
       if (responseStatus === 200) {
@@ -128,19 +128,19 @@ export async function sendToAuroraAPI(
             };
           }
           return {
-            text: `Не удалось получить ответ от Aurora API.\n\nRAW response:\n${JSON.stringify(responseData)}`,
+            text: `Не удалось получить ответ от Avrora API.\n\nRAW response:\n${JSON.stringify(responseData)}`,
             status: responseStatus,
           };
         } else {
-          // Aurora API возвращает поток текста в формате SSE
+          // Avrora API возвращает поток текста в формате SSE
           const responseText = await response.text();
           console.log(
-            'Получен текстовый ответ от Aurora:',
+            'Получен текстовый ответ от Avrora:',
             responseText.slice(0, 200),
           );
 
           // Парсим потоковый ответ
-          const parsedText = await parseAuroraStreamResponse(responseText);
+          const parsedText = await parseAvroraStreamResponse(responseText);
           console.log('Распарсенный ответ:', parsedText);
 
           return {
@@ -158,8 +158,8 @@ export async function sendToAuroraAPI(
         throw new Error('Превышен лимит запросов.');
       } else {
         const errorText = await response.text();
-        console.error(`Aurora API error ${responseStatus}:`, errorText);
-        throw new Error(`Aurora API error ${responseStatus}: ${errorText}`);
+        console.error(`Avrora API error ${responseStatus}:`, errorText);
+        throw new Error(`Avrora API error ${responseStatus}: ${errorText}`);
       }
     } catch (error) {
       lastError = error as Error;

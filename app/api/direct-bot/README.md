@@ -1,12 +1,12 @@
 # Direct Bot (@avrora_bot)
 
-This directory contains all API routes for the **main Aurora Telegram bot** (@avrora_bot).
+This directory contains all API routes for the **main Avrora Telegram bot** (@avrora_bot).
 
 ## What is the Direct Bot?
 
-The Direct Bot is the primary Aurora bot that users interact with directly in Telegram. When users link their Telegram account to their Aurora profile, they can:
+The Direct Bot is the primary Avrora bot that users interact with directly in Telegram. When users link their Telegram account to their Avrora profile, they can:
 - Send messages to @avrora_bot
-- Have those messages create chats in their Aurora account
+- Have those messages create chats in their Avrora account
 - Get AI responses directly in Telegram
 
 ## Directory Structure
@@ -73,7 +73,7 @@ direct-bot/
 #### Unlink
 - **Path**: `/api/direct-bot/auth/unlink`
 - **Method**: POST
-- **Purpose**: Unlinks Telegram account from Aurora profile
+- **Purpose**: Unlinks Telegram account from Avrora profile
 - **Authentication**: NextAuth session required
 
 #### Transcribe
@@ -85,7 +85,7 @@ direct-bot/
 ## User Flow
 
 1. **Link Account**:
-   - User visits Aurora profile
+   - User visits Avrora profile
    - Clicks "Link Telegram"
    - Gets a unique token (via `/api/direct-bot/auth/link-token`)
    - Sends `/link <token>` to @avrora_bot in Telegram
@@ -99,7 +99,7 @@ direct-bot/
    - Bot sends response back to user in Telegram
 
 3. **Unlink Account**:
-   - User visits Aurora profile
+   - User visits Avrora profile
    - Clicks "Unlink Telegram"
    - Calls `/api/direct-bot/auth/unlink`
    - Telegram account is disconnected

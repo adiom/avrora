@@ -115,8 +115,8 @@ Key tables in `lib/db/schema.ts`:
 #### Inbox CRM System
 Each user can connect their own Telegram bot:
 1. User creates bot via @BotFather
-2. Connects bot in Aurora at `/messages`
-3. Webhook configured to Aurora API
+2. Connects bot in Avrora at `/messages`
+3. Webhook configured to Avrora API
 4. All bot messages stored in `InboxMessage` table
 5. UI at `/messages` provides unified inbox interface
 6. Avrora can generate reply suggestions

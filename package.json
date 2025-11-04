@@ -29,6 +29,7 @@
     "audio:service": "cd scripts && python3 audio-service.py",
     "avrora:interests:init": "tsx scripts/init-avrora-interests.ts",
     "avrora:interests:from-memory": "tsx scripts/init-interests-from-memory.ts",
+    "avrora:interests:evolve": "tsx scripts/evolve-interests.ts",
     "avrora:reflect": "tsx scripts/avrora-reflection.ts",
     "avrora:test-memory": "tsx scripts/test-memory-interests.ts",
     "avrora:update-suggestions": "tsx scripts/update-suggestions-from-interests.ts",

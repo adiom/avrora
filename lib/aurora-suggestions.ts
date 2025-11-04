@@ -2,7 +2,7 @@ import { db } from '@/lib/db';
 import { auroraSuggestion } from '@/lib/db/schema';
 import { eq, and, desc } from 'drizzle-orm';
 
-export interface AuroraSuggestionData {
+export interface AvroraSuggestionData {
   id: string;
   title: string;
   label: string;
@@ -14,7 +14,7 @@ export interface AuroraSuggestionData {
 }
 
 // Получить активные предложения
-export async function getActiveSuggestions(): Promise<AuroraSuggestionData[]> {
+export async function getActiveSuggestions(): Promise<AvroraSuggestionData[]> {
   const suggestions = await db
     .select()
     .from(auroraSuggestion)
@@ -31,7 +31,7 @@ export async function createSuggestion(data: {
   label: string;
   action: string;
   order?: number;
-}): Promise<AuroraSuggestionData> {
+}): Promise<AvroraSuggestionData> {
   const [suggestion] = await db
     .insert(auroraSuggestion)
     .values({
@@ -56,7 +56,7 @@ export async function updateSuggestion(
     order: number;
     isActive: boolean;
   }>,
-): Promise<AuroraSuggestionData> {
+): Promise<AvroraSuggestionData> {
   const [suggestion] = await db
     .update(auroraSuggestion)
     .set({
@@ -85,7 +85,7 @@ export async function createSuggestionSet(
     action: string;
     order?: number;
   }>,
-): Promise<AuroraSuggestionData[]> {
+): Promise<AvroraSuggestionData[]> {
   // Сначала деактивируем все старые
   await deactivateAllSuggestions();
 

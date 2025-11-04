@@ -16,7 +16,7 @@ import {
   appendToChatLog,
 } from '../services/chat-logger';
 import { uploadPhotoToVercelBlob } from '../services/blob-upload';
-import { sendToAuroraAPI } from '../services/aurora-api';
+import { sendToAvroraAPI } from '../services/aurora-api';
 import { replaceWords } from '../utils/format';
 import { getUserByTelegramId } from '@/lib/db/queries';
 import type { TelegramMessage } from '../types';
@@ -94,11 +94,11 @@ export async function handleUserMessage(
       `Чат для пользователя ${telegramId} не найден. Создаю новый чат.`,
     );
 
-    const newAuroraChatId = generateUUID();
+    const newAvroraChatId = generateUUID();
     chatLogFile = await createChatLog(telegramId, chatId);
 
     await updateUserState(telegramId, {
-      current_chat_id: newAuroraChatId,
+      current_chat_id: newAvroraChatId,
       chat_log_file: chatLogFile,
     });
 
@@ -295,9 +295,9 @@ export async function handleUserMessage(
     // Запускаем поддержание статуса "печатает" на время обработки
     const typingInterval = maintainTypingStatus(chatId, 30000); // 30 секунд максимум
 
-    // Отправляем запрос к Aurora API
+    // Отправляем запрос к Avrora API
     const auroraChatId = state.current_chat_id || generateUUID();
-    const response = await sendToAuroraAPI(
+    const response = await sendToAvroraAPI(
       userInput,
       auroraChatId,
       telegramId,
@@ -323,7 +323,7 @@ export async function handleUserMessage(
     // Отправляем ответ (разбиваем на части, если длинный)
     await sendSplitMessage(chatId, botReply);
   } catch (error) {
-    console.error('Error processing Aurora API request:', error);
+    console.error('Error processing Avrora API request:', error);
 
     const errorMessage =
       process.env.ERROR_MESSAGE_TEXT ||

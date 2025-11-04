@@ -1980,12 +1980,12 @@ export async function saveInboxMessage({
   contactId,
   direction,
   text,
-  generatedByAurora = false,
+  generatedByAvrora = false,
 }: {
   contactId: string;
   direction: 'incoming' | 'outgoing';
   text: string;
-  generatedByAurora?: boolean;
+  generatedByAvrora?: boolean;
 }): Promise<InboxMessage> {
   try {
     const [newMessage] = await db
@@ -1994,7 +1994,7 @@ export async function saveInboxMessage({
         contactId,
         direction,
         text,
-        generatedByAurora,
+        generatedByAvrora,
       })
       .returning();
 
@@ -2404,7 +2404,7 @@ export async function getReflectionChats(
       createdAt: chat.createdAt,
     })
     .from(chat)
-    .where(eq(chat.isAuroraReflection, true))
+    .where(eq(chat.isAvroraReflection, true))
     .orderBy(desc(chat.createdAt))
     .limit(limit)
     .offset(offset);
@@ -2633,7 +2633,7 @@ export async function restoreInterestLevels(): Promise<void> {
 
   // Темы которые не изучались >3 дней, получают +0.5 к интересу
   await db.execute(sql`
-    UPDATE "AuroraInterests"
+    UPDATE "AvroraInterests"
     SET "interestLevel" = LEAST("interestLevel" + 0.5, 10),
         "updatedAt" = NOW()
     WHERE "lastExploredAt" IS NULL 

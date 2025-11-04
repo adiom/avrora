@@ -10,7 +10,7 @@ export interface SendMessageArgs {
   telegramId: string;
 }
 
-export async function sendMessageViaAurora2({
+export async function sendMessageViaAvrora2({
   baseUrl,
   botToken,
   chatId,
@@ -45,7 +45,7 @@ export async function sendMessageViaAurora2({
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`Aurora-2 API error ${res.status}: ${text}`);
+    throw new Error(`Avrora-2 API error ${res.status}: ${text}`);
   }
 
   // Consume stream as text

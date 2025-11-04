@@ -1,9 +1,9 @@
 // Утилиты для форматирования и парсинга
 
 /**
- * Парсит потоковый ответ от Aurora API и извлекает текст
+ * Парсит потоковый ответ от Avrora API и извлекает текст
  */
-export async function parseAuroraStreamResponse(
+export async function parseAvroraStreamResponse(
   responseText: string,
 ): Promise<string> {
   const lines = responseText.trim().split('\n');

@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
         contactId: contact.id,
         direction,
         text: messageText,
-        generatedByAurora: false,
+        generatedByAvrora: false,
       });
 
       importedCount++;

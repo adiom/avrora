@@ -59,7 +59,7 @@ export async function handleLinkCommand(
 
       await sendMessage({
         chat_id: chatId,
-        text: `🎉 **Telegram аккаунт успешно привязан!**\n\n📱 **Ваш Telegram ID:** \`${telegramId}\`\n🔗 **Статус:** Привязан к профилю на сайте\n\n✅ Теперь вы можете использовать бота для общения с Aurora!\n💬 Просто отправьте мне сообщение, и я отвечу от имени вашего аккаунта.`,
+        text: `🎉 **Telegram аккаунт успешно привязан!**\n\n📱 **Ваш Telegram ID:** \`${telegramId}\`\n🔗 **Статус:** Привязан к профилю на сайте\n\n✅ Теперь вы можете использовать бота для общения с Avrora!\n💬 Просто отправьте мне сообщение, и я отвечу от имени вашего аккаунта.`,
         parse_mode: 'Markdown',
       });
     } else if (response.status === 400) {

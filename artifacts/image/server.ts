@@ -13,7 +13,7 @@ export const imageDocumentHandler = createDocumentHandler<'image'>({
         headers: {
           Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
           'Content-Type': 'application/json',
-          'X-Title': 'Aurora',
+          'X-Title': 'Avrora',
           'HTTP-Referer': 'https://avrora.click',
         },
         body: JSON.stringify({
@@ -77,7 +77,7 @@ export const imageDocumentHandler = createDocumentHandler<'image'>({
         headers: {
           Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
           'Content-Type': 'application/json',
-          'X-Title': 'Aurora',
+          'X-Title': 'Avrora',
           'HTTP-Referer': 'https://avrora.click',
         },
         body: JSON.stringify({

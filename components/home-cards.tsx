@@ -39,7 +39,7 @@ export function HomeCards({
       : [
           {
             id: '1',
-            title: 'Обсуждение проекта Aurora',
+            title: 'Обсуждение проекта Avrora',
             lastMessage: 'Нужно доработать дизайн главной страницы',
             timestamp: '2 мин назад',
             unreadCount: 2,

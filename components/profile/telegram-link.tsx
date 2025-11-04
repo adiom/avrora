@@ -118,7 +118,7 @@ export function TelegramLink({ telegramId }: TelegramLinkProps) {
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Теперь вы можете использовать бота для общения с Aurora
+              Теперь вы можете использовать бота для общения с Avrora
             </p>
             <div className="pt-2">
               <Button

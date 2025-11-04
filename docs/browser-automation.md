@@ -1,10 +1,10 @@
 # Browser Automation Guide
 
-This document provides guidance for using MCP browser automation to test the Aurora 2 mobile chat interface.
+This document provides guidance for using MCP browser automation to test the Avrora 2 mobile chat interface.
 
 ## Overview
 
-Aurora 2 uses `data-testid` attributes on key interactive elements to enable reliable browser automation testing through MCP (Model Context Protocol). These test IDs provide stable selectors that don't change between page loads.
+Avrora 2 uses `data-testid` attributes on key interactive elements to enable reliable browser automation testing through MCP (Model Context Protocol). These test IDs provide stable selectors that don't change between page loads.
 
 ## Available Test IDs
 
@@ -306,7 +306,7 @@ This provides:
 - Route information
 - Component tree inspection
 
-## Examples from Aurora 2
+## Examples from Avrora 2
 
 ### Complete Test Flow
 
