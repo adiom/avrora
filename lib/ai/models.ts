@@ -163,8 +163,8 @@ export const MODEL_REGISTRY: Record<LanguageModelKey, ModelConfig> = {
 
   'title-model': {
     key: 'title-model',
-    providerId: 'openai/gpt-oss-20b',
-    provider: 'openrouter',
+    providerId: 'openai-gpt-oss-20b',
+    provider: 'openai',
     name: 'Title Generator',
     description: 'Служебная модель для генерации заголовков',
     category: 'utility',
