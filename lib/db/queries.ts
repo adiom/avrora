@@ -161,48 +161,13 @@ export async function saveChat({
   areaId?: string | null;
 }) {
   try {
-    await db.transaction(async (tx) => {
-      await tx.insert(chat).values({
-        id,
-        createdAt: new Date(),
-        userId,
-        title,
-        visibility,
-        areaId: areaId || null,
-      });
-
-      if (!areaId) {
-        return;
-      }
-
-      const [folder] = await tx
-        .select({
-          id: area.id,
-        })
-        .from(area)
-        .where(and(eq(area.id, areaId), eq(area.userId, userId)))
-        .limit(1);
-
-      if (!folder) {
-        return;
-      }
-
-      const insertedItems = await tx
-        .insert(areaItem)
-        .values({
-          areaId: areaId,
-          resourceId: id,
-          resourceType: 'chat',
-        })
-        .onConflictDoNothing()
-        .returning({ id: areaItem.id });
-
-      if (insertedItems.length > 0) {
-        await tx
-          .update(area)
-          .set({ updatedAt: new Date() })
-          .where(eq(area.id, areaId));
-      }
+    await db.insert(chat).values({
+      id,
+      createdAt: new Date(),
+      userId,
+      title,
+      visibility,
+      // areaId: areaId || null, // DISABLED: Area removed
     });
   } catch (error) {
     console.error('Failed to save chat in database');
@@ -886,6 +851,8 @@ export async function getAllVisibleChats({
   }
 }
 
+// DISABLED: Area functionality removed
+/*
 export async function createArea({
   userId,
   name,
@@ -918,7 +885,10 @@ export async function createArea({
     throw error;
   }
 }
+*/
 
+// DISABLED: Area removed - updateArea
+/*
 export async function updateArea({
   areaId,
   userId,
@@ -972,7 +942,11 @@ export async function updateArea({
     throw error;
   }
 }
+*/
 
+
+// DISABLED: Area removed - deleteArea
+/*
 export async function deleteArea({
   areaId,
   userId,
@@ -992,7 +966,11 @@ export async function deleteArea({
     throw error;
   }
 }
+*/
 
+
+// DISABLED: Area removed - listAreas
+/*
 export async function listAreas({
   userId,
 }: {
@@ -1025,6 +1003,8 @@ export async function listAreas({
     throw error;
   }
 }
+*/
+
 
 async function ensureResourceOwnership(
   tx: typeof db,
@@ -1084,6 +1064,8 @@ async function ensureResourceOwnership(
   return true;
 }
 
+// DISABLED: Area removed - addItemToArea
+/*
 export async function addItemToArea({
   areaId,
   userId,
@@ -1157,10 +1139,14 @@ export async function addItemToArea({
     throw error;
   }
 }
+*/
+
 
 /**
  * Добавить сообщение в комнату
  */
+// DISABLED: Area removed - addMessageToArea
+/*
 export async function addMessageToArea({
   messageId,
   areaId,
@@ -1179,10 +1165,14 @@ export async function addMessageToArea({
     resourceType: 'message',
   });
 }
+*/
+
 
 /**
  * Получить все комнаты где используется сообщение
  */
+// DISABLED: Area removed - getAreasForMessage
+/*
 export async function getAreasForMessage({
   messageId,
   userId,
@@ -1213,7 +1203,11 @@ export async function getAreasForMessage({
     throw error;
   }
 }
+*/
 
+
+// DISABLED: Area removed - removeItemFromArea
+/*
 export async function removeItemFromArea({
   itemId,
   userId,
@@ -1258,7 +1252,11 @@ export async function removeItemFromArea({
     throw error;
   }
 }
+*/
 
+
+// DISABLED: Area removed - getAreaMeta
+/*
 export async function getAreaMeta({
   areaId,
   userId,
@@ -1293,7 +1291,11 @@ export async function getAreaMeta({
     throw error;
   }
 }
+*/
 
+
+// DISABLED: Area removed - getAreaIdForChat
+/*
 export async function getAreaIdForChat({
   chatId,
   userId,
@@ -1322,7 +1324,11 @@ export async function getAreaIdForChat({
     throw error;
   }
 }
+*/
 
+
+// DISABLED: Area removed - getAreaContext
+/*
 export async function getAreaContext({
   areaId,
   userId,
@@ -1394,7 +1400,11 @@ export async function getAreaContext({
     throw error;
   }
 }
+*/
 
+
+// DISABLED: Area removed - getAreaWithItems
+/*
 export async function getAreaWithItems({
   areaId,
   userId,
@@ -1512,6 +1522,8 @@ export async function getAreaWithItems({
     throw error;
   }
 }
+*/
+
 
 export async function getRecentChatsForUser({
   userId,

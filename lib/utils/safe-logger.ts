@@ -12,6 +12,17 @@ export const safeLog = {
       }
     }
   },
+  debug: (...args: any[]) => {
+    try {
+      if (process.env.NODE_ENV === 'development') {
+        console.debug(...args);
+      }
+    } catch (error) {
+      if ((error as any)?.code !== 'EPIPE') {
+        process.stderr.write(`[DEBUG ERROR]: ${error}\n`);
+      }
+    }
+  },
   error: (...args: any[]) => {
     try {
       console.error(...args);

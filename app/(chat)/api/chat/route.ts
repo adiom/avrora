@@ -17,7 +17,7 @@ import {
   getUserById,
   saveChat,
   saveMessages,
-  getAreaContext,
+  // getAreaContext, // DISABLED: Area removed
   saveMessageAnalytics,
   getUserMcpModules,
 } from '@/lib/db/queries';
@@ -220,14 +220,15 @@ export async function POST(request: Request) {
     }
 
     // Parallelize independent DB calls for lower latency
-    const [messageCount, chat, previousMessages, userData, areaContext] =
+    const [messageCount, chat, previousMessages, userData] =
       await Promise.all([
         getMessageCountByUserId({ id: session.user.id, differenceInHours: 24 }),
         getChatById({ id }),
         getMessagesByChatId({ id }),
         getUserById(session.user.id),
-        areaId ? getAreaContext({ areaId, userId: session.user.id }) : null,
+        // areaId ? getAreaContext({ areaId, userId: session.user.id }) : null, // DISABLED: Area removed
       ]);
+    const areaContext = null; // DISABLED: Area removed
     if (enableDetailedLogs) {
       safeLog.log('📊 Message count:', messageCount);
     }
@@ -665,7 +666,23 @@ export async function POST(request: Request) {
         const prefixedTools: Record<string, any> = {};
         for (const [toolName, toolDef] of Object.entries(tools || {})) {
           const prefixedName = `${modulePrefix}${toolName}`;
-          prefixedTools[prefixedName] = toolDef;
+
+          // Нормализуем inputSchema: добавляем type: 'object' если отсутствует
+          if (toolDef && typeof toolDef === 'object') {
+            const normalizedDef = { ...toolDef };
+            if (normalizedDef.parameters && typeof normalizedDef.parameters === 'object') {
+              // Если parameters не имеет type: 'object', добавляем
+              if (!normalizedDef.parameters.type) {
+                normalizedDef.parameters = {
+                  type: 'object',
+                  ...normalizedDef.parameters,
+                };
+              }
+            }
+            prefixedTools[prefixedName] = normalizedDef;
+          } else {
+            prefixedTools[prefixedName] = toolDef;
+          }
         }
 
         Object.assign(dynamicMcpTools, prefixedTools);

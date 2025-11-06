@@ -5,7 +5,10 @@ import { generateUUID } from '@/lib/utils';
 import DataStreamHandler from '@/components/data-stream-handler';
 import { auth } from '../(auth)/auth';
 import { redirect } from 'next/navigation';
-import { getAreaMeta, getRecentChatsForUser } from '@/lib/db/queries';
+import {
+  // getAreaMeta, // DISABLED: Area removed
+  getRecentChatsForUser
+} from '@/lib/db/queries';
 import type { AreaMeta } from '@/lib/types/area';
 
 export default async function Page({
@@ -29,6 +32,8 @@ export default async function Page({
         ? areaIdParam[0]
         : undefined;
 
+  // DISABLED: Area removed
+  /*
   let areaMeta: AreaMeta | undefined;
 
   if (areaId) {
@@ -43,6 +48,8 @@ export default async function Page({
       areaId = undefined;
     }
   }
+  */
+  const areaMeta = undefined; // DISABLED: Area removed
 
   const cookieStore = await cookies();
   const modelIdFromCookie = cookieStore.get('chat-model');

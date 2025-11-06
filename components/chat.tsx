@@ -29,7 +29,7 @@ import type { Session } from 'next-auth';
 import type { AreaMeta } from '@/lib/types/area';
 import { Artifact } from './artifact';
 import { Messages } from './messages';
-import { MultimodalInputV2 } from './multimodal-input-v2';
+import { MultimodalInputV4 } from './multimodal-input-v4';
 import { getChatHistoryPaginationKey } from './sidebar-history';
 import type { VisibilityType } from './visibility-selector';
 import { generateUUID } from '@/lib/utils';
@@ -324,7 +324,7 @@ export default function Chat({
                 </Button>
               </div>
             </div>
-            <MultimodalInputV2
+            <MultimodalInputV4
               attachments={attachments}
               chatId={id}
               input={input}

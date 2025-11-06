@@ -1,5 +1,8 @@
 import { notFound } from 'next/navigation';
-import { getMessageWithAnalytics, getAreasForMessage } from '@/lib/db/queries';
+import {
+  getMessageWithAnalytics,
+  // getAreasForMessage // DISABLED: Area removed
+} from '@/lib/db/queries';
 import { MessagePortalWrapper } from './client-wrapper';
 import type {
   MessageAuthor,
@@ -29,6 +32,8 @@ export default async function MessagePage({ params }: PageProps) {
   const message = messageData;
   const analytics = messageData.analytics;
 
+  // DISABLED: Area removed
+  /*
   // Получаем комнаты где используется сообщение (если авторизован)
   let messageAreas: Array<{ area: any; addedAt: Date }> = [];
   if (session?.user?.id) {
@@ -41,6 +46,8 @@ export default async function MessagePage({ params }: PageProps) {
       console.error('Failed to get areas for message:', error);
     }
   }
+  */
+  const messageAreas: Array<{ area: any; addedAt: Date }> = []; // DISABLED: Area removed
 
   const author: MessageAuthor = {
     name: message.role === 'user' ? 'Вы' : 'Аврора',

@@ -32,121 +32,18 @@ export function HomeCards({
   areas = [],
   className,
 }: HomeCardsProps) {
-  // Mock данные для демонстрации - 9 чатов
-  const mockChats: ChatCard[] =
-    recentChats.length > 0
-      ? recentChats
-      : [
-          {
-            id: '1',
-            title: 'Обсуждение проекта Avrora',
-            lastMessage: 'Нужно доработать дизайн главной страницы',
-            timestamp: '2 мин назад',
-            unreadCount: 2,
-          },
-          {
-            id: '2',
-            title: 'Планирование функций',
-            lastMessage: 'Добавим анимации переходов',
-            timestamp: '1 час назад',
-          },
-          {
-            id: '3',
-            title: 'Техническая поддержка',
-            lastMessage: 'Пользователи жалуются на медленную загрузку',
-            timestamp: '3 часа назад',
-            unreadCount: 1,
-          },
-          {
-            id: '4',
-            title: 'Новые идеи',
-            lastMessage: 'Что если добавить голосовые сообщения?',
-            timestamp: '5 часов назад',
-          },
-          {
-            id: '5',
-            title: 'Баги и исправления',
-            lastMessage: 'Исправили проблему с авторизацией',
-            timestamp: '1 день назад',
-          },
-          {
-            id: '6',
-            title: 'UI/UX обсуждение',
-            lastMessage: 'Новый дизайн кнопок понравился всем',
-            timestamp: '2 дня назад',
-          },
-          {
-            id: '7',
-            title: 'Интеграции',
-            lastMessage: 'Подключили новый API для уведомлений',
-            timestamp: '3 дня назад',
-          },
-          {
-            id: '8',
-            title: 'Тестирование',
-            lastMessage: 'Все тесты прошли успешно',
-            timestamp: '4 дня назад',
-          },
-          {
-            id: '9',
-            title: 'Документация',
-            lastMessage: 'Обновили README с новыми инструкциями',
-            timestamp: '1 неделя назад',
-          },
-        ];
-
-  const mockAreas: AreaCard[] =
-    areas.length > 0
-      ? areas
-      : [
-          {
-            id: '1',
-            name: 'Разработка',
-            icon: '⚡',
-            color: '#f59e0b',
-            chatCount: 12,
-          },
-          {
-            id: '2',
-            name: 'Дизайн',
-            icon: '🎨',
-            color: '#8b5cf6',
-            chatCount: 8,
-          },
-          {
-            id: '3',
-            name: 'Маркетинг',
-            icon: '📈',
-            color: '#10b981',
-            chatCount: 5,
-          },
-          {
-            id: '4',
-            name: 'Продажи',
-            icon: '💰',
-            color: '#ef4444',
-            chatCount: 3,
-          },
-          {
-            id: '5',
-            name: 'Поддержка',
-            icon: '🛠️',
-            color: '#06b6d4',
-            chatCount: 7,
-          },
-        ];
 
   return (
     <div className={cn('w-full max-w-5xl mx-auto space-y-6', className)}>
       {/* Недавние чаты - 3x3 сетка */}
-      {mockChats.length > 0 && (
+      {recentChats.length > 0 && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2, duration: 0.6 }}
         >
           <div className="grid grid-cols-3 gap-4">
-            {mockChats.map((chat, index) => (
+            {recentChats.map((chat, index) => (
               <motion.div
                 key={chat.id}
                 initial={{ opacity: 0, y: 20 }}
@@ -188,14 +85,14 @@ export function HomeCards({
       )}
 
       {/* Комнаты */}
-      {mockAreas.length > 0 && (
+      {areas.length > 0 && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4, duration: 0.6 }}
         >
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {mockAreas.map((area, index) => (
+            {areas.map((area, index) => (
               <motion.div
                 key={area.id}
                 initial={{ opacity: 0, y: 20 }}

@@ -6,7 +6,7 @@ import {
   getMessagesByChatId,
   getUserById,
   saveChat,
-  getAreaContext,
+  // getAreaContext, // DISABLED: Area removed
 } from '@/lib/db/queries';
 import { generateUUID } from '@/lib/utils';
 import { generateTitleFromUserMessage } from '@/app/(chat)/actions';
@@ -187,14 +187,15 @@ export async function POST(request: Request) {
       safeLog.log('👤 User type:', userType);
     }
 
-    const [messageCount, chat, previousMessages, userData, _areaContext] =
+    const [messageCount, chat, previousMessages, userData] =
       await Promise.all([
         getMessageCountByUserId({ id: session.user.id, differenceInHours: 24 }),
         getChatById({ id }),
         getMessagesByChatId({ id }),
         getUserById(session.user.id),
-        areaId ? getAreaContext({ areaId, userId: session.user.id }) : null,
+        // areaId ? getAreaContext({ areaId, userId: session.user.id }) : null, // DISABLED: Area removed
       ]);
+    const _areaContext = null; // DISABLED: Area removed
     if (enableDetailedLogs) {
       safeLog.log('📊 Message count:', messageCount);
     }

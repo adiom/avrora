@@ -6,8 +6,8 @@ import Chat from '@/components/chat';
 import {
   getChatById,
   getMessagesByChatIdPaginated,
-  getAreaIdForChat,
-  getAreaMeta,
+  // getAreaIdForChat, // DISABLED: Area removed
+  // getAreaMeta, // DISABLED: Area removed
 } from '@/lib/db/queries';
 import DataStreamHandler from '@/components/data-stream-handler';
 import { DEFAULT_CHAT_MODEL } from '@/lib/ai/models';
@@ -84,6 +84,8 @@ export default async function Page({
 
   let resolvedAreaId: string | undefined;
 
+  // DISABLED: Area removed
+  /*
   if (isOwner && rawAreaId) {
     resolvedAreaId = rawAreaId;
   } else if (isOwner && ownerId) {
@@ -109,6 +111,8 @@ export default async function Page({
       areaMeta = areaMetaData;
     }
   }
+  */
+  const areaMeta = undefined; // DISABLED: Area removed
 
   // Загружаем только последние 50 сообщений для бесконечного скролла
   const messagesFromDb = await getMessagesByChatIdPaginated({

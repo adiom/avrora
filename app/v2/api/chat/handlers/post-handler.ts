@@ -10,7 +10,7 @@ import {
   getUserById,
   saveChat,
   saveMessages,
-  getAreaContext,
+  // getAreaContext, // DISABLED: Area removed
   saveMessageAnalytics,
 } from '@/lib/db/queries';
 import { generateUUID } from '@/lib/utils';
@@ -60,14 +60,15 @@ export async function handlePostRequest(
   const userType: UserType = session.user.type;
 
   // Параллельные вызовы к БД для уменьшения задержки
-  const [messageCount, chat, previousMessages, userData, areaContext] =
+  const [messageCount, chat, previousMessages, userData] =
     await Promise.all([
       getMessageCountByUserId({ id: session.user.id, differenceInHours: 24 }),
       getChatById({ id }),
       getMessagesByChatId({ id }),
       getUserById(session.user.id),
-      areaId ? getAreaContext({ areaId, userId: session.user.id }) : null,
+      // areaId ? getAreaContext({ areaId, userId: session.user.id }) : null, // DISABLED: Area removed
     ]);
+  const areaContext = null; // DISABLED: Area removed
 
   // Проверка лимитов
   const userEntitlements = entitlementsByUserType[userType];

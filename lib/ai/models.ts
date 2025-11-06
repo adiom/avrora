@@ -184,7 +184,7 @@ export const MODEL_REGISTRY: Record<LanguageModelKey, ModelConfig> = {
     isVisibleInSelector: true,
     features: {
       streaming: true,
-      tools: true,
+      tools: false,
       vision: false,
       reasoning: false,
     },
