@@ -473,24 +473,38 @@ export async function saveSuperArtifact({
   visibility?: 'public' | 'private';
 }) {
   try {
-    // Сохраняем как document с расширенными метаданными
-    // В будущем можно создать отдельную таблицу superartifacts
-    return await db
+    // Маппинг типов на разрешённые в БД
+    const validKinds = ['text', 'code', 'image', 'sheet'];
+    let kind = type;
+
+    // Если тип не входит в разрешённые, маппим на ближайший
+    if (!validKinds.includes(type)) {
+      if (type === 'table') kind = 'sheet';
+      else if (['react', 'python', 'node', 'javascript', 'typescript'].includes(type)) kind = 'code';
+      else if (['diagram', 'music', 'video', '3d'].includes(type)) kind = 'text';
+      else kind = 'text'; // По умолчанию
+    }
+
+    // Сохраняем как document
+    const result = await db
       .insert(document)
       .values({
         id,
         title,
-        kind: type as ArtifactKind, // Временно маппим на существующие типы
+        kind: kind as 'text' | 'code' | 'image' | 'sheet',
         content,
         userId,
         visibility,
         createdAt: new Date(),
-        // Сохраняем метаданные в поле content как JSON если они есть
-        // В будущем добавим поле metadata в схему
       })
       .returning();
+
+    // Сохраняем метаданные отдельно если нужно
+    // В будущем можно добавить таблицу document_metadata
+
+    return result[0];
   } catch (error) {
-    console.error('Failed to save SuperArtifact in database');
+    console.error('Failed to save SuperArtifact in database:', error);
     throw error;
   }
 }
@@ -1193,6 +1207,40 @@ export async function updateDocumentVisibilityById({
       .where(eq(document.id, documentId));
   } catch (error) {
     console.error('Failed to update document visibility in database');
+    throw error;
+  }
+}
+
+/**
+ * Обновляет документ в БД
+ * Поддерживает частичное обновление
+ */
+export async function updateDocument({
+  id,
+  title,
+  content,
+  kind,
+  visibility,
+}: {
+  id: string;
+  title?: string;
+  content?: string;
+  kind?: 'text' | 'code' | 'image' | 'sheet';
+  visibility?: 'private' | 'public';
+}) {
+  try {
+    const updateData: any = {};
+    if (title !== undefined) updateData.title = title;
+    if (content !== undefined) updateData.content = content;
+    if (kind !== undefined) updateData.kind = kind;
+    if (visibility !== undefined) updateData.visibility = visibility;
+
+    return await db
+      .update(document)
+      .set(updateData)
+      .where(eq(document.id, id));
+  } catch (error) {
+    console.error('Failed to update document in database');
     throw error;
   }
 }

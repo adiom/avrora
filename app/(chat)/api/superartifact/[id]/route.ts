@@ -6,7 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/app/(auth)/auth';
-import { getDocumentById } from '@/lib/db/queries';
+import { getDocumentsById } from '@/lib/db/queries';
 
 export async function GET(
   request: NextRequest,
@@ -24,7 +24,8 @@ export async function GET(
     const documentId = params.id;
 
     // Получаем документ
-    const document = await getDocumentById({ id: documentId });
+    const documents = await getDocumentsById({ id: documentId });
+    const document = documents[0];
 
     if (!document) {
       return NextResponse.json(
@@ -51,34 +52,13 @@ export async function GET(
     const response = {
       id: document.id,
       title: document.title,
-      type: document.type,
+      kind: document.kind,
       content: document.content,
-      language: document.language,
-      metadata: document.metadata || {},
       visibility: document.visibility,
       userId: document.userId,
       createdAt: document.createdAt,
-      updatedAt: document.updatedAt,
       isOwner,
-
-      // Добавляем статистику
-      stats: {
-        views: (document.metadata as any)?.views || 0,
-        executions: (document.metadata as any)?.executions || 0,
-        versions: (document.metadata as any)?.versions?.length || 0,
-        suggestions: (document.metadata as any)?.suggestions?.length || 0,
-      },
     };
-
-    // Увеличиваем счётчик просмотров
-    if (!isOwner) {
-      const metadata = document.metadata as any || {};
-      metadata.views = (metadata.views || 0) + 1;
-      // В фоне обновляем счётчик (не ждём)
-      import('@/lib/db/queries').then(({ updateDocument }) =>
-        updateDocument({ id: documentId, metadata }).catch(console.error)
-      );
-    }
 
     return NextResponse.json(response);
   } catch (error) {

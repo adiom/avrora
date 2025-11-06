@@ -9,7 +9,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/app/(auth)/auth';
-import { getDocumentById, updateDocumentExecutionResult } from '@/lib/db/queries';
+import { getDocumentsById } from '@/lib/db/queries';
 
 interface ExecuteRequest {
   documentId: string;
@@ -126,7 +126,9 @@ export async function POST(request: NextRequest) {
     const { documentId, code, language } = body;
 
     // Проверяем доступ к документу
-    const document = await getDocumentById({ id: documentId });
+    const documents = await getDocumentsById({ id: documentId });
+    const document = documents[0];
+
     if (!document || document.userId !== session.user.id) {
       return NextResponse.json(
         { error: 'Document not found or access denied' },
@@ -137,11 +139,8 @@ export async function POST(request: NextRequest) {
     // Выполняем код
     const result = await executeCode(code, language);
 
-    // Сохраняем результат
-    await updateDocumentExecutionResult({
-      documentId,
-      executionResult: result,
-    });
+    // В будущем можно сохранить результат в метаданных документа
+    // Пока просто возвращаем результат
 
     return NextResponse.json({
       success: true,

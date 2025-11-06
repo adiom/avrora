@@ -22,11 +22,11 @@ import {
 } from '@/lib/db/queries';
 import { generateUUID } from '@/lib/utils';
 import { generateTitleFromUserMessage } from '../../actions';
-import { createDocument } from '@/lib/ai/tools/create-document';
-import { updateDocument } from '@/lib/ai/tools/update-document';
-import { requestSuggestions } from '@/lib/ai/tools/request-suggestions';
+//import { createDocument } from '@/lib/ai/tools/create-document';
+//import { updateDocument } from '@/lib/ai/tools/update-document';
+//import { requestSuggestions } from '@/lib/ai/tools/request-suggestions';
 import { getWeather } from '@/lib/ai/tools/get-weather';
-import { createSuperArtifact } from '@/lib/ai/tools/create-super-artifact-simple';
+import { createSuperArtifact } from '@/lib/ai/tools/create-super-artifact';
 // import { parseUrl } from '@/lib/ai/tools/parse-url';
 import { isProductionEnvironment } from '@/lib/constants';
 // import { mcpDeepresearch } from '@/lib/ai/tools/mcp-deepresearch';
@@ -738,19 +738,6 @@ export async function POST(request: Request) {
         ),
       }),
 
-      // Старые артефакты (будут удалены после миграции)
-      createDocument: createDocument({
-        session,
-        defaultBrief: buildArtifactBrief(
-          uiMessages
-            .slice(-8)
-            .map((m) => ({ role: m.role, parts: m.parts ?? [] })),
-        ),
-      }),
-      updateDocument: updateDocument({ session }),
-      requestSuggestions: requestSuggestions({ session }),
-
-      updateSuggestions: updateSuggestionsTool,
       generateInterestsFromMemory,
       //exploreCodebase: exploreCodebaseTool,
       //manageContent: manageContentTool,

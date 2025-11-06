@@ -12,13 +12,13 @@ import type { Session } from 'next-auth';
 import { StreamManager } from '@/lib/superartifact/core/StreamManager';
 import { saveSuperArtifact } from '@/lib/db/queries';
 import { myProvider } from '@/lib/ai/providers';
-import { smoothStream, streamText, streamObject } from 'ai';
+import { streamText, streamObject } from 'ai';
 import type { ArtifactBrief } from '@/lib/ai/brief';
 import { makeSystemFromBrief } from '@/lib/ai/brief';
 
 interface CreateSuperArtifactProps {
   session: Session;
-  dataStream: UIMessageStreamWriter;
+  dataStream?: UIMessageStreamWriter;
   defaultBrief?: ArtifactBrief;
 }
 
@@ -103,6 +103,39 @@ const ARTIFACT_CONFIGS = {
     streaming: false,
     useOpenRouter: true,
   },
+  node: {
+    name: 'Node.js приложение',
+    icon: '🟢',
+    model: 'artifact-model',
+    systemPrompt: 'Создай минимальное Node.js приложение (TypeScript предпочтительно) с package.json, инструкциями по запуску и комментариями.',
+    streaming: 'line',
+    schema: z.object({
+      code: z.string(),
+      dependencies: z.record(z.string()).optional(),
+      scripts: z.record(z.string()).optional(),
+    }),
+  },
+  music: {
+    name: 'Музыка',
+    icon: '🎵',
+    model: 'artifact-model',
+    systemPrompt: 'Сгенерируй музыкальную последовательность (ABC / MusicXML / LilyPond) с описанием жанра и настроения.',
+    streaming: 'line',
+  },
+  video: {
+    name: 'Видео сценарий',
+    icon: '🎬',
+    model: 'artifact-model',
+    systemPrompt: 'Создай сценарий видео: сцены, таймкоды, визуальные подсказки, диалоги.',
+    streaming: 'word',
+  },
+  '3d': {
+    name: '3D модель',
+    icon: '🧊',
+    model: 'artifact-model',
+    systemPrompt: 'Опиши 3D модель и предоставь код (Three.js компонент или glTF JSON) для рендера.',
+    streaming: 'line',
+  },
 } as const;
 
 export const createSuperArtifact = ({
@@ -136,26 +169,35 @@ export const createSuperArtifact = ({
     }),
     execute: async ({ title, type, brief, language, framework, enableCollaboration, enableExecution }) => {
       const id = generateUUID();
+      let aggregatedContent = '';
+
       const streamManager = new StreamManager({
         enableSpeculation: true,
-        throttleMs: 30, // Быстрее для лучшего UX
+        throttleMs: 30,
         onDelta: (delta) => {
-          // Отправляем дельту в поток данных
-          (dataStream as any).write({
-            type: 'data',
-            value: [delta],
-          });
+          if (delta.type === 'content-delta' && typeof delta.content === 'string') {
+            aggregatedContent += delta.content;
+          }
+          if (dataStream) {
+            (dataStream as any).write({ type: 'data', value: [delta] });
+          }
         },
         onError: (error) => {
           console.error('❌ StreamManager error:', error);
+          if (dataStream) {
+            (dataStream as any).write({
+              type: 'data',
+              value: [
+                { type: 'superartifact-status', content: 'error' },
+                { type: 'superartifact-error', content: error.message },
+              ],
+            });
+          }
         },
       });
 
-      try {
-        // Начинаем стриминг
-        streamManager.start();
-
-        // Отправляем метаданные
+      // Инициализация до старта стрима (AI SDK v5 event style)
+      if (dataStream) {
         (dataStream as any).write({
           type: 'data',
           value: [
@@ -163,6 +205,10 @@ export const createSuperArtifact = ({
             { type: 'superartifact-status', content: 'initializing' },
           ],
         });
+      }
+
+      try {
+        streamManager.start();
 
         // Получаем конфигурацию для типа
         const config = ARTIFACT_CONFIGS[type as keyof typeof ARTIFACT_CONFIGS] || ARTIFACT_CONFIGS.text;
@@ -179,7 +225,10 @@ ${framework ? `Фреймворк: ${framework}` : ''}
 
         // Генерируем контент
         if (type === 'image') {
-          // Специальная обработка для изображений через OpenRouter
+          // Генерация изображения через OpenRouter
+          if (!process.env.OPENROUTER_API_KEY) {
+            throw new Error('OPENROUTER_API_KEY не установлен');
+          }
           const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
             method: 'POST',
             headers: {
@@ -211,16 +260,19 @@ ${framework ? `Фреймворк: ${framework}` : ''}
             throw new Error('No images generated');
           }
 
-          const base64Data = images[0].image_url.url.split(',')[1];
+          const imageUrl = images[0].image_url?.url ?? '';
+          const base64Data = imageUrl.includes(',') ? imageUrl.split(',')[1] : imageUrl;
+          aggregatedContent = base64Data;
           streamManager.addToken(base64Data);
 
         } else if (config.schema) {
-          // Генерация структурированного контента
+          // Структурированная генерация (AI SDK v5)
           const { fullStream } = streamObject({
             model: myProvider.languageModel(config.model),
+            schema: config.schema,
             system: systemPrompt,
             prompt: title,
-            schema: config.schema,
+            temperature: 0.7,
           });
 
           for await (const delta of fullStream) {
@@ -228,6 +280,7 @@ ${framework ? `Фреймворк: ${framework}` : ''}
               const content = JSON.stringify(delta.object, null, 2);
               const tokens = content.split('');
               streamManager.addTokens(tokens);
+              aggregatedContent = content;
             }
           }
 
@@ -238,7 +291,7 @@ ${framework ? `Фреймворк: ${framework}` : ''}
             system: systemPrompt,
             prompt: title,
             temperature: 0.7,
-            experimental_transform: config.streaming ? smoothStream({ chunking: config.streaming as any }) : undefined,
+            // experimental_transform: config.streaming ? smoothStream({ chunking: config.streaming as any }) : undefined,
           });
 
           for await (const delta of fullStream) {
@@ -257,7 +310,7 @@ ${framework ? `Фреймворк: ${framework}` : ''}
             id,
             title,
             type,
-            content: streamManager.getMetrics().totalTokens > 0 ? 'generated' : '',
+            content: aggregatedContent,
             userId: session.user.id,
             metadata: {
               language,
@@ -265,41 +318,46 @@ ${framework ? `Фреймворк: ${framework}` : ''}
               enableCollaboration,
               enableExecution,
               brief: brief ?? defaultBrief,
+              metrics: streamManager.getMetrics(),
+              createdAt: new Date().toISOString(),
             },
           });
         }
 
-        // Отправляем финальный статус
-        (dataStream as any).write({
-          type: 'data',
-          value: [
-            { type: 'superartifact-status', content: 'completed' },
-            { type: 'superartifact-metrics', content: streamManager.getMetrics() },
-          ],
-        });
+                // Отправляем финальный статус
+                if (dataStream) {
+                  (dataStream as any).write({
+                    type: 'data',
+                    value: [
+                      { type: 'superartifact-status', content: 'completed' },
+                      { type: 'superartifact-metrics', content: streamManager.getMetrics() },
+                    ],
+                  });
+                }
 
         return {
           id,
           title,
           type,
           status: 'completed',
+          content: aggregatedContent,
           metrics: streamManager.getMetrics(),
         };
 
       } catch (error) {
         console.error('❌ Error in createSuperArtifact:', error);
         streamManager.error(error instanceof Error ? error : new Error('Unknown error'));
-
-        (dataStream as any).write({
-          type: 'data',
-          value: [
-            { type: 'superartifact-status', content: 'error' },
-            { type: 'superartifact-error', content: error instanceof Error ? error.message : 'Unknown error' },
-          ],
-        });
-
+        if (dataStream) {
+          (dataStream as any).write({
+            type: 'data',
+            value: [
+              { type: 'superartifact-status', content: 'error' },
+              { type: 'superartifact-error', content: error instanceof Error ? error.message : 'Unknown error' },
+              { type: 'superartifact-metrics', content: streamManager.getMetrics() },
+            ],
+          });
+        }
         throw error;
-
       } finally {
         streamManager.dispose();
       }
