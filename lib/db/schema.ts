@@ -81,7 +81,7 @@ export const chat = pgTable('Chat', {
     .default('private'),
   hidden: boolean('hidden').notNull().default(false),
   isAvroraReflection: boolean('isAvroraReflection').notNull().default(false),
-  areaId: uuid('areaId').references(() => area.id, { onDelete: 'set null' }),
+  // areaId: uuid('areaId').references(() => area.id, { onDelete: 'set null' }),
 });
 
 export type Chat = InferSelectModel<typeof chat>;
@@ -231,6 +231,8 @@ export const magicToken = pgTable('MagicToken', {
 
 export type MagicToken = InferSelectModel<typeof magicToken>;
 
+// DISABLED: Area functionality temporarily disabled
+/*
 export const area = pgTable('Area', {
   id: uuid('id').primaryKey().notNull().defaultRandom(),
   userId: uuid('userId')
@@ -300,6 +302,7 @@ export const areaItem = pgTable(
 );
 
 export type AreaItem = InferSelectModel<typeof areaItem>;
+*/
 
 export const auroraSuggestion = pgTable('AvroraSuggestion', {
   id: uuid('id').primaryKey().notNull().defaultRandom(),

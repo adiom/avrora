@@ -122,11 +122,8 @@ function LoginContent() {
           startTransition(() => {
             formAction(formData);
           });
-        } else {
         }
-      } else {
       }
-    } else {
     }
   }, [formAction, loginTriggered]);
 

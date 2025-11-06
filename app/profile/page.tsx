@@ -1,12 +1,12 @@
 import { redirect } from 'next/navigation';
 import { auth } from '../(auth)/auth';
-import { getUser, listAreas } from '@/lib/db/queries';
+import { getUser } from '@/lib/db/queries'; // removed listAreas
 import { guestRegex } from '@/lib/constants';
 import { ProfileForm } from '@/components/profile/profile-form';
 import { McpModules } from '@/components/profile/mcp-modules';
 import { BillingSection } from '@/components/profile/billing-section';
 import { TelegramLink } from '@/components/profile/telegram-link';
-import { AreasSection } from '@/components/profile/areas-section';
+// import { AreasSection } from '@/components/profile/areas-section';
 
 export default async function ProfilePage() {
   const session = await auth();
@@ -29,9 +29,9 @@ export default async function ProfilePage() {
     redirect('/');
   }
 
-  const areas = await listAreas({
-    userId: user.id,
-  });
+  // const areas = await listAreas({
+  //   userId: user.id,
+  // });
 
   return (
     <div className="container mx-auto py-8 px-4 max-w-4xl">
@@ -59,8 +59,8 @@ export default async function ProfilePage() {
           {/* Биллинг */}
           <BillingSection />
 
-          {/* Области */}
-          <AreasSection initialAreas={areas} />
+          {/* Области - DISABLED */}
+          {/* <AreasSection initialAreas={areas} /> */}
         </div>
       </div>
     </div>

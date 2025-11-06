@@ -7,7 +7,7 @@ import { avroraInterests } from '../lib/db/schema';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const postgresLib = require('postgres');
 
-let client: any | null = null;
+let client: Record<string, unknown> | null = null;
 
 function getClient() {
   if (!client) {

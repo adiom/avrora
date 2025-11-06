@@ -5,22 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1760854217328,
-      "tag": "0000_whole_komodo",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1761505116564,
-      "tag": "0001_organic_agent_zero",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1762272920101,
-      "tag": "0002_gray_mad_thinker",
+      "when": 1762409814575,
+      "tag": "0000_stale_captain_stacy",
       "breakpoints": true
     }
   ]

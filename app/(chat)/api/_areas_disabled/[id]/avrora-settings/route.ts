@@ -121,7 +121,7 @@ export async function PATCH(request: NextRequest, context: Params) {
       'analytical',
     ];
 
-    const updates: any = {};
+    const updates: Record<string, unknown> = {};
 
     if (body.responseFrequency !== undefined) {
       if (!allowedFrequencies.includes(body.responseFrequency)) {

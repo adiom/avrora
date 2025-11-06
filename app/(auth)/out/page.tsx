@@ -22,7 +22,7 @@ export default function LogoutPage() {
     }, 1000); // 1 second delay before auto-logout
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [handleLogout]);
 
   return (
     <div className="flex h-dvh w-screen items-start pt-12 md:pt-0 md:items-center justify-center bg-background">

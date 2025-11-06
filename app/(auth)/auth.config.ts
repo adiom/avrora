@@ -10,7 +10,7 @@ export const authConfig = {
     // while this file is also used in non-Node.js environments
   ],
   callbacks: {
-    async signIn({ user, account, profile }) {
+    signIn() {
       return true;
     },
   },

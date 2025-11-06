@@ -31,9 +31,9 @@ import {
   type Chat,
   type Document,
   stream,
-  area,
-  areaItem,
-  type Area,
+  // area,
+  // areaItem,
+  // type Area,
   inboxContact,
   inboxMessage,
   type InboxContact,
@@ -48,12 +48,12 @@ import {
 } from './schema';
 import type { McpModule, BillingInfo } from '../types/profile';
 import type { MessageAnalyticsData } from '../types/analytics';
-import type {
-  AreaSummary,
-  AreaItemDetails,
-  AreaMeta,
-  AreaResourceType,
-} from '../types/area';
+// import type {
+//   AreaSummary,
+//   AreaItemDetails,
+//   AreaMeta,
+//   AreaResourceType,
+// } from '../types/area';
 import type { ArtifactKind } from '@/components/artifact';
 import type { VisibilityType } from '@/components/visibility-selector';
 import { ChatSDKError } from '../errors';

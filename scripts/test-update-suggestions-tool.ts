@@ -10,14 +10,13 @@ import { generateSuggestionsFromInterests } from '../lib/ai/tools/generate-sugge
 async function testUpdateSuggestionsTool() {
   try {
     const suggestions = await generateSuggestionsFromInterests();
-    suggestions.forEach((_s, _i) => {});
+    // suggestions.forEach((_s, _i) => {});
     const result = await updateSuggestionsTool.execute({
       reason: 'Тестирование нового tool для обновления предложений',
     });
 
-    if (result.success) {
-    } else {
-    }
+    // if (result.success) {}
+    // else {}
   } catch (error) {
     console.error('❌ Ошибка тестирования:', error);
   }

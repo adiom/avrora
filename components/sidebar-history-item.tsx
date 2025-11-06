@@ -26,7 +26,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { memo } from 'react';
 import { useChatVisibility } from '@/hooks/use-chat-visibility';
-import { AreaMenu } from '@/components/area-menu';
+// import { AreaMenu } from '@/components/area-menu';
 import { FolderIcon } from 'lucide-react';
 
 // ID специального пользователя guest для просмотра всех гостевых чатов
@@ -88,6 +88,7 @@ const PureChatItem = ({
         </DropdownMenuTrigger>
 
         <DropdownMenuContent side="bottom" align="end">
+          {/* DISABLED: Area functionality
           <DropdownMenuSub>
             <DropdownMenuSubTrigger className="cursor-pointer">
               <FolderIcon className="h-4 w-4" />
@@ -103,6 +104,7 @@ const PureChatItem = ({
               </DropdownMenuSubContent>
             </DropdownMenuPortal>
           </DropdownMenuSub>
+          */}
 
           <DropdownMenuSub>
             <DropdownMenuSubTrigger className="cursor-pointer">

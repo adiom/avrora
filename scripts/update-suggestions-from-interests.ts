@@ -11,7 +11,7 @@ async function updateSuggestionsFromInterests() {
     if (suggestions.length === 0) {
       return;
     }
-    suggestions.forEach((_suggestion, _index) => {});
+    // suggestions.forEach((_suggestion, _index) => {});
 
     // Создаем новый набор предложений (старые деактивируются)
     const _newSuggestions = await createSuggestionSet(suggestions);
