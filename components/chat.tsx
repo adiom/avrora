@@ -32,6 +32,7 @@ import { MultimodalInputV4 } from './multimodal-input-v4';
 import { getChatHistoryPaginationKey } from './sidebar-history';
 import type { VisibilityType } from './visibility-selector';
 import { generateUUID } from '@/lib/utils';
+import { SuperArtifactModal } from './superartifact-modal';
 
 export default function Chat({
   id,
@@ -202,6 +203,17 @@ export default function Chat({
   const isArtifactVisible = useArtifactSelector((state) => state.isVisible);
   const router = useRouter();
 
+  // Состояние для SuperArtifact модалки
+  const [superArtifactModal, setSuperArtifactModal] = useState<{
+    isOpen: boolean;
+    artifact?: {
+      id: string;
+      type: string;
+      title: string;
+      content: string;
+    };
+  }>({ isOpen: false });
+
   const handleDeleteChat = async () => {
     if (!confirm('Удалить этот чат?')) {
       return;
@@ -259,6 +271,39 @@ export default function Chat({
     setMessages,
     chatId: id,
   });
+
+  // Обработчики событий для SuperArtifact
+  useEffect(() => {
+    const handleOpenSuperArtifactModal = (event: CustomEvent) => {
+      console.log('[Chat] Received openSuperArtifactModal event:', event.detail);
+      setSuperArtifactModal({
+        isOpen: true,
+        artifact: event.detail
+      });
+      console.log('[Chat] SuperArtifact modal state updated');
+    };
+
+    const handleSuperArtifactStatus = (event: CustomEvent) => {
+      console.log('SuperArtifact status:', event.detail);
+    };
+
+    const handleSuperArtifactError = (event: CustomEvent) => {
+      console.error('SuperArtifact error:', event.detail);
+      alert(`Ошибка SuperArtifact: ${event.detail}`);
+    };
+
+    // Регистрируем обработчики
+    window.addEventListener('openSuperArtifactModal', handleOpenSuperArtifactModal as EventListener);
+    window.addEventListener('superArtifactStatus', handleSuperArtifactStatus as EventListener);
+    window.addEventListener('superArtifactError', handleSuperArtifactError as EventListener);
+
+    // Очистка при размонтировании
+    return () => {
+      window.removeEventListener('openSuperArtifactModal', handleOpenSuperArtifactModal as EventListener);
+      window.removeEventListener('superArtifactStatus', handleSuperArtifactStatus as EventListener);
+      window.removeEventListener('superArtifactError', handleSuperArtifactError as EventListener);
+    };
+  }, []);
 
   return (
     <>
@@ -375,6 +420,12 @@ export default function Chat({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <SuperArtifactModal
+        isOpen={superArtifactModal.isOpen}
+        onClose={() => setSuperArtifactModal({ isOpen: false })}
+        artifact={superArtifactModal.artifact}
+      />
     </>
   );
 }

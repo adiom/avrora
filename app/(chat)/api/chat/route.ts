@@ -749,6 +749,8 @@ export async function POST(request: Request) {
 
     const _mcpToolsList = Object.keys(dynamicMcpTools);
     const _allToolsList = Object.keys(toolsConfig);
+    console.log('[API] Available tools:', _allToolsList);
+    console.log('[API] createSuperArtifact tool configured:', !!toolsConfig.createSuperArtifact);
     logModuleSummary();
 
     // Определяем, является ли модель reasoning-моделью

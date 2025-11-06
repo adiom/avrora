@@ -168,8 +168,10 @@ export const createSuperArtifact = ({
       enableExecution: z.boolean().default(true),
     }),
     execute: async ({ title, type, brief, language, framework, enableCollaboration, enableExecution }) => {
+      console.log('[SuperArtifact] TOOL EXECUTED!', { title, type, brief, language, framework, enableCollaboration, enableExecution });
       const id = generateUUID();
       let aggregatedContent = '';
+      console.log('[SuperArtifact] START', { id, type, title, language, framework });
 
       const streamManager = new StreamManager({
         enableSpeculation: true,
@@ -198,20 +200,30 @@ export const createSuperArtifact = ({
 
       // Инициализация до старта стрима (AI SDK v5 event style)
       if (dataStream) {
+        console.log('[SuperArtifact] Sending initial events', { id, type, title });
+        const events = [
+          { type: 'superartifact-init', content: { id, type, title } },
+          { type: 'superartifact-status', content: 'initializing' },
+          // Сигнал фронтенду открыть модалку сразу (раньше чем завершится генерация)
+          { type: 'superartifact-open', content: { id, type, title } },
+        ];
+        console.log('[SuperArtifact] Events to send:', events);
         (dataStream as any).write({
           type: 'data',
-          value: [
-            { type: 'superartifact-init', content: { id, type, title } },
-            { type: 'superartifact-status', content: 'initializing' },
-          ],
+          value: events,
         });
+        console.log('[SuperArtifact] Events sent to dataStream');
+      } else {
+        console.log('[SuperArtifact] NO dataStream available!');
       }
 
       try {
         streamManager.start();
+        console.log('[SuperArtifact] streamManager.start()', { id });
 
         // Получаем конфигурацию для типа
         const config = ARTIFACT_CONFIGS[type as keyof typeof ARTIFACT_CONFIGS] || ARTIFACT_CONFIGS.text;
+        console.log('[SuperArtifact] config resolved', { id, type, model: config.model, hasSchema: !!config.schema, streamingMode: config.streaming });
 
         // Строим системный промпт
         const systemPrompt = `${makeSystemFromBrief(brief ?? defaultBrief, type)}
@@ -222,6 +234,7 @@ ${language ? `Язык программирования: ${language}` : ''}
 ${framework ? `Фреймворк: ${framework}` : ''}
 
 ВАЖНО: Создай полноценный, готовый к использованию артефакт.`;
+        console.log('[SuperArtifact] systemPrompt length', { id, length: systemPrompt.length });
 
         // Генерируем контент
         if (type === 'image') {
@@ -229,6 +242,7 @@ ${framework ? `Фреймворк: ${framework}` : ''}
           if (!process.env.OPENROUTER_API_KEY) {
             throw new Error('OPENROUTER_API_KEY не установлен');
           }
+          console.log('[SuperArtifact] image generation begin', { id, model: config.model });
           const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
             method: 'POST',
             headers: {
@@ -264,24 +278,44 @@ ${framework ? `Фреймворк: ${framework}` : ''}
           const base64Data = imageUrl.includes(',') ? imageUrl.split(',')[1] : imageUrl;
           aggregatedContent = base64Data;
           streamManager.addToken(base64Data);
+          console.log('[SuperArtifact] image token streamed', { id, size: base64Data.length });
 
         } else if (config.schema) {
-          // Структурированная генерация (AI SDK v5)
-          const { fullStream } = streamObject({
-            model: myProvider.languageModel(config.model),
-            schema: config.schema,
-            system: systemPrompt,
-            prompt: title,
-            temperature: 0.7,
-          });
-
-          for await (const delta of fullStream) {
-            if (delta.type === 'object') {
-              const content = JSON.stringify(delta.object, null, 2);
-              const tokens = content.split('');
-              streamManager.addTokens(tokens);
-              aggregatedContent = content;
+          console.log('[SuperArtifact] structured generation attempt', { id });
+          try {
+            const { fullStream } = streamObject({
+              model: myProvider.languageModel(config.model),
+              schema: config.schema, // zod/v3 schema as per ai-sdk docs
+              system: systemPrompt,
+              prompt: title,
+              temperature: 0.7,
+            });
+            for await (const delta of fullStream) {
+              if (delta.type === 'object') {
+                const content = JSON.stringify(delta.object, null, 2);
+                const tokens = content.split('');
+                streamManager.addTokens(tokens);
+                aggregatedContent = content;
+                console.log('[SuperArtifact] structured object received', { id, length: content.length });
+              } else {
+                console.log('[SuperArtifact] structured delta', { id, deltaType: (delta as any).type });
+              }
             }
+            console.log('[SuperArtifact] structured generation finished', { id, contentLength: aggregatedContent.length });
+          } catch (e) {
+            console.error('[SuperArtifact] structured generation error, fallback to text', { id, error: (e as Error).message });
+            const { fullStream } = streamText({
+              model: myProvider.languageModel(config.model),
+              system: systemPrompt,
+              prompt: title,
+              temperature: 0.7,
+            });
+            for await (const delta of fullStream) {
+              if (delta.type === 'text-delta') {
+                streamManager.addToken(delta.text);
+              }
+            }
+            console.log('[SuperArtifact] fallback text generation finished', { id, aggregatedLength: aggregatedContent.length });
           }
 
         } else {
@@ -299,10 +333,12 @@ ${framework ? `Фреймворк: ${framework}` : ''}
               streamManager.addToken(delta.text);
             }
           }
+          console.log('[SuperArtifact] plain text generation finished', { id, aggregatedLength: aggregatedContent.length });
         }
 
         // Завершаем стриминг
         streamManager.end();
+        console.log('[SuperArtifact] stream ended', { id, metrics: streamManager.getMetrics(), aggregatedLength: aggregatedContent.length });
 
         // Сохраняем в БД
         if (session?.user?.id) {
@@ -342,11 +378,24 @@ ${framework ? `Фреймворк: ${framework}` : ''}
           status: 'completed',
           content: aggregatedContent,
           metrics: streamManager.getMetrics(),
+          uiEvent: 'open-superartifact-modal',
+          modal: {
+            kind: 'superartifact',
+            action: 'open',
+            artifact: {
+              id,
+              title,
+              type,
+              content: aggregatedContent,
+              metrics: streamManager.getMetrics(),
+            },
+          },
         };
 
       } catch (error) {
         console.error('❌ Error in createSuperArtifact:', error);
         streamManager.error(error instanceof Error ? error : new Error('Unknown error'));
+        console.error('[SuperArtifact] error context', { id, aggregatedLength: aggregatedContent.length });
         if (dataStream) {
           (dataStream as any).write({
             type: 'data',
@@ -360,6 +409,7 @@ ${framework ? `Фреймворк: ${framework}` : ''}
         throw error;
       } finally {
         streamManager.dispose();
+        console.log('[SuperArtifact] disposed', { id });
       }
     },
   });

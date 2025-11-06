@@ -90,13 +90,6 @@ export default async function MessagePage({ params }: PageProps) {
             )}
           </div>
 
-          {/* Page title */}
-          <div className="flex-1 text-center">
-            <h1 className="text-sm font-medium text-slate-600 dark:text-slate-400">
-              Сообщение
-            </h1>
-          </div>
-
           {/* Placeholder for future actions */}
           <div className="w-20"></div>
         </div>

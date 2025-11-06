@@ -8,7 +8,6 @@
  */
 
 import { useEffect, useState, useCallback } from 'react';
-import { toast } from 'sonner';
 
 interface ArtifactState {
   id: string;
@@ -64,7 +63,6 @@ export default function SuperArtifactViewer({
         })
         .catch((err) => {
           console.error('Error loading artifact:', err);
-          toast.error('Не удалось загрузить артефакт');
         });
     }
   }, [documentId, initialState]);
@@ -89,13 +87,10 @@ export default function SuperArtifactViewer({
       setExecutionResult(result.result);
 
       if (result.result?.error) {
-        toast.error(`Ошибка выполнения: ${result.result.error}`);
       } else {
-        toast.success('Код выполнен успешно');
       }
     } catch (error) {
       console.error('Error executing code:', error);
-      toast.error('Не удалось выполнить код');
     } finally {
       setIsExecuting(false);
     }

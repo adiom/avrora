@@ -24,7 +24,12 @@ export type DataStreamDelta = {
     | 'url_analysis_error'
     | 'data-appendMessage'
     | 'data-usage'
-    | 'suggestion';
+    | 'suggestion'
+    | 'superartifact-init'
+    | 'superartifact-open'
+    | 'superartifact-status'
+    | 'superartifact-error'
+    | 'superartifact-metrics';
   content: any;
 };
 
@@ -36,6 +41,7 @@ export default function DataStreamHandler({ id }: { id: string }) {
 
   useEffect(() => {
     const dataStream = (chatHelpers as any)?.data as any[] | undefined;
+    console.log('[DataStreamHandler] useEffect triggered, dataStream:', dataStream?.length || 0, 'items');
     if (!dataStream?.length) {
       return;
     }
@@ -58,6 +64,30 @@ export default function DataStreamHandler({ id }: { id: string }) {
         const { status, message } = delta.content || {};
       }
       if (delta.type === 'url_analysis_error') {
+      }
+
+      // Обработка SuperArtifact событий
+      if (delta.type === 'superartifact-open') {
+        console.log('[DataStreamHandler] Received superartifact-open:', delta.content);
+        // Отправляем кастомное событие для открытия модалки
+        window.dispatchEvent(new CustomEvent('openSuperArtifactModal', {
+          detail: delta.content
+        }));
+        console.log('[DataStreamHandler] Dispatched openSuperArtifactModal event');
+      }
+
+      if (delta.type === 'superartifact-status') {
+        // Отправляем событие о статусе
+        window.dispatchEvent(new CustomEvent('superArtifactStatus', {
+          detail: delta.content
+        }));
+      }
+
+      if (delta.type === 'superartifact-error') {
+        // Отправляем событие об ошибке
+        window.dispatchEvent(new CustomEvent('superArtifactError', {
+          detail: delta.content
+        }));
       }
 
       const artifactDefinition = artifactDefinitions.find(

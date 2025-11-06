@@ -47,6 +47,19 @@ interface MessagePortalProps {
   className?: string;
 }
 
+// Helper function to get content type config for tool- prefixed types
+function getContentTypeConfig(type: string) {
+  if (type.startsWith('tool-')) {
+    return type.includes('result') || type === 'tool-result' 
+      ? { icon: Zap, color: 'yellow' }
+      : { icon: Cpu, color: 'orange' };
+  }
+  if (type === 'tool-invocation') {
+    return { icon: Cpu, color: 'orange' };
+  }
+  return contentTypes[type as keyof typeof contentTypes] || { icon: FileText, color: 'blue' };
+}
+
 // Типы контента с иконками и цветами
 const contentTypes = {
   text: { icon: FileText, color: 'blue' },
@@ -340,6 +353,50 @@ function PartRenderer({ part }: { part: any }) {
                 {typeof part.result === 'string'
                   ? part.result
                   : JSON.stringify(part.result, null, 2)}
+              </pre>
+            </div>
+          )}
+        </div>
+      );
+
+    case 'tool-invocation':
+      const toolInvocation = part.toolInvocation;
+      if (!toolInvocation) {
+        return (
+          <div className="text-muted-foreground">
+            Некорректный tool-invocation: отсутствует toolInvocation
+          </div>
+        );
+      }
+      const isResult = toolInvocation.state === 'result';
+      return (
+        <div className="bg-gray-100 dark:bg-gray-800 p-4 rounded-lg space-y-2">
+          <div className="flex items-center gap-2">
+            {isResult ? <Zap className="w-4 h-4" /> : <Cpu className="w-4 h-4" />}
+            <span className="font-mono text-sm">
+              {toolInvocation.toolName}
+            </span>
+            {toolInvocation.state && (
+              <Badge variant="outline" className="text-xs">
+                {toolInvocation.state}
+              </Badge>
+            )}
+          </div>
+          {toolInvocation.args && (
+            <div className="space-y-1">
+              <div className="text-xs text-muted-foreground">Input:</div>
+              <pre className="text-xs overflow-x-auto">
+                {JSON.stringify(toolInvocation.args, null, 2)}
+              </pre>
+            </div>
+          )}
+          {toolInvocation.result && (
+            <div className="mt-2 pt-2 border-t space-y-1">
+              <div className="text-xs text-muted-foreground">Output:</div>
+              <pre className="text-xs overflow-x-auto">
+                {typeof toolInvocation.result === 'string'
+                  ? toolInvocation.result
+                  : JSON.stringify(toolInvocation.result, null, 2)}
               </pre>
             </div>
           )}

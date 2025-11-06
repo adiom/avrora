@@ -2,6 +2,7 @@ import { getDocumentById } from '@/lib/db/queries';
 import { redirect } from 'next/navigation';
 import DocumentView from './document-view';
 import type { Metadata, ResolvingMetadata } from 'next';
+import { safeLog } from '@/lib/utils/safe-logger';
 
 interface PageProps {
   params: Promise<{
@@ -16,12 +17,12 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   try {
     const { id } = await params;
-    logger.info('Generating metadata for document', { id });
+    safeLog.info('Generating metadata for document', { id });
 
     const document = await getDocumentById({ id });
 
     if (!document) {
-      logger.warn('Document not found for metadata generation', { id });
+      safeLog.warn('Document not found for metadata generation', { id });
       return {
         title: 'Документ не найден',
         description: 'Запрашиваемый документ не существует или был удален.',
@@ -35,7 +36,7 @@ export async function generateMetadata(
       document.content?.slice(0, 160) || 'Документ без описания';
     const fullTitle = `${document.title} | Avrora`;
 
-    logger.info('Successfully generated metadata for document', {
+    safeLog.info('Successfully generated metadata for document', {
       id,
       title: fullTitle,
     });
@@ -97,7 +98,7 @@ export async function generateMetadata(
       },
     };
   } catch (error) {
-    logger.error('Error generating metadata for document', {
+    safeLog.error('Error generating metadata for document', {
       error: error instanceof Error ? error.message : 'Unknown error',
       stack: error instanceof Error ? error.stack : undefined,
       id: await (await params).id,
@@ -111,7 +112,7 @@ export async function generateMetadata(
 }
 
 export default async function DocumentPage({ params }: PageProps) {
-  const { id } = params;
+  const { id } = await params;
   const document = await getDocumentById({ id });
 
   if (!document) {

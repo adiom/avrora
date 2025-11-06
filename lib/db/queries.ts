@@ -525,14 +525,19 @@ export async function getDocumentsById({ id }: { id: string }) {
 }
 
 export async function getDocumentById({ id }: { id: string }) {
+  if (!id) {
+    console.error('Document ID is required but was undefined');
+    throw new Error('Document ID is required');
+  }
+  
   try {
-    const [selectedDocument] = await db
+    const documents = await db
       .select()
       .from(document)
       .where(eq(document.id, id))
       .orderBy(desc(document.createdAt));
 
-    return selectedDocument;
+    return documents[0] || null;
   } catch (error) {
     console.error('Failed to get document by id from database');
     throw error;
