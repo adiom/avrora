@@ -56,9 +56,17 @@ function formatUptime(seconds: number): string {
   return `${minutes}m`;
 }
 
+type SystemStatus = {
+  server: 'operational' | 'degraded' | 'error';
+  database: 'operational' | 'degraded' | 'error';
+  storage: 'operational' | 'degraded' | 'error';
+  uptime: number;
+  memory: { used: number; total: number; percentage: number };
+};
+
 export async function SystemStatusCard() {
-  let status;
-  let error = null;
+  let status: SystemStatus;
+  let error: string | null = null;
 
   try {
     status = await getSystemStatus();

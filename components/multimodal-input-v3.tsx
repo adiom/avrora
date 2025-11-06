@@ -184,7 +184,9 @@ export function MultimodalInputV3({
   const handleFileSelect = useCallback(
     async (event: React.ChangeEvent<HTMLInputElement>) => {
       const files = event.target.files;
-      if (!files || files.length === 0) return;
+      if (!files || files.length === 0) {
+        return;
+      }
 
       await uploadFiles(files);
 
@@ -205,8 +207,13 @@ export function MultimodalInputV3({
 
   const handleFormSubmit = useCallback(
     (event?: { preventDefault?: () => void }) => {
-      if (isLoading || disabled || (!input.trim() && attachments.length === 0))
+      if (
+        isLoading ||
+        disabled ||
+        (!input.trim() && attachments.length === 0)
+      ) {
         return;
+      }
 
       handleSubmit(event, {
         experimental_attachments: attachments,
@@ -215,14 +222,7 @@ export function MultimodalInputV3({
       // Clear attachments after submit
       setAttachments([]);
     },
-    [
-      isLoading,
-      disabled,
-      input,
-      attachments,
-      handleSubmit,
-      setAttachments,
-    ],
+    [isLoading, disabled, input, attachments, handleSubmit, setAttachments],
   );
 
   const handleKeyDown = useCallback(
@@ -351,10 +351,7 @@ export function MultimodalInputV3({
       </form>
 
       {/* Upload progress (fixed position) */}
-      <UploadProgress
-        queue={uploadQueue}
-        onCancel={cancelUpload}
-      />
+      <UploadProgress queue={uploadQueue} onCancel={cancelUpload} />
     </>
   );
 }

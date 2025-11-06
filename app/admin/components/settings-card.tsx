@@ -20,7 +20,7 @@ import { user as User } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { auth } from '@/app/(auth)/auth';
 
-interface Settings {
+interface AdminSettings {
   systemPrompt: string;
   autoReplyEnabled: boolean;
   maxTokens: number;
@@ -32,7 +32,7 @@ interface Settings {
   debugMode: boolean;
 }
 
-async function getSettings(): Promise<Settings> {
+async function getSettings(): Promise<AdminSettings> {
   // Get current user session to check if admin
   const session = await auth();
   const adminEmails = process.env.ADMIN_EMAILS?.split(',') || [];
@@ -93,7 +93,7 @@ export async function saveSettings(formData: FormData) {
 }
 
 export async function SettingsCard() {
-  let settings: Settings;
+  let settings: AdminSettings;
 
   try {
     settings = await getSettings();

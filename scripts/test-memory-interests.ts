@@ -121,7 +121,9 @@ async function testMemoryInterests() {
       userId: null,
       minSimilarity: 0.3,
     });
-    results.forEach((_r, _i) => {});
+    for (const _r of results) {
+      // noop
+    }
 
     // Тестируем генерацию интересов
     const { generateInterestsFromMemory } = await import(

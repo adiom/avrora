@@ -52,21 +52,8 @@ import { chatModels } from '@/lib/ai/models';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
 import type { Session } from 'next-auth';
 import { useRouter } from 'next/navigation';
-import useSWR from 'swr';
-import { fetcher } from '@/lib/utils';
-import { FolderIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MultimodalInputOrb } from './MultimodalInputOrb';
-
-type AreaSummary = {
-  area: {
-    id: string;
-    name: string;
-    icon: string | null;
-    color: string | null;
-  };
-  itemsCount: number;
-};
 
 interface MultimodalInputV2Props {
   chatId: string;
@@ -85,12 +72,10 @@ interface MultimodalInputV2Props {
   sendMessage: UseChatHelpers<UIMessage>['sendMessage'];
   className?: string;
   selectedVisibilityType: VisibilityType;
-  areaId?: string;
   selectedModelId: string;
   setSelectedModelId: (modelId: string) => void;
   session: Session;
   isHomePage?: boolean;
-  onAreaChange?: (areaId: string | undefined) => void;
 }
 
 export function MultimodalInputV2({
@@ -106,31 +91,16 @@ export function MultimodalInputV2({
   sendMessage,
   className,
   selectedVisibilityType,
-  areaId,
   selectedModelId,
   setSelectedModelId,
   session,
   isHomePage = false,
-  onAreaChange,
 }: MultimodalInputV2Props) {
   const router = useRouter();
   const [isDragging, setIsDragging] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
-  const [selectedAreaId, setSelectedAreaId] = useState<string | undefined>(
-    areaId,
-  );
   const userType = session?.user?.type || 'guest';
   const { availableChatModelIds } = entitlementsByUserType[userType];
-
-  const { data: areasResponse } = useSWR<{ areas: AreaSummary[] }>(
-    '/api/areas',
-    fetcher,
-    {
-      revalidateOnFocus: false,
-    },
-  );
-
-  const areasData = areasResponse?.areas ?? [];
 
   const allowedChatModelIds = useMemo(
     () => new Set(availableChatModelIds),
@@ -148,15 +118,6 @@ export function MultimodalInputV2({
       setSelectedModelId(modelId);
     },
     [setSelectedModelId],
-  );
-
-  const handleAreaSelect = useCallback(
-    (newAreaId: string) => {
-      const finalAreaId = newAreaId === 'none' ? undefined : newAreaId;
-      setSelectedAreaId(finalAreaId);
-      onAreaChange?.(finalAreaId);
-    },
-    [onAreaChange],
   );
 
   const handleDragOver = useCallback((e: DragEvent) => {
@@ -323,11 +284,6 @@ export function MultimodalInputV2({
             urlParams.set('attachments', JSON.stringify(allAttachments));
           }
 
-          // Добавляем areaId если выбран
-          if (selectedAreaId) {
-            urlParams.set('areaId', selectedAreaId);
-          }
-
           router.push(`/chat/${newChatId}?${urlParams.toString()}`);
           return;
         }
@@ -348,21 +304,13 @@ export function MultimodalInputV2({
         sendMessage(uiMessage, {
           body: {
             selectedChatModel: selectedModelId,
-            areaId: selectedAreaId,
           },
         });
       } catch (error) {
         console.error('Error sending message:', error);
       }
     },
-    [
-      attachments,
-      selectedModelId,
-      sendMessage,
-      isHomePage,
-      router,
-      selectedAreaId,
-    ],
+    [attachments, selectedModelId, sendMessage, isHomePage, router],
   );
 
   return (
@@ -525,44 +473,7 @@ export function MultimodalInputV2({
                       className="h-9 w-9 rounded-lg hover:bg-orange-100/50 dark:hover:bg-slate-700/50 transition-colors duration-200"
                     />
 
-                    {/* Area Selector */}
-                    <div className="flex items-center">
-                      <Select
-                        value={selectedAreaId ?? 'none'}
-                        onValueChange={handleAreaSelect}
-                      >
-                        <SelectTrigger className="bg-white/60 dark:bg-slate-700 border-orange-200/50 dark:border-slate-600 text-slate-800 dark:text-white hover:bg-orange-50/50 dark:hover:bg-slate-600 text-xs rounded-full px-3 h-8 min-w-[120px] transition-all duration-300">
-                          <div className="flex items-center gap-2">
-                            <FolderIcon className="h-3 w-3" />
-                            <SelectValue placeholder="Область" />
-                          </div>
-                        </SelectTrigger>
-                        <SelectContent className="bg-white/95 dark:bg-slate-800 z-30 border-orange-200/50 dark:border-slate-600 rounded-xl shadow-xl">
-                          <SelectItem
-                            value="none"
-                            className="text-slate-800 dark:text-white hover:bg-orange-50/50 dark:hover:bg-slate-700 rounded-lg transition-colors duration-200"
-                          >
-                            <div className="flex items-center gap-2">
-                              <span className="text-muted-foreground">
-                                Без области
-                              </span>
-                            </div>
-                          </SelectItem>
-                          {areasData.map(({ area }) => (
-                            <SelectItem
-                              key={area.id}
-                              value={area.id}
-                              className="text-slate-800 dark:text-white hover:bg-orange-50/50 dark:hover:bg-slate-700 rounded-lg transition-colors duration-200"
-                            >
-                              <div className="flex items-center gap-2">
-                                {area.icon && <span>{area.icon}</span>}
-                                <span>{area.name}</span>
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    {/* area removed */}
 
                     {/* Model Selector */}
                     <div className="flex items-center">

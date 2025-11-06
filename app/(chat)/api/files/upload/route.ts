@@ -23,8 +23,7 @@ export async function POST(request: Request) {
   const envBotToken = process.env.BOT_TOKEN;
   const isBotRequest = botToken === envBotToken;
 
-  if (isBotRequest) {
-  } else {
+  if (!isBotRequest) {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

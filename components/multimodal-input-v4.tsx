@@ -17,9 +17,7 @@ import React, {
 } from 'react';
 import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
-import useSWR from 'swr';
 import { useRouter } from 'next/navigation';
-import { FolderIcon } from 'lucide-react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import {
@@ -48,7 +46,7 @@ import {
   type PromptInputMessage,
 } from '@/components/ai-elements/prompt-input';
 import { MultimodalInputOrb } from './MultimodalInputOrb';
-import { cn, fetcher, generateUUID } from '@/lib/utils';
+import { cn, generateUUID } from '@/lib/utils';
 import type { UIMessage } from '@/lib/types/messages';
 import type { UseChatHelpers } from '@ai-sdk/react';
 import type { Session } from 'next-auth';
@@ -64,11 +62,6 @@ const PulsingBorder = dynamic(
     })),
   { ssr: false },
 );
-
-type AreaSummary = {
-  area: { id: string; name: string; icon: string | null; color: string | null };
-  itemsCount: number;
-};
 
 interface MultimodalInputV4Props {
   chatId: string;
@@ -87,12 +80,10 @@ interface MultimodalInputV4Props {
   sendMessage: UseChatHelpers<UIMessage>['sendMessage'];
   className?: string;
   selectedVisibilityType: VisibilityType; // kept for parity (not directly used)
-  areaId?: string;
   selectedModelId: string;
   setSelectedModelId: (modelId: string) => void;
   session: Session;
   isHomePage?: boolean;
-  onAreaChange?: (areaId: string | undefined) => void;
 }
 
 // Upload configuration
@@ -120,21 +111,16 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
     setMessages,
     sendMessage,
     className,
-    areaId,
     selectedModelId,
     setSelectedModelId,
     session,
     isHomePage = false,
-    onAreaChange,
   } = props;
 
   const router = useRouter();
   const [isFocused, setIsFocused] = useState(false);
   const [dragDepth, setDragDepth] = useState(0);
   const isDragging = dragDepth > 0;
-  const [selectedAreaId, setSelectedAreaId] = useState<string | undefined>(
-    areaId,
-  );
 
   // Upload queue state
   const [uploadEntries, setUploadEntries] = useState<UploadEntry[]>([]);
@@ -144,12 +130,6 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
   // Areas & models
   const userType = session?.user?.type || 'guest';
   const { availableChatModelIds } = entitlementsByUserType[userType];
-  const { data: areasResponse } = useSWR<{ areas: AreaSummary[] }>(
-    '/api/areas',
-    fetcher,
-    { revalidateOnFocus: false },
-  );
-  const areasData = areasResponse?.areas ?? [];
   const allowedChatModelIds = useMemo(
     () => new Set(availableChatModelIds),
     [availableChatModelIds],
@@ -162,14 +142,6 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
   const handleModelSelect = useCallback(
     (modelId: string) => setSelectedModelId(modelId),
     [setSelectedModelId],
-  );
-  const handleAreaSelect = useCallback(
-    (newAreaId: string) => {
-      const finalAreaId = newAreaId === 'none' ? undefined : newAreaId;
-      setSelectedAreaId(finalAreaId);
-      onAreaChange?.(finalAreaId);
-    },
-    [onAreaChange],
   );
 
   // Drag & drop global listeners (depth counting)
@@ -197,7 +169,9 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
     document.addEventListener('dragleave', onDragLeave);
     document.addEventListener('drop', onDrop);
     document.addEventListener('dragover', (e) => {
-      if (e.dataTransfer?.types?.includes('Files')) e.preventDefault();
+      if (e.dataTransfer?.types?.includes('Files')) {
+        e.preventDefault();
+      }
     });
     return () => {
       document.removeEventListener('dragenter', onDragEnter);
@@ -216,7 +190,9 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
 
   // Upload helpers
   const validateFile = (file: File): string | undefined => {
-    if (file.size > MAX_FILE_SIZE_BYTES) return 'Файл слишком большой';
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      return 'Файл слишком большой';
+    }
     if (!ALLOWED_MIME_PREFIXES.some((p) => file.type.startsWith(p))) {
       return 'Недопустимый тип файла';
     }
@@ -240,7 +216,12 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
     files.forEach((file) => {
       const err = validateFile(file);
       if (err) {
-        invalidEntries.push({ id: generateUUID(), name: file.name, status: 'error', error: err });
+        invalidEntries.push({
+          id: generateUUID(),
+          name: file.name,
+          status: 'error',
+          error: err,
+        });
       } else {
         valid.push(file);
       }
@@ -248,7 +229,9 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
     if (invalidEntries.length) {
       setUploadEntries((prev) => [...prev, ...invalidEntries]);
     }
-    if (valid.length) enqueueFiles(valid);
+    if (valid.length) {
+      enqueueFiles(valid);
+    }
     // Start processing queue
     processQueue(valid);
   };
@@ -258,7 +241,9 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
     let index = 0;
     const runNextBatch = async () => {
       const batch = newFiles.slice(index, index + MAX_CONCURRENT_UPLOADS);
-      if (!batch.length) return;
+      if (!batch.length) {
+        return;
+      }
       await Promise.all(batch.map((f) => uploadFile(f)));
       index += MAX_CONCURRENT_UPLOADS;
       await runNextBatch();
@@ -267,9 +252,15 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
   };
 
   const uploadFile = async (file: File) => {
-    const entryId = uploadEntries.find((e) => e.name === file.name && e.status === 'queued')?.id;
-    if (!entryId) return;
-    setUploadEntries((prev) => prev.map((e) => (e.id === entryId ? { ...e, status: 'uploading' } : e)));
+    const entryId = uploadEntries.find(
+      (e) => e.name === file.name && e.status === 'queued',
+    )?.id;
+    if (!entryId) {
+      return;
+    }
+    setUploadEntries((prev) =>
+      prev.map((e) => (e.id === entryId ? { ...e, status: 'uploading' } : e)),
+    );
     const controller = new AbortController();
     abortControllersRef.current[entryId] = controller;
     try {
@@ -280,10 +271,14 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
         body: form,
         signal: controller.signal,
       });
-      if (!res.ok) throw new Error(`Upload failed: ${res.status}`);
+      if (!res.ok) {
+        throw new Error(`Upload failed: ${res.status}`);
+      }
       const json = await res.json().catch(() => null);
       const url = json?.url ?? json?.pathname;
-      if (!url) throw new Error('No URL returned');
+      if (!url) {
+        throw new Error('No URL returned');
+      }
       setAttachments((prev) => [
         ...prev,
         {
@@ -292,9 +287,21 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
           contentType: json?.contentType ?? file.type,
         },
       ]);
-      setUploadEntries((prev) => prev.map((e) => (e.id === entryId ? { ...e, status: 'done' } : e)));
+      setUploadEntries((prev) =>
+        prev.map((e) => (e.id === entryId ? { ...e, status: 'done' } : e)),
+      );
     } catch (err: any) {
-      setUploadEntries((prev) => prev.map((e) => (e.id === entryId ? { ...e, status: controller.signal.aborted ? 'aborted' : 'error', error: err?.message || 'Ошибка загрузки' } : e)));
+      setUploadEntries((prev) =>
+        prev.map((e) =>
+          e.id === entryId
+            ? {
+                ...e,
+                status: controller.signal.aborted ? 'aborted' : 'error',
+                error: err?.message || 'Ошибка загрузки',
+              }
+            : e,
+        ),
+      );
     } finally {
       delete abortControllersRef.current[entryId];
     }
@@ -302,12 +309,16 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
 
   const abortUpload = (id: string) => {
     const c = abortControllersRef.current[id];
-    if (c) c.abort();
+    if (c) {
+      c.abort();
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (!files?.length) return;
+    if (!files?.length) {
+      return;
+    }
     handleIncomingFiles(Array.from(files));
     e.target.value = '';
   };
@@ -315,24 +326,27 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
   // Submission logic
   const canSubmit =
     (input.trim().length > 0 || attachments.length > 0) &&
-    uploadEntries.every((e) => e.status !== 'uploading' && e.status !== 'queued');
+    uploadEntries.every(
+      (e) => e.status !== 'uploading' && e.status !== 'queued',
+    );
 
   const handleSubmit = useCallback(
     (message: PromptInputMessage) => {
       const rawText = message.text ?? '';
       const trimmedText = rawText.trim();
-      if (!trimmedText && attachments.length === 0) return;
+      if (!trimmedText && attachments.length === 0) {
+        return;
+      }
       try {
         if (isHomePage) {
           const newChatId = generateUUID();
-            const urlParams = new URLSearchParams();
-            urlParams.set('query', trimmedText);
-            if (attachments.length) {
-              urlParams.set('attachments', JSON.stringify(attachments));
-            }
-            if (selectedAreaId) urlParams.set('areaId', selectedAreaId);
-            router.push(`/chat/${newChatId}?${urlParams.toString()}`);
-            return;
+          const urlParams = new URLSearchParams();
+          urlParams.set('query', trimmedText);
+          if (attachments.length) {
+            urlParams.set('attachments', JSON.stringify(attachments));
+          }
+          router.push(`/chat/${newChatId}?${urlParams.toString()}`);
+          return;
         }
         const fileParts = attachments.map((att) => ({
           type: 'file' as const,
@@ -348,19 +362,29 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
         setInput('');
         setAttachments([]);
         sendMessage(uiMessage, {
-          body: { selectedChatModel: selectedModelId, areaId: selectedAreaId },
+          body: { selectedChatModel: selectedModelId },
         });
       } catch (err) {
         // On error we do nothing special for now
         console.error('Error sending message', err);
       }
     },
-    [attachments, isHomePage, router, selectedAreaId, selectedModelId, sendMessage, setInput, setAttachments],
+    [
+      attachments,
+      isHomePage,
+      router,
+      selectedModelId,
+      sendMessage,
+      setInput,
+      setAttachments,
+    ],
   );
 
   // Reduced motion preference
   const prefersReducedMotion = useMemo(() => {
-    if (typeof window === 'undefined') return false;
+    if (typeof window === 'undefined') {
+      return false;
+    }
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }, []);
 
@@ -424,12 +448,28 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
               >
                 <PromptInputBody className="border-0">
                   {isDragging && (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-blue-500/10 backdrop-blur-sm" aria-label="Зона для перетаскивания файлов">
+                    <div
+                      className="absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-blue-500/10 backdrop-blur-sm"
+                      aria-label="Зона для перетаскивания файлов"
+                    >
                       <div className="flex items-center gap-2 rounded-lg bg-blue-500/20 px-4 py-2 text-blue-700">
-                        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        <svg
+                          className="h-5 w-5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                          />
                         </svg>
-                        <span className="text-sm font-medium">Перетащите файлы сюда</span>
+                        <span className="text-sm font-medium">
+                          Перетащите файлы сюда
+                        </span>
                       </div>
                     </div>
                   )}
@@ -440,15 +480,24 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
                   </PromptInputAttachments>
                   {/* Temporary list for upload status / errors */}
                   {uploadEntries.some((e) => e.status !== 'done') && (
-                    <div className="px-4 pt-2 flex flex-col gap-1" aria-live="polite">
+                    <div
+                      className="px-4 pt-2 flex flex-col gap-1"
+                      aria-live="polite"
+                    >
                       {uploadEntries.map((e) => (
-                        <div key={e.id} className="text-xs flex items-center gap-2">
-                          <span className={cn(
-                            e.status === 'error' && 'text-red-600',
-                            e.status === 'uploading' && 'text-blue-600 animate-pulse',
-                            e.status === 'queued' && 'text-muted-foreground',
-                            e.status === 'aborted' && 'text-yellow-600',
-                          )}>
+                        <div
+                          key={e.id}
+                          className="text-xs flex items-center gap-2"
+                        >
+                          <span
+                            className={cn(
+                              e.status === 'error' && 'text-red-600',
+                              e.status === 'uploading' &&
+                                'text-blue-600 animate-pulse',
+                              e.status === 'queued' && 'text-muted-foreground',
+                              e.status === 'aborted' && 'text-yellow-600',
+                            )}
+                          >
                             {e.name}
                           </span>
                           <span className="text-muted-foreground">
@@ -493,15 +542,40 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
                           aria-label="Прикрепить файлы"
                           className="h-9 w-9 rounded-lg hover:bg-orange-100/50 dark:hover:bg-slate-700/50 transition-colors duration-200"
                         >
-                          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828L18 9.828a4 4 0 10-5.657-5.657L6.343 10.172a6 6 0 108.485 8.485L20 13.657" />
+                          <svg
+                            className="h-5 w-5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828L18 9.828a4 4 0 10-5.657-5.657L6.343 10.172a6 6 0 108.485 8.485L20 13.657"
+                            />
                           </svg>
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
-                        <DropdownMenuItem onSelect={() => fileInputRef.current?.click()} aria-label="Выбрать файлы">
-                          <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828L18 9.828a4 4 0 10-5.657-5.657L6.343 10.172a6 6 0 108.485 8.485L20 13.657" />
+                        <DropdownMenuItem
+                          onSelect={() => fileInputRef.current?.click()}
+                          aria-label="Выбрать файлы"
+                        >
+                          <svg
+                            className="mr-2 h-4 w-4"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828L18 9.828a4 4 0 10-5.657-5.657L6.343 10.172a6 6 0 108.485 8.485L20 13.657"
+                            />
                           </svg>
                           Файлы
                         </DropdownMenuItem>
@@ -512,10 +586,16 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
                       className="h-9 w-9 rounded-lg hover:bg-orange-100/50 dark:hover:bg-slate-700/50 transition-colors duration-200"
                       aria-label="Голосовой ввод"
                     />
-                    
+
                     {/* Model Selector */}
-                    <Select value={selectedModelId} onValueChange={handleModelSelect}>
-                      <SelectTrigger aria-label="Модель" className="bg-white/60 dark:bg-slate-700 border-orange-200/50 dark:border-slate-600 text-slate-800 dark:text-white hover:bg-orange-50/50 dark:hover:bg-slate-600 text-xs rounded-full px-3 h-8 min-w-[150px] transition-all duration-300">
+                    <Select
+                      value={selectedModelId}
+                      onValueChange={handleModelSelect}
+                    >
+                      <SelectTrigger
+                        aria-label="Модель"
+                        className="bg-white/60 dark:bg-slate-700 border-orange-200/50 dark:border-slate-600 text-slate-800 dark:text-white hover:bg-orange-50/50 dark:hover:bg-slate-600 text-xs rounded-full px-3 h-8 min-w-[150px] transition-all duration-300"
+                      >
                         <div className="flex items-center gap-2">
                           <span className="text-xs">⚡</span>
                           <SelectValue />
@@ -523,7 +603,11 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
                       </SelectTrigger>
                       <SelectContent className="bg-white/95 dark:bg-slate-800 z-30 border-orange-200/50 dark:border-slate-600 rounded-xl shadow-xl">
                         {availableChatModels.map((m) => (
-                          <SelectItem key={m.id} value={m.id} className="text-slate-800 dark:text-white hover:bg-orange-50/50 dark:hover:bg-slate-700 rounded-lg transition-colors duration-200">
+                          <SelectItem
+                            key={m.id}
+                            value={m.id}
+                            className="text-slate-800 dark:text-white hover:bg-orange-50/50 dark:hover:bg-slate-700 rounded-lg transition-colors duration-200"
+                          >
                             <div className="flex flex-col items-start">
                               <div className="font-medium">{m.name}</div>
                             </div>
@@ -532,9 +616,19 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
                       </SelectContent>
                     </Select>
                   </PromptInputTools>
-                  <input ref={fileInputRef} type="file" multiple onChange={handleFileChange} className="hidden" />
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
                   <div className="flex flex-col items-end gap-2">
-                    <PromptInputSubmit status={status === 'streaming' ? 'streaming' : status} disabled={!canSubmit} aria-label="Отправить сообщение" />
+                    <PromptInputSubmit
+                      status={status === 'streaming' ? 'streaming' : status}
+                      disabled={!canSubmit}
+                      aria-label="Отправить сообщение"
+                    />
                   </div>
                 </PromptInputFooter>
               </PromptInput>
@@ -545,4 +639,3 @@ export function MultimodalInputV4(props: MultimodalInputV4Props) {
     </div>
   );
 }
-

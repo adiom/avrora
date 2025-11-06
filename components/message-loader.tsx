@@ -41,47 +41,7 @@ export function MessageLoader({ uuid, chatId }: MessageLoaderProps) {
     notFound();
   }
 
-  const handleAddToArea = async () => {
-    try {
-      const response = await fetch('/api/areas', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: `Сообщение от ${new Date().toLocaleDateString('ru-RU')}`,
-          description:
-            message?.parts
-              ?.find((p: any) => p.type === 'text')
-              ?.text?.slice(0, 200) || 'Сообщение из AVrora',
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to create area');
-      }
-
-      const { area } = await response.json();
-
-      // Добавляем сообщение в область
-      const addItemResponse = await fetch(`/api/areas/${area.id}/items`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          resourceType: 'inbox_message',
-          resourceId: uuid,
-        }),
-      });
-
-      if (!addItemResponse.ok) {
-        throw new Error('Failed to add message to area');
-      }
-    } catch (error) {
-      console.error('Error adding message to area:', error);
-    }
-  };
+  const _handleAddToArea = async () => {};
 
   const handleMove = () => {};
 
@@ -108,7 +68,6 @@ export function MessageLoader({ uuid, chatId }: MessageLoaderProps) {
       content={content}
       uuid={uuid}
       meta={meta}
-      onAddToArea={handleAddToArea}
       onMove={handleMove}
     />
   );

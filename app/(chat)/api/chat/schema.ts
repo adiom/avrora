@@ -27,7 +27,6 @@ export const postRequestBodySchema = z.object({
   }),
   selectedChatModel: z.enum(VALID_CHAT_MODEL_KEYS),
   selectedVisibilityType: z.enum(['public', 'private']),
-  areaId: z.string().uuid().optional(),
 });
 
 export type PostRequestBody = z.infer<typeof postRequestBodySchema>;

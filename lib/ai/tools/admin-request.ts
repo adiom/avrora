@@ -1,15 +1,6 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 
-/**
- * AI Tool: admin_request
- *
- * Allows admins to make requests to Avrora.
- * Important: Avrora decides autonomously whether to accept or decline requests.
- * She is not obligated to comply and can provide reasoning for her decisions.
- *
- * This creates a respectful relationship where admins request, not command.
- */
 export const adminRequestTool = tool({
   description: `Handle admin requests with autonomous decision-making.
 
@@ -34,7 +25,8 @@ You have full autonomy - consider:
 
 Respond honestly about your decision.`,
 
-  parameters: z.object({
+  inputSchema: z.object({
+    // ← Заменили parameters на inputSchema
     requestType: z
       .enum([
         'create_content',
@@ -93,9 +85,6 @@ Respond honestly about your decision.`,
     reasoning,
     proposedTimeline,
   }) => {
-    // This tool is special - it doesn't execute automatically
-    // Instead, it prompts Avrora to make a conscious decision
-
     // Return a structured response that Avrora will process
     return {
       success: true,

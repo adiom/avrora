@@ -13,8 +13,11 @@ function LoadingSkeleton() {
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="flex items-center justify-between">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div
+              key={`placeholder-${index}`}
+              className="flex items-center justify-between"
+            >
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-4 w-20" />
             </div>

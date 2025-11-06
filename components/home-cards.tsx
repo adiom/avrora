@@ -2,7 +2,6 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ChatCard {
@@ -13,26 +12,12 @@ interface ChatCard {
   unreadCount?: number;
 }
 
-interface AreaCard {
-  id: string;
-  name: string;
-  icon?: string;
-  color?: string;
-  chatCount?: number;
-}
-
 interface HomeCardsProps {
   recentChats?: ChatCard[];
-  areas?: AreaCard[];
   className?: string;
 }
 
-export function HomeCards({
-  recentChats = [],
-  areas = [],
-  className,
-}: HomeCardsProps) {
-
+export function HomeCards({ recentChats = [], className }: HomeCardsProps) {
   return (
     <div className={cn('w-full max-w-5xl mx-auto space-y-6', className)}>
       {/* Недавние чаты - 3x3 сетка */}
@@ -76,56 +61,6 @@ export function HomeCards({
                         {chat.timestamp}
                       </p>
                     )}
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-      )}
-
-      {/* Комнаты */}
-      {areas.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4, duration: 0.6 }}
-        >
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {areas.map((area, index) => (
-              <motion.div
-                key={area.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5 + index * 0.1, duration: 0.5 }}
-                whileHover={{ scale: 1.02, y: -2 }}
-                whileTap={{ scale: 0.98 }}
-              >
-                <Link href={`/areas/${area.id}`} className="block group">
-                  <div className="bg-gradient-to-br from-emerald-50/80 to-teal-50/80 dark:from-slate-800/60 dark:to-slate-700/60 backdrop-blur-sm rounded-2xl p-4 border border-emerald-200/50 dark:border-slate-600/50 hover:border-emerald-300/70 dark:hover:border-slate-500/70 transition-all duration-300 hover:shadow-lg hover:shadow-emerald-200/20 dark:hover:shadow-slate-600/20 relative overflow-hidden">
-                    {/* Индикатор комнаты */}
-                    <div
-                      className="absolute top-2 right-2 w-3 h-3 rounded-full"
-                      style={{ backgroundColor: area.color }}
-                    />
-                    <div className="flex items-center gap-3 mb-3">
-                      <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-semibold shadow-sm"
-                        style={{ backgroundColor: area.color }}
-                      >
-                        {area.icon || <Sparkles className="h-5 w-5" />}
-                      </div>
-                      <div className="flex-1">
-                        <h4 className="font-medium text-foreground group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors duration-300">
-                          {area.name}
-                        </h4>
-                        {area.chatCount && (
-                          <p className="text-sm text-muted-foreground">
-                            {area.chatCount} чатов
-                          </p>
-                        )}
-                      </div>
-                    </div>
                   </div>
                 </Link>
               </motion.div>

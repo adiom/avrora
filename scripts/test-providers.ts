@@ -14,8 +14,11 @@ config({ path: resolve(process.cwd(), '.env.production') });
 import { myProvider } from '@/lib/ai/providers';
 const modelKeys = ['chat-model', 'lmstudio-model', 'sonar-pro', 'openai-gpt-5'];
 
-modelKeys.forEach((key) => {
+for (const key of modelKeys) {
   try {
     const _model = myProvider.languageModel(key);
-  } catch (_error) {}
-});
+    // noop
+  } catch (_error) {
+    // ignore
+  }
+}

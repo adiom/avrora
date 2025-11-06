@@ -91,7 +91,7 @@ The application uses **Route Groups** for logical feature organization:
 
 - `(chat)/` - Main chat interface and related APIs
   - Pages: `/` (home), `/chat/[id]`
-  - API: `/api/chat`, `/api/document`, `/api/suggestions`, `/api/areas`
+  - API: `/api/chat`, `/api/document`, `/api/suggestions`
 
 - `(telegram)/` - Telegram integration (NEW in refactor)
   - Pages: `/telegram/inbox` (Inbox CRM UI)
@@ -104,7 +104,7 @@ The application uses **Route Groups** for logical feature organization:
 **Top-level Pages:**
 - `/profile` - User profile and settings
 - `/admin/*` - Admin dashboard
-- `/areas/[id]` - Area organization
+// areas removed
 - `/messages` - Redirects to `/telegram/inbox` (backward compatibility)
 
 ### AI Provider System
@@ -154,7 +154,7 @@ Key tables in [lib/db/schema.ts](lib/db/schema.ts):
 
 **Areas & Organization:**
 - `Area`: User-created spaces for organizing chats/documents
-- `AreaItem`: Links resources (chat, document, artifact, inbox_message) to areas
+// area removed: previous AreaItem concept deleted
 
 **Analytics:**
 - `MessageAnalytics`: Detailed token usage, timing, tool calls, reasoning steps per message

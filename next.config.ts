@@ -176,23 +176,7 @@ const nextConfig: NextConfig = {
         destination: '/api/inbox-bot/crm/save-to-area',
         permanent: true,
       },
-      // Old areas API → areas API
-      {
-        source: '/api/areas/:path*',
-        destination: '/api/areas/:path*',
-        permanent: true,
-      },
-      {
-        source: '/api/messages/:messageId/areas',
-        destination: '/api/messages/:messageId/areas',
-        permanent: true,
-      },
-      // UI redirects
-      {
-        source: '/areas/:path*',
-        destination: '/areas/:path*',
-        permanent: true,
-      },
+      // areas removed
       {
         source: '/telegram/inbox',
         destination: '/inbox-bot/inbox',

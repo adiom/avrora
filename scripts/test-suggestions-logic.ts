@@ -29,7 +29,10 @@ async function testSuggestionsLogic() {
       .from(avroraInterests)
       .orderBy(desc(avroraInterests.interestLevel))
       .limit(20);
-    interests.forEach((_interest, _index) => {});
+    // Перебор интересов (заглушка для дальнейших проверок)
+    for (const _interest of interests) {
+      // noop
+    }
 
     if (interests.length === 0) {
       return;
@@ -46,14 +49,15 @@ async function testSuggestionsLogic() {
       },
       {} as Record<string, typeof interests>,
     );
-    Object.entries(interestsByCategory).forEach(
-      ([_category, categoryInterests]) => {
-        const _topInterests = categoryInterests
-          .slice(0, 3)
-          .map((i) => `${i.topic} (${i.interestLevel})`)
-          .join(', ');
-      },
-    );
+    for (const [_category, categoryInterests] of Object.entries(
+      interestsByCategory,
+    )) {
+      const _topInterests = categoryInterests
+        .slice(0, 3)
+        .map((i) => `${i.topic} (${i.interestLevel})`)
+        .join(', ');
+      // noop
+    }
 
     // Создаем контекст
     const _context = Object.entries(interestsByCategory)

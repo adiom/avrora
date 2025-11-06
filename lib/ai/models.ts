@@ -136,9 +136,9 @@ export const MODEL_REGISTRY: Record<LanguageModelKey, ModelConfig> = {
 
   'openai-gpt-5': {
     key: 'openai-gpt-5',
-    providerId: 'gpt-5',
+    providerId: 'gpt-5-mini',
     provider: 'openai',
-    name: 'GPT-5',
+    name: 'Mega5',
     description: 'Самая мощная модель для сложных задач',
     category: 'chat',
     isVisibleInSelector: true,
@@ -149,7 +149,7 @@ export const MODEL_REGISTRY: Record<LanguageModelKey, ModelConfig> = {
       reasoning: true,
     },
     limits: {
-      maxTokens: 16384,
+      maxTokens: 300,
       contextWindow: 200000,
     },
   },

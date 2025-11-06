@@ -6,6 +6,11 @@ config({ path: '.env.local' });
 
 async function testGenerateSuggestionsIntegration() {
   try {
+    // Заглушка: в будущем интеграционный тест логики предложений
+    const _placeholder = true;
+    if (!_placeholder) {
+      throw new Error('Integration placeholder failed');
+    }
   } catch (error) {
     console.error('❌ Ошибка интеграции:', error);
   }

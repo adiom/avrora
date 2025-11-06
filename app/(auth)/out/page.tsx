@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 import { Button } from '@/components/ui/button';
@@ -9,11 +9,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 export default function LogoutPage() {
   const router = useRouter();
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     await signOut({ redirect: false });
-    // Using replace instead of push to prevent back button navigation to protected pages
     router.replace('/login');
-  };
+  }, [router]);
 
   // Auto-logout after a short delay
   useEffect(() => {

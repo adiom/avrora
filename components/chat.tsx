@@ -26,7 +26,6 @@ import { TrashIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Attachment, ChatMessage, AppUsage } from '@/lib/types/index';
 import type { Session } from 'next-auth';
-import type { AreaMeta } from '@/lib/types/area';
 import { Artifact } from './artifact';
 import { Messages } from './messages';
 import { MultimodalInputV4 } from './multimodal-input-v4';
@@ -43,8 +42,6 @@ export default function Chat({
   autoResume,
   initialLastContext,
   session,
-  areaMeta,
-  areaId,
   hideHeader = false,
 }: {
   id: string;
@@ -55,8 +52,6 @@ export default function Chat({
   autoResume: boolean;
   initialLastContext?: AppUsage;
   session: Session;
-  areaMeta?: AreaMeta | null;
-  areaId?: string;
   hideHeader?: boolean;
 }) {
   const { visibilityType } = useChatVisibility({
@@ -138,7 +133,7 @@ export default function Chat({
       selectedChatModel:
         (options?.body as any)?.selectedChatModel || currentModelIdRef.current,
       selectedVisibilityType: visibilityType,
-      areaId: selectedAreaId,
+      // area removed
     };
 
     const mergedOptions = {
@@ -203,38 +198,9 @@ export default function Chat({
   const votes = undefined;
 
   const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const [selectedAreaId, setSelectedAreaId] = useState<string | undefined>(
-    areaId,
-  );
   const [isDeleting, setIsDeleting] = useState(false);
   const isArtifactVisible = useArtifactSelector((state) => state.isVisible);
   const router = useRouter();
-
-  const handleAreaChange = async (newAreaId: string | undefined) => {
-    setSelectedAreaId(newAreaId);
-
-    // Если выбрана область, добавляем чат в неё
-    if (newAreaId) {
-      try {
-        const response = await fetch(`/api/areas/${newAreaId}/items`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            resourceId: id,
-            resourceType: 'chat',
-          }),
-        });
-
-        if (!response.ok) {
-          console.error('Не удалось добавить чат в область');
-        }
-      } catch (error) {
-        console.error('Ошибка при добавлении чата в область:', error);
-      }
-    }
-  };
 
   const handleDeleteChat = async () => {
     if (!confirm('Удалить этот чат?')) {
@@ -336,13 +302,11 @@ export default function Chat({
               setMessages={setMessages}
               status={status}
               stop={stop}
-              areaId={selectedAreaId}
               selectedModelId={currentModelId}
               setSelectedModelId={(modelId: string) => {
                 setCurrentModelId(modelId);
               }}
               session={session}
-              onAreaChange={handleAreaChange}
             />
           </div>
         )}

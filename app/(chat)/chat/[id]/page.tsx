@@ -3,19 +3,13 @@ import { notFound, redirect } from 'next/navigation';
 
 import { auth } from '@/app/(auth)/auth';
 import Chat from '@/components/chat';
-import {
-  getChatById,
-  getMessagesByChatIdPaginated,
-  // getAreaIdForChat, // DISABLED: Area removed
-  // getAreaMeta, // DISABLED: Area removed
-} from '@/lib/db/queries';
+import { getChatById, getMessagesByChatIdPaginated } from '@/lib/db/queries';
 import DataStreamHandler from '@/components/data-stream-handler';
 import { DEFAULT_CHAT_MODEL } from '@/lib/ai/models';
 import type { DBMessage } from '@/lib/db/schema';
 // import type { Attachment } from 'ai';
 import type { UIMessage } from '@/lib/types/messages';
 import { convertV4MessageToV5 } from '@/lib/convert-messages';
-import type { AreaMeta } from '@/lib/types/area';
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -61,7 +55,14 @@ export default async function Page({
       visibility: 'private',
       hidden: false,
       isAvroraReflection: false,
-    } as any;
+    } as Pick<DBMessage, 'id'> & {
+      createdAt: Date;
+      userId: string;
+      title: string;
+      visibility: 'public' | 'private';
+      hidden: boolean;
+      isAvroraReflection: boolean;
+    };
   } else if (!chat) {
     notFound();
   }
@@ -79,41 +80,6 @@ export default async function Page({
   const ownerId = session.user?.id;
   const isOwner = ownerId === chat.userId;
 
-  const areaIdParam = resolvedSearchParams?.areaId;
-  const rawAreaId = Array.isArray(areaIdParam) ? areaIdParam[0] : areaIdParam;
-
-  let resolvedAreaId: string | undefined;
-
-  // DISABLED: Area removed
-  /*
-  if (isOwner && rawAreaId) {
-    resolvedAreaId = rawAreaId;
-  } else if (isOwner && ownerId) {
-    const areaIdFromDb = await getAreaIdForChat({
-      chatId: id,
-      userId: ownerId,
-    });
-
-    if (areaIdFromDb) {
-      resolvedAreaId = areaIdFromDb;
-    }
-  }
-
-  let areaMeta: AreaMeta | undefined;
-
-  if (isOwner && resolvedAreaId && ownerId) {
-    const areaMetaData = await getAreaMeta({
-      areaId: resolvedAreaId,
-      userId: ownerId,
-    });
-
-    if (areaMetaData) {
-      areaMeta = areaMetaData;
-    }
-  }
-  */
-  const areaMeta = undefined; // DISABLED: Area removed
-
   // Загружаем только последние 50 сообщений для бесконечного скролла
   const messagesFromDb = await getMessagesByChatIdPaginated({
     id,
@@ -123,12 +89,21 @@ export default async function Page({
   function convertToUIMessages(messages: DBMessage[]): UIMessage[] {
     return messages.map((message, index) => {
       // Fallback для старых рядов без parts
-      const rawParts = (message as any).parts;
+      const rawParts = (
+        message as DBMessage & {
+          parts?: UIMessage['parts'];
+          content?: string;
+          text?: string;
+        }
+      ).parts;
       let parts = Array.isArray(rawParts) ? rawParts : undefined;
 
       if (!parts || parts.length === 0) {
-        const legacyText =
-          (message as any).content ?? (message as any).text ?? '';
+        const legacyMessage = message as DBMessage & {
+          content?: string;
+          text?: string;
+        };
+        const legacyText = legacyMessage.content ?? legacyMessage.text ?? '';
         parts = legacyText ? [{ type: 'text', text: legacyText }] : [];
       }
 
@@ -138,7 +113,7 @@ export default async function Page({
         role: message.role,
         parts,
         createdAt: message.createdAt,
-      } as any;
+      };
 
       return convertV4MessageToV5(v4Message, index) as UIMessage;
     });
@@ -160,8 +135,6 @@ export default async function Page({
           isReadonly={!isOwner}
           session={session}
           autoResume={true}
-          areaMeta={areaMeta}
-          areaId={resolvedAreaId}
         />
         <DataStreamHandler id={id} />
       </>
@@ -178,8 +151,6 @@ export default async function Page({
         isReadonly={!isOwner}
         session={session}
         autoResume={true}
-        areaMeta={areaMeta}
-        areaId={resolvedAreaId}
       />
       <DataStreamHandler id={id} />
     </>

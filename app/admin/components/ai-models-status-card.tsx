@@ -34,10 +34,10 @@ const myProvider = {
   },
 };
 
-async function generateText({ model, prompt, maxTokens }: any) {
+async function generateText() {
   await new Promise((resolve) =>
     setTimeout(resolve, Math.random() * 500 + 100),
-  ); // Simulate network latency
+  );
   return { text: 'Mock response' };
 }
 
@@ -52,11 +52,7 @@ async function getModelStatus(
     }
 
     // Use a simplified prompt for quick checks
-    await generateText({
-      model: { id: model?.id || 'default-model-id' }, // Pass a mock model object
-      prompt: 'ping',
-      maxTokens: 5,
-    });
+    await generateText();
 
     const endTime = Date.now();
     const ping = endTime - startTime;
@@ -173,5 +169,26 @@ export function AiModelsStatusCard() {
           })}
       </CardContent>
     </Card>
+  );
+}
+interface StatusIndicatorProps {
+  status: Status;
+  text: string;
+  ping?: number;
+}
+function StatusIndicator({ status, text, ping }: StatusIndicatorProps) {
+  const color =
+    status === 'operational'
+      ? 'text-green-600'
+      : status === 'degraded'
+        ? 'text-yellow-600'
+        : 'text-red-600';
+  return (
+    <div className="flex items-center gap-2">
+      <span className={`text-xs font-medium ${color}`}>{text}</span>
+      {typeof ping === 'number' && (
+        <span className="text-[10px] text-muted-foreground">{ping}ms</span>
+      )}
+    </div>
   );
 }

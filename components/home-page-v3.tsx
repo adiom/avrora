@@ -10,30 +10,15 @@ import type { Session } from 'next-auth';
 import type { VisibilityType } from '@/components/visibility-selector';
 import type { UIMessage } from '@/lib/types/messages';
 import type { Attachment } from 'ai';
-import type { UseChatHelpers } from '@ai-sdk/react';
 import type { LanguageModelKey } from '@/lib/ai/models';
 import { generateUUID } from '@/lib/utils';
-import useSWR from 'swr';
-import { fetcher } from '@/lib/utils';
 import { safeLog } from '@/lib/utils/safe-logger';
 import { useRouter } from 'next/navigation';
-
-type AreaSummary = {
-  area: {
-    id: string;
-    name: string;
-    icon: string | null;
-    color: string | null;
-  };
-  itemsCount: number;
-};
 
 interface HomePageV3Props {
   session: Session;
   initialChatModel: LanguageModelKey;
   initialVisibilityType: VisibilityType;
-  areaMeta?: any;
-  areaId?: string;
   recentChats?: Array<{
     id: string;
     title: string;
@@ -47,8 +32,6 @@ export function HomePageV3({
   session,
   initialChatModel,
   initialVisibilityType,
-  areaMeta,
-  areaId,
   recentChats = [],
 }: HomePageV3Props) {
   const router = useRouter();
@@ -60,14 +43,6 @@ export function HomePageV3({
     useState<LanguageModelKey>(initialChatModel);
   const [chatSessionId] = useState(() => generateUUID());
 
-  const { data: areasResponse } = useSWR<{ areas: AreaSummary[] }>(
-    '/api/areas',
-    fetcher,
-    {
-      revalidateOnFocus: false,
-    },
-  );
-
   const {
     messages,
     handleSubmit: originalHandleSubmit,
@@ -76,7 +51,7 @@ export function HomePageV3({
     append,
     sendMessage,
   } = useChat<UIMessage>({
-    transport: new DefaultChatTransport({ api: '/api/v1/chat' }),
+    transport: new DefaultChatTransport({ api: '/api/chat' }),
     id: chatSessionId,
     onFinish: async (message) => {
       safeLog.debug('[HomePageV3] сообщение завершено', { role: message.role });
@@ -96,7 +71,7 @@ export function HomePageV3({
   ) => {
     event?.preventDefault?.();
 
-    if (!input.trim() && (!options?.experimental_attachments?.length)) {
+    if (!(input.trim() || options?.experimental_attachments?.length)) {
       return;
     }
 
@@ -135,12 +110,12 @@ export function HomePageV3({
 
     // Создаём сообщение в формате v2
     const messageId = generateUUID();
-    const message: UIMessage = {
+    const _message: UIMessage = {
       id: messageId,
       role: 'user',
       content: input,
       parts,
-      attachments: options?.experimental_attachments?.map(att => ({
+      attachments: options?.experimental_attachments?.map((att) => ({
         url: att.url,
         name: att.name || 'file',
         contentType: att.contentType || 'application/octet-stream',
@@ -168,7 +143,6 @@ export function HomePageV3({
             },
             selectedChatModel: selectedModelId,
             selectedVisibilityType: initialVisibilityType,
-            // Убрали areaId - больше не используем Area
           },
         },
       );
@@ -239,17 +213,23 @@ export function HomePageV3({
                     </div>
                     <div className="text-foreground">
                       {message.parts?.map(
-                        (part: UIMessage['parts'][number], partIndex: number) => (
+                        (
+                          part: UIMessage['parts'][number],
+                          partIndex: number,
+                        ) => (
                           <div key={partIndex}>
-                            {part.type === 'text' ? part.text : `[${part.type}]`}
+                            {part.type === 'text'
+                              ? part.text
+                              : `[${part.type}]`}
                           </div>
                         ),
-                      ) || message.content || 'Нет содержимого'}
+                      ) ||
+                        message.content ||
+                        'Нет содержимого'}
                     </div>
 
                     {/* Показываем вложения если есть */}
-                    {message.attachments &&
-                     message.attachments.length > 0 && (
+                    {message.attachments && message.attachments.length > 0 && (
                       <div className="mt-3 pt-3 border-t border-muted-foreground/20">
                         <div className="text-xs text-muted-foreground mb-2">
                           Вложения ({message.attachments.length}):
@@ -295,13 +275,6 @@ export function HomePageV3({
                         year: 'numeric',
                       },
                     ),
-                  }))}
-                  areas={areasResponse?.areas?.map(({ area, itemsCount }) => ({
-                    id: area.id,
-                    name: area.name,
-                    icon: area.icon ?? undefined,
-                    color: area.color ?? undefined,
-                    chatCount: itemsCount,
                   }))}
                 />
               )}

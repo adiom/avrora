@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { auth } from '../(auth)/auth';
 import Script from 'next/script';
 

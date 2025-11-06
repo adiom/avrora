@@ -26,8 +26,6 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { memo } from 'react';
 import { useChatVisibility } from '@/hooks/use-chat-visibility';
-// import { AreaMenu } from '@/components/area-menu';
-import { FolderIcon } from 'lucide-react';
 
 // ID специального пользователя guest для просмотра всех гостевых чатов
 const GUEST_USER_ID = '9dc801eb-ccea-40d3-97c6-199890dc94a9';

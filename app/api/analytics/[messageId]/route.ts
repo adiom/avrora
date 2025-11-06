@@ -3,10 +3,10 @@ import { getMessageAnalytics } from '@/lib/db/queries';
 
 export async function GET(
   _request: NextRequest,
-  context: { params: { messageId: string } },
+  context: { params: Promise<{ messageId: string }> },
 ) {
   try {
-    const { messageId } = context.params;
+    const { messageId } = await context.params;
     const analytics = await getMessageAnalytics({ messageId });
 
     if (!analytics) {

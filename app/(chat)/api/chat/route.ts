@@ -17,7 +17,6 @@ import {
   getUserById,
   saveChat,
   saveMessages,
-  // getAreaContext, // DISABLED: Area removed
   saveMessageAnalytics,
   getUserMcpModules,
 } from '@/lib/db/queries';
@@ -27,9 +26,9 @@ import { createDocument } from '@/lib/ai/tools/create-document';
 import { updateDocument } from '@/lib/ai/tools/update-document';
 import { requestSuggestions } from '@/lib/ai/tools/request-suggestions';
 import { getWeather } from '@/lib/ai/tools/get-weather';
-import { parseUrl } from '@/lib/ai/tools/parse-url';
+// import { parseUrl } from '@/lib/ai/tools/parse-url';
 import { isProductionEnvironment } from '@/lib/constants';
-import { mcpDeepresearch } from '@/lib/ai/tools/mcp-deepresearch';
+// import { mcpDeepresearch } from '@/lib/ai/tools/mcp-deepresearch';
 import {
   addToMemory,
   addToAvroraMemory,
@@ -38,8 +37,10 @@ import {
 } from '@/lib/ai/tools/avrora-memory';
 import { updateSuggestionsTool } from '@/lib/ai/tools/update-suggestions-tool';
 import { generateInterestsFromMemory } from '@/lib/ai/tools/generate-interests-from-memory';
-import { exploreCodebaseTool } from '@/lib/ai/tools/explore-codebase';
-import { manageContentTool } from '@/lib/ai/tools/manage-content';
+// import { exploreCodebaseTool } from '@/lib/ai/tools/explore-codebase';
+import { switchModelTool } from '@/lib/ai/tools/switch-model';
+
+// import { manageContentTool } from '@/lib/ai/tools/manage-content';
 import { adminRequestTool, isAdmin } from '@/lib/ai/tools/admin-request';
 import { getLanguageModelId, myProvider } from '@/lib/ai/providers';
 import { buildArtifactBrief } from '@/lib/ai/brief';
@@ -84,29 +85,27 @@ async function getSessionFromRequest(
 }
 
 function getStreamContext() {
-  if (!globalStreamContext) {
-    try {
-      globalStreamContext = createResumableStreamContext({
-        waitUntil: after,
-      });
-    } catch (error: any) {
-      if (error.message.includes('REDIS_URL')) {
-      } else if (
-        error.code === 'ECONNREFUSED' ||
-        error.message.includes('ECONNREFUSED')
-      ) {
-      } else {
-        console.error('❌ Error creating resumable stream context:', error);
-        console.error('❌ Error details:', {
-          message: error.message,
-          code: error.code,
-          stack: error.stack,
-        });
-      }
-      globalStreamContext = null;
-    }
+  if (globalStreamContext) {
+    return globalStreamContext;
   }
-
+  try {
+    globalStreamContext = createResumableStreamContext({ waitUntil: after });
+  } catch (error) {
+    const err = error as { message?: string; code?: string; stack?: string };
+    const msg = err.message || '';
+    const isConfigMissing = msg.includes('REDIS_URL');
+    const isConnRefused =
+      err.code === 'ECONNREFUSED' || msg.includes('ECONNREFUSED');
+    if (!(isConfigMissing || isConnRefused)) {
+      console.error('❌ Error creating resumable stream context:', error);
+      console.error('❌ Error details:', {
+        message: err.message,
+        code: err.code,
+        stack: err.stack,
+      });
+    }
+    globalStreamContext = null;
+  }
   return globalStreamContext;
 }
 
@@ -159,7 +158,12 @@ export async function POST(request: Request) {
           createdAt: new Date(),
           role: 'user' as const,
           parts: Array.isArray(lastUser.parts)
-            ? lastUser.parts.filter((p: any) => p?.type === 'text')
+            ? lastUser.parts.filter(
+                (p: unknown): p is { type: 'text'; text: string } =>
+                  typeof p === 'object' &&
+                  p !== null &&
+                  (p as any).type === 'text',
+              )
             : [{ type: 'text', text: String(lastUser.text ?? '') }],
         },
         selectedChatModel: json?.selectedChatModel || 'chat-model',
@@ -168,7 +172,6 @@ export async function POST(request: Request) {
           json?.selectedVisibilityType === 'private'
             ? json.selectedVisibilityType
             : 'private',
-        areaId: typeof json?.areaId === 'string' ? json.areaId : undefined,
       } satisfies Record<string, unknown>;
 
       requestBody = postRequestBodySchema.parse(adapted);
@@ -179,7 +182,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { id, message, selectedChatModel, selectedVisibilityType, areaId } =
+    const { id, message, selectedChatModel, selectedVisibilityType } =
       requestBody;
     if (enableDetailedLogs) {
       safeLog.log('🤖 Processing request:', {
@@ -220,14 +223,12 @@ export async function POST(request: Request) {
     }
 
     // Parallelize independent DB calls for lower latency
-    const [messageCount, chat, previousMessages, userData] =
-      await Promise.all([
-        getMessageCountByUserId({ id: session.user.id, differenceInHours: 24 }),
-        getChatById({ id }),
-        getMessagesByChatId({ id }),
-        getUserById(session.user.id),
-        // areaId ? getAreaContext({ areaId, userId: session.user.id }) : null, // DISABLED: Area removed
-      ]);
+    const [messageCount, chat, previousMessages, userData] = await Promise.all([
+      getMessageCountByUserId({ id: session.user.id, differenceInHours: 24 }),
+      getChatById({ id }),
+      getMessagesByChatId({ id }),
+      getUserById(session.user.id),
+    ]);
     const areaContext = null; // DISABLED: Area removed
     if (enableDetailedLogs) {
       safeLog.log('📊 Message count:', messageCount);
@@ -279,8 +280,7 @@ export async function POST(request: Request) {
         safeLog.log('📝 Creating new chat');
       }
       const title = await generateTitleFromUserMessage({
-        // AI SDK v5: добавляем пустой content для совместимости типов
-        message: { ...message, content: '' } as any,
+        message: message,
       });
 
       await saveChat({
@@ -288,7 +288,6 @@ export async function POST(request: Request) {
         userId: session.user.id,
         title,
         visibility: selectedVisibilityType,
-        areaId,
       });
     } else if (chat.userId !== session.user.id) {
       console.error('❌ Forbidden: User does not own chat', {
@@ -639,7 +638,17 @@ export async function POST(request: Request) {
       arr.length > max
         ? [...arr.slice(0, max), `...+${arr.length - max}`]
         : arr;
-    const logModuleSummary = () => {};
+    const logModuleSummary = () => {
+      console.log('[MODEL] Selected model:', {
+        modelId: selectedChatModel,
+        resolvedModelId: getLanguageModelId(selectedChatModel),
+      });
+      console.log('[TOOLS] MCP tools:', _short(_mcpToolsList));
+      console.log('[TOOLS] All Tools:', _short(_allToolsList));
+      console.log('[TOOLS] Total MCP tools:', _mcpToolsList.length);
+      console.log('[TOOLS] Total all tools:', _allToolsList.length);
+    };
+
 
     for (const mod of userModules) {
       const moduleStart = Date.now();
@@ -670,7 +679,10 @@ export async function POST(request: Request) {
           // Нормализуем inputSchema: добавляем type: 'object' если отсутствует
           if (toolDef && typeof toolDef === 'object') {
             const normalizedDef = { ...toolDef };
-            if (normalizedDef.parameters && typeof normalizedDef.parameters === 'object') {
+            if (
+              normalizedDef.parameters &&
+              typeof normalizedDef.parameters === 'object'
+            ) {
               // Если parameters не имеет type: 'object', добавляем
               if (!normalizedDef.parameters.type) {
                 normalizedDef.parameters = {
@@ -699,16 +711,17 @@ export async function POST(request: Request) {
         });
       }
     }
-    logModuleSummary();
     // ==============================================================
 
     // Check if user is admin
     const userIsAdmin = isAdmin(session.user.email);
 
     const toolsConfig = {
+      switchModel: switchModelTool,
+
       getWeather,
-      parseUrl: parseUrl({ session }),
-      mcpDeepresearch,
+      //parseUrl: parseUrl({ session }),
+      //mcpDeepresearch,
       addToMemory: addToMemory({ userId: session.user.id }),
       addToAvroraMemory: addToAvroraMemory(),
       searchMemory: searchMemory({ userId: session.user.id }),
@@ -725,8 +738,8 @@ export async function POST(request: Request) {
       requestSuggestions: requestSuggestions({ session }),
       updateSuggestions: updateSuggestionsTool,
       generateInterestsFromMemory,
-      exploreCodebase: exploreCodebaseTool,
-      manageContent: manageContentTool,
+      //exploreCodebase: exploreCodebaseTool,
+      //manageContent: manageContentTool,
       // Admin-only tools
       ...(userIsAdmin ? { adminRequest: adminRequestTool } : {}),
       // Распаковываем динамические MCP инструменты
@@ -735,6 +748,7 @@ export async function POST(request: Request) {
 
     const _mcpToolsList = Object.keys(dynamicMcpTools);
     const _allToolsList = Object.keys(toolsConfig);
+    logModuleSummary();
 
     const result = streamText({
       model: myProvider.languageModel(selectedChatModel),

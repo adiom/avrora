@@ -33,10 +33,9 @@ import {
 
 interface WebhookManagerProps {
   userId: string;
-  botUsername?: string;
 }
 
-export function WebhookManager({ userId, botUsername }: WebhookManagerProps) {
+export function WebhookManager({ userId }: WebhookManagerProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [_action, setAction] = useState<string | null>(null);
   const [result, setResult] = useState<{

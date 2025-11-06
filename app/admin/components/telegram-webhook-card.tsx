@@ -12,10 +12,8 @@ import { Badge } from '@/components/ui/badge';
 import { getTelegramWebhookStatus } from '@/lib/telegram'; // Import the utility function
 import { Button } from '@/components/ui/button'; // Assuming Button component exists
 
-// Mock function for re-installing webhook
-async function reInstallWebhook() {
-  // In a real scenario, this would trigger a server action
-  // to call the Telegram Bot API's setWebhook method.
+// Mock function for re-installing webhook (sync, no await needed)
+function reInstallWebhook() {
   alert('Webhook re-installation initiated (mock action).');
 }
 

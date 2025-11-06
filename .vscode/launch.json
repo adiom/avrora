@@ -1,15 +1,15 @@
 {
-    "version": "0.2.0",
-    "configurations": [
-      {
-        "name": "Attach to Next.js",
-        "type": "node",
-        "request": "attach",
-        "address": "ws://127.0.0.1:9229/8b80a367-211c-4da0-a27a-6f72534f2d5b",
-        "port": 9230,  // ← Порт из логов (Next.js router server)
-        "localRoot": "${workspaceFolder}",
-        "remoteRoot": "${workspaceFolder}",
-        "protocol": "inspector"
-      }
-    ]
-  }
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Attach to Next.js",
+      "type": "node",
+      "request": "attach",
+      "address": "ws://127.0.0.1:9229/8b80a367-211c-4da0-a27a-6f72534f2d5b",
+      "port": 9230, // ← Порт из логов (Next.js router server)
+      "localRoot": "${workspaceFolder}",
+      "remoteRoot": "${workspaceFolder}",
+      "protocol": "inspector"
+    }
+  ]
+}

@@ -3,10 +3,10 @@ import { getMessageById } from '@/lib/db/queries';
 
 export async function GET(
   _request: NextRequest,
-  context: { params: { uuid: string } },
+  context: { params: Promise<{ uuid: string }> },
 ) {
   try {
-    const { uuid } = context.params;
+    const { uuid } = await context.params;
     const messages = await getMessageById({ id: uuid });
 
     if (!messages || messages.length === 0) {

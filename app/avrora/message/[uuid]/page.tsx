@@ -1,8 +1,5 @@
 import { notFound } from 'next/navigation';
-import {
-  getMessageWithAnalytics,
-  // getAreasForMessage // DISABLED: Area removed
-} from '@/lib/db/queries';
+import { getMessageWithAnalytics } from '@/lib/db/queries';
 import { MessagePortalWrapper } from './client-wrapper';
 import type {
   MessageAuthor,
@@ -32,22 +29,7 @@ export default async function MessagePage({ params }: PageProps) {
   const message = messageData;
   const analytics = messageData.analytics;
 
-  // DISABLED: Area removed
-  /*
-  // Получаем комнаты где используется сообщение (если авторизован)
-  let messageAreas: Array<{ area: any; addedAt: Date }> = [];
-  if (session?.user?.id) {
-    try {
-      messageAreas = await getAreasForMessage({
-        messageId: uuid,
-        userId: session.user.id,
-      });
-    } catch (error) {
-      console.error('Failed to get areas for message:', error);
-    }
-  }
-  */
-  const messageAreas: Array<{ area: any; addedAt: Date }> = []; // DISABLED: Area removed
+  const _messageAreas: Array<{ area: any; addedAt: Date }> = []; // DISABLED: Area removed
 
   const author: MessageAuthor = {
     name: message.role === 'user' ? 'Вы' : 'Аврора',
@@ -73,11 +55,7 @@ export default async function MessagePage({ params }: PageProps) {
           modelId: analytics.modelId,
         }
       : undefined,
-    areas: messageAreas.map((r) => ({
-      id: r.area.id,
-      name: r.area.name,
-      addedAt: r.addedAt,
-    })),
+    // areas removed
   };
 
   return (
@@ -94,20 +72,7 @@ export default async function MessagePage({ params }: PageProps) {
             <Link href={`/chat/${message.chatId}`}>Открыть чат</Link>
           </Button>
         )}
-        {messageAreas.length > 0 && (
-          <div className="flex gap-2 ml-auto">
-            <span className="text-sm text-muted-foreground self-center">
-              В комнатах:
-            </span>
-            {messageAreas.slice(0, 3).map((r) => (
-              <Button key={r.area.id} variant="outline" size="sm" asChild>
-                <Link href={`/areas/${r.area.id}`}>
-                  {r.area.icon} {r.area.name}
-                </Link>
-              </Button>
-            ))}
-          </div>
-        )}
+        {/* areas removed */}
       </div>
 
       <MessagePortalWrapper

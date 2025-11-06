@@ -18,6 +18,7 @@ import {
   Send,
 } from 'lucide-react';
 import Link from 'next/link';
+import * as React from 'react';
 import { auth } from '@/app/(auth)/auth';
 import { redirect } from 'next/navigation';
 

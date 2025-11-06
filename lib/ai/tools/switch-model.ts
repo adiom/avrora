@@ -13,12 +13,14 @@ import type { LanguageModelKey } from '@/lib/ai/models';
  * - "давай возьмем GPT-5"
  */
 export const switchModelTool = tool({
-  description: `Switch the AI model when user explicitly requests it.
-Use this when user says phrases like "используй модель X", "switch to X", "переключись на X".
-Available models: ${VALID_CHAT_MODEL_KEYS.map((key) => `${key} (${MODEL_REGISTRY[key].name})`).join(', ')}`,
+  description: `Switch the AI model when user explicitly requests it. 
+  Use this when user says phrases like 'используй модель X', 'switch to X', 'переключись на X'.
+  Available models: ${VALID_CHAT_MODEL_KEYS.map((key) => `${key} (${MODEL_REGISTRY[key].name})`).join(', ')}`,
 
-  parameters: z.object({
-    modelId: z.enum(VALID_CHAT_MODEL_KEYS).describe('The model key to switch to'),
+  inputSchema: z.object({
+    modelId: z
+      .enum(VALID_CHAT_MODEL_KEYS)
+      .describe('The model key to switch to'),
     reason: z
       .string()
       .optional()
@@ -52,10 +54,10 @@ Available models: ${VALID_CHAT_MODEL_KEYS.map((key) => `${key} (${MODEL_REGISTRY
         modelDescription: model.description,
         reason: reason || 'User request',
       },
-      message: `Переключаюсь на модель ${model.name}. ${model.description}`,
-    };
-  },
-});
+      message: 'Переключаюсь на модель ${model.name}. ${model.description}',
+    }; // ← закрывает return объект
+  }, // ← закрывает функцию execute
+}); // ← закрывает вызов tool()
 
 /**
  * Утилита для парсинга команд смены модели из текста (fallback)
@@ -81,7 +83,9 @@ export function detectModelSwitchCommand(
 
       // Ищем подходящую модель по имени или ключу
       for (const [key, model] of Object.entries(MODEL_REGISTRY)) {
-        if (!model.isVisibleInSelector) continue;
+        if (!model.isVisibleInSelector) {
+          continue;
+        }
 
         const modelKey = key.toLowerCase();
         const modelName = model.name.toLowerCase();

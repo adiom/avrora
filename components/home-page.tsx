@@ -12,25 +12,11 @@ import type { UIMessage } from '@/lib/types/messages';
 import type { Attachment } from '@/lib/types/index';
 import type { UseChatHelpers } from '@ai-sdk/react';
 import { generateUUID } from '@/lib/utils';
-import useSWR from 'swr';
-import { fetcher } from '@/lib/utils';
-
-type AreaSummary = {
-  area: {
-    id: string;
-    name: string;
-    icon: string | null;
-    color: string | null;
-  };
-  itemsCount: number;
-};
 
 interface HomePageProps {
   session: Session;
   initialChatModel: string;
   initialVisibilityType: VisibilityType;
-  areaMeta?: any;
-  areaId?: string;
   recentChats?: Array<{
     id: string;
     title: string;
@@ -44,8 +30,6 @@ export function HomePage({
   session,
   initialChatModel,
   initialVisibilityType,
-  areaMeta,
-  areaId,
   recentChats = [],
 }: HomePageProps) {
   const [input, setInput] = useState<string>('');
@@ -54,14 +38,6 @@ export function HomePage({
   const [showHomeCards, setShowHomeCards] = useState(true);
   const [selectedModelId, setSelectedModelId] = useState(initialChatModel);
   const [chatSessionId] = useState(() => generateUUID());
-
-  const { data: areasResponse } = useSWR<{ areas: AreaSummary[] }>(
-    '/api/areas',
-    fetcher,
-    {
-      revalidateOnFocus: false,
-    },
-  );
 
   const chat = useChat<UIMessage>({
     transport: new DefaultChatTransport({ api: '/api/chat' }),
@@ -101,7 +77,6 @@ export function HomePage({
       },
       selectedChatModel: selectedModelId,
       selectedVisibilityType: initialVisibilityType,
-      areaId,
     };
 
     const mergedOptions = {
@@ -129,7 +104,6 @@ export function HomePage({
           setMessages={setMessages}
           sendMessage={sendMessage}
           selectedVisibilityType={initialVisibilityType}
-          areaId={areaId}
           selectedModelId={selectedModelId}
           setSelectedModelId={setSelectedModelId}
           session={session}
@@ -191,13 +165,6 @@ export function HomePage({
                         year: 'numeric',
                       },
                     ),
-                  }))}
-                  areas={areasResponse?.areas?.map(({ area, itemsCount }) => ({
-                    id: area.id,
-                    name: area.name,
-                    icon: area.icon ?? undefined,
-                    color: area.color ?? undefined,
-                    chatCount: itemsCount,
                   }))}
                 />
               )}

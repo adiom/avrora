@@ -50,9 +50,10 @@ async function handshakeIfNeeded(module: McpModule, userId: string) {
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const { id } = await params;
     const session = await auth();
     if (!session?.user) {
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
@@ -69,7 +70,7 @@ export async function POST(
     }
 
     const modules = await getUserMcpModules({ userId: session.user.id });
-    const module = modules.find((m) => m.id === params.id);
+    const module = modules.find((m) => m.id === id);
     if (!module) {
       return NextResponse.json({ error: 'MODULE_NOT_FOUND' }, { status: 404 });
     }
