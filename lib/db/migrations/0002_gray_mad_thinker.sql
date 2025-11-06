@@ -2,11 +2,13 @@
 
 -- Step 1: Add missing columns to Area table if they don't exist
 DO $$ BEGIN
-    ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "type" varchar NOT NULL DEFAULT 'personal';
-    ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "maxParticipants" integer NOT NULL DEFAULT 5;
-    ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "avroraSettings" json;
-    ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "visibility" varchar DEFAULT 'private' NOT NULL;
-    ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "updatedAt" timestamp DEFAULT now() NOT NULL;
+    IF EXISTS (SELECT FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'Area') THEN
+        ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "type" varchar NOT NULL DEFAULT 'personal';
+        ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "maxParticipants" integer NOT NULL DEFAULT 5;
+        ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "avroraSettings" json;
+        ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "visibility" varchar DEFAULT 'private' NOT NULL;
+        ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "updatedAt" timestamp DEFAULT now() NOT NULL;
+    END IF;
 EXCEPTION
     WHEN duplicate_column THEN null;
 END $$;
@@ -99,11 +101,50 @@ CREATE TABLE IF NOT EXISTS "AvroraReflectionSession" (
 );
 
 -- Step 4: Add foreign key constraints (only if they don't exist)
-ALTER TABLE "AreaParticipant" ADD CONSTRAINT "AreaParticipant_areaId_Area_id_fk" FOREIGN KEY ("areaId") REFERENCES "Area"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "AreaParticipant" ADD CONSTRAINT "AreaParticipant_userId_User_id_fk" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "AreaItem" ADD CONSTRAINT "AreaItem_areaId_Area_id_fk" FOREIGN KEY ("areaId") REFERENCES "Area"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "AvroraEmotionalState" ADD CONSTRAINT "AvroraEmotionalState_chatId_Chat_id_fk" FOREIGN KEY ("chatId") REFERENCES "Chat"("id") ON DELETE no action ON UPDATE no action;
-ALTER TABLE "AvroraEmotionalState" ADD CONSTRAINT "AvroraEmotionalState_messageId_Message_id_fk" FOREIGN KEY ("messageId") REFERENCES "Message"("id") ON DELETE no action ON UPDATE no action;
-ALTER TABLE "AvroraLearningPath" ADD CONSTRAINT "AvroraLearningPath_interestId_AuroraInterests_id_fk" FOREIGN KEY ("interestId") REFERENCES "AuroraInterests"("id") ON DELETE no action ON UPDATE no action;
-ALTER TABLE "AvroraReflectionSession" ADD CONSTRAINT "AvroraReflectionSession_chatId_Chat_id_fk" FOREIGN KEY ("chatId") REFERENCES "Chat"("id") ON DELETE no action ON UPDATE no action;
-ALTER TABLE "Chat" ADD CONSTRAINT "Chat_areaId_Area_id_fk" FOREIGN KEY ("areaId") REFERENCES "Area"("id") ON DELETE set null ON UPDATE no action;
+DO $$ BEGIN
+ ALTER TABLE "AreaParticipant" ADD CONSTRAINT "AreaParticipant_areaId_Area_id_fk" FOREIGN KEY ("areaId") REFERENCES "Area"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+ ALTER TABLE "AreaParticipant" ADD CONSTRAINT "AreaParticipant_userId_User_id_fk" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+ ALTER TABLE "AreaItem" ADD CONSTRAINT "AreaItem_areaId_Area_id_fk" FOREIGN KEY ("areaId") REFERENCES "Area"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+ ALTER TABLE "AvroraEmotionalState" ADD CONSTRAINT "AvroraEmotionalState_chatId_Chat_id_fk" FOREIGN KEY ("chatId") REFERENCES "Chat"("id") ON DELETE no action ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+ ALTER TABLE "AvroraEmotionalState" ADD CONSTRAINT "AvroraEmotionalState_messageId_Message_id_fk" FOREIGN KEY ("messageId") REFERENCES "Message"("id") ON DELETE no action ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+ ALTER TABLE "AvroraLearningPath" ADD CONSTRAINT "AvroraLearningPath_interestId_AuroraInterests_id_fk" FOREIGN KEY ("interestId") REFERENCES "AuroraInterests"("id") ON DELETE no action ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+ ALTER TABLE "AvroraReflectionSession" ADD CONSTRAINT "AvroraReflectionSession_chatId_Chat_id_fk" FOREIGN KEY ("chatId") REFERENCES "Chat"("id") ON DELETE no action ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+ ALTER TABLE "Chat" ADD CONSTRAINT "Chat_areaId_Area_id_fk" FOREIGN KEY ("areaId") REFERENCES "Area"("id") ON DELETE set null ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
