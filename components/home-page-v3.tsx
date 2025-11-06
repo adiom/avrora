@@ -16,6 +16,7 @@ import { generateUUID } from '@/lib/utils';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/utils';
 import { safeLog } from '@/lib/utils/safe-logger';
+import { useRouter } from 'next/navigation';
 
 type AreaSummary = {
   area: {
@@ -50,6 +51,7 @@ export function HomePageV3({
   areaId,
   recentChats = [],
 }: HomePageV3Props) {
+  const router = useRouter();
   const [input, setInput] = useState<string>('');
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [hasStartedChat, setHasStartedChat] = useState(false);
@@ -72,11 +74,16 @@ export function HomePageV3({
     isLoading,
     stop,
     append,
+    sendMessage,
   } = useChat<UIMessage>({
     transport: new DefaultChatTransport({ api: '/api/v1/chat' }),
     id: chatSessionId,
-    onFinish: async () => {
-      safeLog.debug('[HomePageV3] сообщение завершено');
+    onFinish: async (message) => {
+      safeLog.debug('[HomePageV3] сообщение завершено', { role: message.role });
+      // После получения первого ответа от AI переходим на страницу чата
+      if (message.role === 'assistant' && messages.length <= 2) {
+        router.push(`/chat/${chatSessionId}`);
+      }
     },
   });
 
@@ -104,21 +111,73 @@ export function HomePageV3({
       attachmentsCount: options?.experimental_attachments?.length || 0,
     });
 
-    // Используем append для добавления сообщения
-    append(
-      {
-        role: 'user',
-        content: input,
-        experimental_attachments: options?.experimental_attachments,
-      },
-      {
-        body: {
-          selectedChatModel: selectedModelId,
-          selectedVisibilityType: initialVisibilityType,
-          areaId,
+    // Формируем parts для API
+    const parts: any[] = [];
+
+    // Добавляем текст если есть
+    if (input.trim()) {
+      parts.push({
+        type: 'text',
+        text: input.trim(),
+      });
+    }
+
+    // Добавляем файлы если есть
+    if (options?.experimental_attachments?.length) {
+      for (const attachment of options.experimental_attachments) {
+        parts.push({
+          type: 'file',
+          url: attachment.url,
+          mediaType: attachment.contentType || 'application/octet-stream',
+        });
+      }
+    }
+
+    // Создаём сообщение в формате v2
+    const messageId = generateUUID();
+    const message: UIMessage = {
+      id: messageId,
+      role: 'user',
+      content: input,
+      parts,
+      attachments: options?.experimental_attachments?.map(att => ({
+        url: att.url,
+        name: att.name || 'file',
+        contentType: att.contentType || 'application/octet-stream',
+      })),
+      createdAt: new Date(),
+    };
+
+    // Используем sendMessage для отправки сообщения
+    if (sendMessage) {
+      sendMessage(
+        {
+          id: messageId,
+          role: 'user',
+          content: input,
+          parts,
         },
-      },
-    );
+        {
+          body: {
+            id: chatSessionId,
+            message: {
+              id: messageId,
+              role: 'user',
+              parts,
+              createdAt: new Date(),
+            },
+            selectedChatModel: selectedModelId,
+            selectedVisibilityType: initialVisibilityType,
+            // Убрали areaId - больше не используем Area
+          },
+        },
+      );
+    } else if (originalHandleSubmit) {
+      // Fallback к handleSubmit если sendMessage недоступен
+      originalHandleSubmit(event, {
+        experimental_attachments: options?.experimental_attachments,
+      });
+    }
 
     // Очищаем input после отправки
     setInput('');
@@ -155,6 +214,14 @@ export function HomePageV3({
       {/* Контент - меняется в зависимости от состояния */}
       <div className="flex-1 overflow-y-auto p-4">
         <div className="w-full max-w-3xl mx-auto space-y-4">
+          {/* Debug Info */}
+          {hasStartedChat && messages.length === 0 && (
+            <div className="text-center text-muted-foreground py-4">
+              <p className="text-sm">Ожидание ответа...</p>
+              {isLoading && <p className="text-xs">Загрузка...</p>}
+            </div>
+          )}
+
           {hasStartedChat ? (
             // Показываем сообщения
             messages.map((message: UIMessage, index: number) => (
@@ -179,6 +246,34 @@ export function HomePageV3({
                         ),
                       ) || message.content || 'Нет содержимого'}
                     </div>
+
+                    {/* Показываем вложения если есть */}
+                    {message.attachments &&
+                     message.attachments.length > 0 && (
+                      <div className="mt-3 pt-3 border-t border-muted-foreground/20">
+                        <div className="text-xs text-muted-foreground mb-2">
+                          Вложения ({message.attachments.length}):
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {message.attachments.map((attachment, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-center gap-2 bg-muted/50 rounded-lg px-3 py-2"
+                            >
+                              <span className="text-sm">📎</span>
+                              <span className="text-xs text-muted-foreground">
+                                {attachment.name || `файл ${idx + 1}`}
+                              </span>
+                              {attachment.contentType && (
+                                <span className="text-xs text-muted-foreground/70">
+                                  ({attachment.contentType.split('/')[0]})
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
