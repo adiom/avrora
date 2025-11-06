@@ -30,14 +30,18 @@ export function AvroraSuggestionsPanel({
       type: 'create-area',
       title: 'Создать area из диалога',
       description: `Сохраните важные моменты переписки с ${contactName} в отдельный area для быстрого доступа`,
-      action: () => ,
+      action: () => {
+        // TODO: Implement area creation
+      },
     },
     {
       id: '2',
       type: 'tag-conversation',
       title: 'Добавить теги',
       description: 'Организуйте переписку с помощью тегов для удобного поиска',
-      action: () => ,
+      action: () => {
+        // TODO: Implement tagging
+      },
     },
   ]);
 

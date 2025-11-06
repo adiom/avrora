@@ -1,10 +1,5 @@
 import { db } from '@/lib/db';
-import {
-  area,
-  areaParticipant,
-  avroraInterests,
-  message_v2,
-} from '@/lib/db/schema';
+import { area, areaParticipant, avroraInterests } from '@/lib/db/schema';
 import { eq, and, desc, sql } from 'drizzle-orm';
 
 /**

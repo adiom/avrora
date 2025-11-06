@@ -15,12 +15,10 @@ import { useDebounceCallback, useWindowSize } from 'usehooks-ts';
 import type { Document, Vote } from '@/lib/db/schema';
 import { fetcher } from '@/lib/utils';
 import { MultimodalInputV2 } from './multimodal-input-v2';
-// import { Toolbar } from './toolbar'; // Временно отключен
 import { VersionFooter } from './version-footer';
 import { ArtifactActions } from './artifact-actions';
 import { ArtifactCloseButton } from './artifact-close-button';
 import { ArtifactMessages } from './artifact-messages';
-// import { useSidebar } from './ui/sidebar';
 import { useArtifact } from '@/hooks/use-artifact';
 import { imageArtifact } from '@/artifacts/image/client';
 // import { codeArtifact } from '@/artifacts/code/client'; // Временно отключен
@@ -104,9 +102,6 @@ function PureArtifact({
   const [mode, setMode] = useState<'edit' | 'diff'>('edit');
   const [document, setDocument] = useState<Document | null>(null);
   const [currentVersionIndex, setCurrentVersionIndex] = useState(-1);
-
-  // const { open: isSidebarOpen } = useSidebar();
-  const isSidebarOpen = false; // Всегда скрыт без SidebarProvider
 
   useEffect(() => {
     if (documents && documents.length > 0) {
@@ -233,14 +228,6 @@ function PureArtifact({
     }
   };
 
-  // const [isToolbarVisible, setIsToolbarVisible] = useState(false); // Временно отключен
-
-  /*
-   * NOTE: if there are no documents, or if
-   * the documents are being fetched, then
-   * we mark it as the current version.
-   */
-
   const isCurrentVersion =
     documents && documents.length > 0
       ? currentVersionIndex === documents.length - 1
@@ -281,15 +268,9 @@ function PureArtifact({
           {!isMobile && (
             <motion.div
               className="fixed bg-background h-dvh"
-              initial={{
-                width: isSidebarOpen ? windowWidth - 256 : windowWidth,
-                right: 0,
-              }}
+              initial={{ width: windowWidth, right: 0 }}
               animate={{ width: windowWidth, right: 0 }}
-              exit={{
-                width: isSidebarOpen ? windowWidth - 256 : windowWidth,
-                right: 0,
-              }}
+              exit={{ width: windowWidth, right: 0 }}
             />
           )}
 
@@ -493,20 +474,6 @@ function PureArtifact({
                 metadata={metadata}
                 setMetadata={setMetadata}
               />
-
-              {/* <AnimatePresence>
-                {isCurrentVersion && (
-                  <Toolbar
-                    isToolbarVisible={isToolbarVisible}
-                    setIsToolbarVisible={setIsToolbarVisible}
-                    append={append}
-                    status={status}
-                    stop={stop}
-                    setMessages={setMessages}
-                    artifactKind={artifact.kind}
-                  />
-                )}
-              </AnimatePresence> */}
             </div>
 
             <AnimatePresence>
@@ -535,7 +502,7 @@ export const Artifact = memo(PureArtifact, (prevProps, nextProps) => {
   if (prevProps.input !== nextProps.input) {
     return false;
   }
-  if (!equal(prevProps.messages, nextProps.messages.length)) {
+  if (!equal(prevProps.messages, nextProps.messages)) {
     return false;
   }
   if (prevProps.selectedVisibilityType !== nextProps.selectedVisibilityType) {

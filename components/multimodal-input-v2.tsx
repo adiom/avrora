@@ -193,10 +193,10 @@ export function MultimodalInputV2({
   // File upload state & helpers
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [uploadQueue, setUploadQueue] = useState<string[]>([]);
+  const queueNameRef = useRef<{ [key: string]: string }>({});
 
   async function uploadFile(file: File) {
     // generate queueName only on client (doesn't affect SSR)
-    const queueNameRef = useRef<{ [key: string]: string }>({});
     let queueName = queueNameRef.current[file.name];
     if (!queueName) {
       queueName = `${file.name}-${Math.random().toString(36).slice(2)}-${Date.now()}`;

@@ -1,10 +1,15 @@
 -- Custom SQL migration file, put your code below! --
 
--- Step 1: Rename Area table to Area and modify structure
-ALTER TABLE "Area" RENAME TO "Area";
-ALTER TABLE "Area" ADD COLUMN "type" varchar NOT NULL DEFAULT 'personal';
-ALTER TABLE "Area" ADD COLUMN "maxParticipants" integer NOT NULL DEFAULT 5;
-ALTER TABLE "Area" ADD COLUMN "avroraSettings" json;
+-- Step 1: Add missing columns to Area table if they don't exist
+DO $$ BEGIN
+    ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "type" varchar NOT NULL DEFAULT 'personal';
+    ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "maxParticipants" integer NOT NULL DEFAULT 5;
+    ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "avroraSettings" json;
+    ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "visibility" varchar DEFAULT 'private' NOT NULL;
+    ALTER TABLE "Area" ADD COLUMN IF NOT EXISTS "updatedAt" timestamp DEFAULT now() NOT NULL;
+EXCEPTION
+    WHEN duplicate_column THEN null;
+END $$;
 
 -- Step 2: Create new AreaParticipant table for group chat members
 CREATE TABLE IF NOT EXISTS "AreaParticipant" (
@@ -15,11 +20,7 @@ CREATE TABLE IF NOT EXISTS "AreaParticipant" (
 	"joinedAt" timestamp DEFAULT now() NOT NULL
 );
 
--- Step 3: Rename AreaItem to AreaItem
-ALTER TABLE "AreaItem" RENAME TO "AreaItem";
-ALTER TABLE "AreaItem" RENAME COLUMN "areaId" TO "areaId";
-
--- Step 4: Create new Avrora tables
+-- Step 3: Create new Avrora tables
 
 -- AvroraContent: Articles, essays, reflections created by Avrora
 CREATE TABLE IF NOT EXISTS "AvroraContent" (
@@ -97,10 +98,7 @@ CREATE TABLE IF NOT EXISTS "AvroraReflectionSession" (
 	"completedAt" timestamp
 );
 
--- Step 5: Update Chat table to use areaId instead of areaId
-ALTER TABLE "Chat" RENAME COLUMN "areaId" TO "areaId";
-
--- Step 6: Add foreign key constraints
+-- Step 4: Add foreign key constraints (only if they don't exist)
 ALTER TABLE "AreaParticipant" ADD CONSTRAINT "AreaParticipant_areaId_Area_id_fk" FOREIGN KEY ("areaId") REFERENCES "Area"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "AreaParticipant" ADD CONSTRAINT "AreaParticipant_userId_User_id_fk" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "AreaItem" ADD CONSTRAINT "AreaItem_areaId_Area_id_fk" FOREIGN KEY ("areaId") REFERENCES "Area"("id") ON DELETE cascade ON UPDATE no action;

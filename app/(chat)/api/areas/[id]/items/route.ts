@@ -1,7 +1,7 @@
 import { auth } from '@/app/(auth)/auth';
 import type { NextRequest } from 'next/server';
 import { addItemToArea } from '@/lib/db/queries';
-import { ROOM_RESOURCE_TYPES } from '@/lib/types/area';
+import { AREA_RESOURCE_TYPES } from '@/lib/types/area';
 
 type Params = {
   params: Promise<{
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest, context: Params) {
       );
     }
 
-    if (!ROOM_RESOURCE_TYPES.includes(resourceType)) {
+    if (!AREA_RESOURCE_TYPES.includes(resourceType)) {
       return Response.json(
         { message: 'Некорректный тип материала' },
         { status: 400 },

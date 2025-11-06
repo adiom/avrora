@@ -39,7 +39,7 @@ type MessageWrapperProps = {
   regenerate: UseChatHelpers<ChatMessage>['regenerate'];
 };
 
-function MessageWrapper({
+const MessageWrapper = memo(function MessageWrapper({
   chatId,
   message,
   isLoading,
@@ -57,6 +57,11 @@ function MessageWrapper({
       ? `/api/analytics/message/${message.id}`
       : null,
     (url) => fetch(url).then((r) => (r.ok ? r.json() : null)),
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      dedupingInterval: 60000, // Дедупликация запросов на 1 минуту
+    },
   );
 
   // Режим редактирования
@@ -122,7 +127,7 @@ function MessageWrapper({
       />
     </motion.div>
   );
-}
+});
 
 function PureMessages({
   chatId,
@@ -192,7 +197,7 @@ function PureMessages({
 
   useEffect(() => {
     if (status === 'submitted') {
-      requestAnimationFrame(() => {
+      const rafId = requestAnimationFrame(() => {
         const container = messagesContainerRef.current;
         if (container) {
           container.scrollTo({
@@ -201,6 +206,8 @@ function PureMessages({
           });
         }
       });
+
+      return () => cancelAnimationFrame(rafId);
     }
   }, [status, messagesContainerRef]);
 
@@ -264,10 +271,12 @@ function PureMessages({
 }
 
 export const Messages = memo(PureMessages, (prevProps, nextProps) => {
+  // Если артефакт видим с обеих сторон, не ререндерим
   if (prevProps.isArtifactVisible && nextProps.isArtifactVisible) {
     return true;
   }
 
+  // Если что-то изменилось - ререндерим (возвращаем false)
   if (prevProps.status !== nextProps.status) {
     return false;
   }
@@ -284,5 +293,6 @@ export const Messages = memo(PureMessages, (prevProps, nextProps) => {
     return false;
   }
 
-  return false;
+  // Если ничего не изменилось - НЕ ререндерим (возвращаем true)
+  return true;
 });

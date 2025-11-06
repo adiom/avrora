@@ -85,21 +85,32 @@ export function useMessages({
     ) {
       loadMoreMessages();
     }
-  }, [
-    containerRef,
-    isLoadingMore,
-    hasMore,
-    allMessages.length,
-    loadMoreMessages,
-  ]);
+  }, [isLoadingMore, hasMore, allMessages.length, loadMoreMessages]);
 
   useEffect(() => {
     const container = containerRef.current;
     if (container) {
-      container.addEventListener('scroll', handleScroll);
-      return () => container.removeEventListener('scroll', handleScroll);
+      // Throttle scroll event для производительности
+      let timeoutId: NodeJS.Timeout | null = null;
+      const throttledScroll = () => {
+        if (timeoutId) {
+          return;
+        }
+        timeoutId = setTimeout(() => {
+          handleScroll();
+          timeoutId = null;
+        }, 150);
+      };
+
+      container.addEventListener('scroll', throttledScroll);
+      return () => {
+        container.removeEventListener('scroll', throttledScroll);
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+        }
+      };
     }
-  }, [containerRef, handleScroll]);
+  }, [handleScroll]);
 
   return {
     containerRef,
