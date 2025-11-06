@@ -3,7 +3,11 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { MessagePortal } from '@/components/message-portal';
-import type { MessageAuthor, MessageContent, MessageMeta } from '@/lib/types/messages';
+import type {
+  MessageAuthor,
+  MessageContent,
+  MessageMeta,
+} from '@/lib/types/messages';
 import {
   Dialog,
   DialogContent,
@@ -22,10 +26,7 @@ interface MessagePortalWrapperProps {
 }
 
 // Простая функция уведомлений (вместо toast)
-function notify(type: 'success' | 'error' | 'info', message: string) {
-  // Здесь позже можно подключить глобальный UI
-  console.log(`[${type}] ${message}`);
-}
+function notify(_type: 'success' | 'error' | 'info', _message: string) {}
 
 export function MessagePortalWrapper({
   author,
@@ -46,15 +47,19 @@ export function MessagePortalWrapper({
     }
   }, [uuid]);
 
-  const handleAction = async (action: string, data?: any) => {
+  const handleAction = async (action: string, _data?: any) => {
     switch (action) {
       case 'copy': {
-        if (shareUrl) navigator.clipboard.writeText(shareUrl);
+        if (shareUrl) {
+          navigator.clipboard.writeText(shareUrl);
+        }
         notify('success', 'Скопировано в буфер обмена');
         break;
       }
       case 'copy-link': {
-        if (shareUrl) navigator.clipboard.writeText(shareUrl);
+        if (shareUrl) {
+          navigator.clipboard.writeText(shareUrl);
+        }
         notify('success', 'Ссылка скопирована');
         break;
       }
@@ -90,7 +95,7 @@ export function MessagePortalWrapper({
         notify('info', 'Форк сообщения в разработке');
         break;
       }
-      case 'add-to-room': {
+      case 'add-to-area': {
         if (!userId) {
           notify('error', 'Необходимо авторизоваться');
           return;
@@ -100,7 +105,6 @@ export function MessagePortalWrapper({
         break;
       }
       default: {
-        console.log('Unknown action:', action, data);
       }
     }
   };
@@ -110,25 +114,23 @@ export function MessagePortalWrapper({
       setIsLoading(true);
       const response = await fetch(`/api/messages/${uuid}/available-rooms`);
       if (response.ok) {
-        const rooms = await response.json();
-        // TODO: показать список комнат
-        console.log('Available rooms:', rooms);
+        const _rooms = await response.json();
       }
-    } catch (error) {
+    } catch (_error) {
       notify('error', 'Не удалось загрузить список комнат');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const addToRoom = async (roomId: string) => {
+  const _addToRoom = async (roomId: string) => {
     try {
       const response = await fetch(`/api/messages/${uuid}/rooms`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roomId }),
       });
-      
+
       if (response.ok) {
         notify('success', 'Добавлено в комнату');
         setShowRoomDialog(false);
@@ -136,7 +138,7 @@ export function MessagePortalWrapper({
       } else {
         notify('error', 'Не удалось добавить в комнату');
       }
-    } catch (error) {
+    } catch (_error) {
       notify('error', 'Ошибка при добавлении в комнату');
     }
   };
@@ -162,9 +164,7 @@ export function MessagePortalWrapper({
           </DialogHeader>
           <div className="space-y-4">
             <div className="p-3 bg-gray-100 dark:bg-gray-800 rounded-lg">
-              <code className="text-sm break-all">
-                {shareUrl || '...'}
-              </code>
+              <code className="text-sm break-all">{shareUrl || '...'}</code>
             </div>
             <Button
               disabled={!shareUrl}
@@ -183,7 +183,7 @@ export function MessagePortalWrapper({
         </DialogContent>
       </Dialog>
 
-      {/* Add to Room Dialog */}
+      {/* Add to Area Dialog */}
       <Dialog open={showRoomDialog} onOpenChange={setShowRoomDialog}>
         <DialogContent>
           <DialogHeader>
@@ -196,7 +196,9 @@ export function MessagePortalWrapper({
             {isLoading ? (
               <p className="text-muted-foreground">Загрузка комнат...</p>
             ) : (
-              <p className="text-muted-foreground">Список комнат появится здесь</p>
+              <p className="text-muted-foreground">
+                Список комнат появится здесь
+              </p>
             )}
           </div>
         </DialogContent>

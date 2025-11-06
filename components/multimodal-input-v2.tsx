@@ -30,7 +30,6 @@ import {
 import dynamic from 'next/dynamic';
 import { generateUUID } from '@/lib/utils';
 
-
 const PulsingBorder = dynamic(
   () =>
     import('@paper-design/shaders-react').then((mod) => ({
@@ -59,8 +58,8 @@ import { FolderIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MultimodalInputOrb } from './MultimodalInputOrb';
 
-type RoomSummary = {
-  room: {
+type AreaSummary = {
+  area: {
     id: string;
     name: string;
     icon: string | null;
@@ -81,7 +80,7 @@ interface MultimodalInputV2Props {
       Array<{ url: string; name: string; contentType: string }>
     >
   >;
-  messages: Array<UIMessage>;
+  messages: UIMessage[];
   setMessages: UseChatHelpers<UIMessage>['setMessages'];
   sendMessage: UseChatHelpers<UIMessage>['sendMessage'];
   className?: string;
@@ -123,15 +122,15 @@ export function MultimodalInputV2({
   const userType = session?.user?.type || 'guest';
   const { availableChatModelIds } = entitlementsByUserType[userType];
 
-  const { data: roomsResponse } = useSWR<{ rooms: RoomSummary[] }>(
-    '/api/rooms',
+  const { data: areasResponse } = useSWR<{ areas: AreaSummary[] }>(
+    '/api/areas',
     fetcher,
     {
       revalidateOnFocus: false,
     },
   );
 
-  const roomsData = roomsResponse?.rooms ?? [];
+  const areasData = areasResponse?.areas ?? [];
 
   const allowedChatModelIds = useMemo(
     () => new Set(availableChatModelIds),
@@ -168,7 +167,7 @@ export function MultimodalInputV2({
   }, []);
 
   const handleDragLeave = useCallback((e: DragEvent) => {
-    if (!e.relatedTarget || !(e.relatedTarget as Element).closest('body')) {
+    if (!(e.relatedTarget && (e.relatedTarget as Element).closest('body'))) {
       setIsDragging(false);
     }
   }, []);
@@ -267,7 +266,9 @@ export function MultimodalInputV2({
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0) {
+      return;
+    }
 
     console.debug('[handleFileChange] files selected', {
       length: files.length,
@@ -300,25 +301,15 @@ export function MultimodalInputV2({
 
   const handleSubmit = useCallback(
     (message: PromptInputMessage) => {
-      console.log('🚀 [MultimodalInputV2] handleSubmit called');
-      console.log('📝 Raw text:', message.text);
-      console.log('🧹 Trimmed text:', message.text?.trim());
-      console.log('📎 Attachments:', attachments.length);
-      console.log('🏠 Is home page:', isHomePage);
-
       const rawText = message.text ?? '';
       const trimmedText = rawText.trim();
 
       if (!trimmedText && attachments.length === 0) {
-        console.log('❌ Empty submission - returning early');
         return;
       }
-
-      console.log('✅ Valid submission - proceeding...');
       try {
         // Если на главной странице - всегда создаем новый чат с новым UUID
         if (isHomePage) {
-          console.log('🏠 [HOME PAGE] Creating new chat redirect');
           const newChatId = generateUUID();
           const queryText = trimmedText;
 
@@ -534,7 +525,7 @@ export function MultimodalInputV2({
                       className="h-9 w-9 rounded-lg hover:bg-orange-100/50 dark:hover:bg-slate-700/50 transition-colors duration-200"
                     />
 
-                    {/* Room Selector */}
+                    {/* Area Selector */}
                     <div className="flex items-center">
                       <Select
                         value={selectedRoomId ?? 'none'}
@@ -543,7 +534,7 @@ export function MultimodalInputV2({
                         <SelectTrigger className="bg-white/60 dark:bg-slate-700 border-orange-200/50 dark:border-slate-600 text-slate-800 dark:text-white hover:bg-orange-50/50 dark:hover:bg-slate-600 text-xs rounded-full px-3 h-8 min-w-[120px] transition-all duration-300">
                           <div className="flex items-center gap-2">
                             <FolderIcon className="h-3 w-3" />
-                            <SelectValue placeholder="Комната" />
+                            <SelectValue placeholder="Область" />
                           </div>
                         </SelectTrigger>
                         <SelectContent className="bg-white/95 dark:bg-slate-800 z-30 border-orange-200/50 dark:border-slate-600 rounded-xl shadow-xl">
@@ -553,19 +544,19 @@ export function MultimodalInputV2({
                           >
                             <div className="flex items-center gap-2">
                               <span className="text-muted-foreground">
-                                Без комнаты
+                                Без области
                               </span>
                             </div>
                           </SelectItem>
-                          {roomsData.map(({ room }) => (
+                          {areasData.map(({ area }) => (
                             <SelectItem
-                              key={room.id}
-                              value={room.id}
+                              key={area.id}
+                              value={area.id}
                               className="text-slate-800 dark:text-white hover:bg-orange-50/50 dark:hover:bg-slate-700 rounded-lg transition-colors duration-200"
                             >
                               <div className="flex items-center gap-2">
-                                {room.icon && <span>{room.icon}</span>}
-                                <span>{room.name}</span>
+                                {area.icon && <span>{area.icon}</span>}
+                                <span>{area.name}</span>
                               </div>
                             </SelectItem>
                           ))}

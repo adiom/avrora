@@ -1,4 +1,3 @@
-
 import { db } from './queries'; // Assuming db is exported from queries.ts
 
 export async function getSystemStatus() {

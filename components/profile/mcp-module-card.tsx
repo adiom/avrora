@@ -40,13 +40,10 @@ export function McpModuleCard({ module, onUpdate }: McpModuleCardProps) {
     try {
       const result = await toggleMcpModule(module.id);
       if (result.status === 'success') {
-        console.log('toast', { type: 'success', description: result.message });
         onUpdate();
       } else {
-        console.log('toast', { type: 'error', description: result.message });
       }
-    } catch (error) {
-      console.log('toast', { type: 'error', description: 'Ошибка при обновлении модуля' });
+    } catch (_error) {
     } finally {
       setIsToggling(false);
     }
@@ -57,13 +54,10 @@ export function McpModuleCard({ module, onUpdate }: McpModuleCardProps) {
     try {
       const result = await removeMcpModule(module.id);
       if (result.status === 'success') {
-        console.log('toast', { type: 'success', description: result.message });
         onUpdate();
       } else {
-        console.log('toast', { type: 'error', description: result.message });
       }
-    } catch (error) {
-      console.log('toast', { type: 'error', description: 'Ошибка при удалении модуля' });
+    } catch (_error) {
     } finally {
       setIsDeleting(false);
     }
@@ -82,7 +76,10 @@ export function McpModuleCard({ module, onUpdate }: McpModuleCardProps) {
           <div className="flex items-center gap-2">
             <CardTitle className="text-base flex items-center gap-2">
               {module.name}
-              <Badge variant={statusVariant[module.status]}> {module.status} </Badge>
+              <Badge variant={statusVariant[module.status]}>
+                {' '}
+                {module.status}{' '}
+              </Badge>
               <Badge variant="outline">{module.transport}</Badge>
             </CardTitle>
             <Badge variant={module.enabled ? 'default' : 'secondary'}>
@@ -151,8 +148,12 @@ export function McpModuleCard({ module, onUpdate }: McpModuleCardProps) {
             <div>
               <strong>Tools:</strong> {module.tools.length}
               <div className="flex flex-wrap gap-1 mt-1">
-                {module.tools.slice(0, 6).map(t => (
-                  <Badge key={t.name} variant="outline" className="max-w-[120px] truncate">
+                {module.tools.slice(0, 6).map((t) => (
+                  <Badge
+                    key={t.name}
+                    variant="outline"
+                    className="max-w-[120px] truncate"
+                  >
                     {t.name}
                   </Badge>
                 ))}

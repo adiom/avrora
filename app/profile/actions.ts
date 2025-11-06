@@ -18,7 +18,7 @@ export type ProfileActionState = {
 };
 
 export async function updateProfile(
-  prevState: ProfileActionState,
+  _prevState: ProfileActionState,
   formData: FormData,
 ): Promise<ProfileActionState> {
   try {
@@ -40,7 +40,7 @@ export async function updateProfile(
     const email = formData.get('email') as string;
 
     // Валидация
-    if (!email || !email.includes('@')) {
+    if (!email?.includes('@')) {
       return { status: 'error', message: 'Некорректный email' };
     }
 
@@ -65,14 +65,19 @@ export async function updateProfile(
 }
 
 export async function addMcpModule(
-  prevState: ProfileActionState,
+  _prevState: ProfileActionState,
   formData: FormData,
 ): Promise<ProfileActionState> {
   try {
     const session = await auth();
-    if (!session?.user) return { status: 'error', message: 'Не авторизован' };
+    if (!session?.user) {
+      return { status: 'error', message: 'Не авторизован' };
+    }
     if (guestRegex.test(session.user.email ?? '')) {
-      return { status: 'error', message: 'Гостевые пользователи не могут добавлять модули' };
+      return {
+        status: 'error',
+        message: 'Гостевые пользователи не могут добавлять модули',
+      };
     }
 
     const name = formData.get('name') as string;
@@ -80,15 +85,18 @@ export async function addMcpModule(
     const endpointRaw = formData.get('endpoint') as string;
     const authToken = formData.get('authToken') as string;
 
-    if (!name || !endpointRaw) {
+    if (!(name && endpointRaw)) {
       return { status: 'error', message: 'Название и endpoint обязательны' };
     }
 
     // Валидация: только HTTP транспорт поддерживается в serverless окружении
-    if (!endpointRaw.startsWith('http://') && !endpointRaw.startsWith('https://')) {
+    if (
+      !(endpointRaw.startsWith('http://') || endpointRaw.startsWith('https://'))
+    ) {
       return {
         status: 'error',
-        message: 'Поддерживаются только HTTP MCP серверы. Endpoint должен начинаться с http:// или https://'
+        message:
+          'Поддерживаются только HTTP MCP серверы. Endpoint должен начинаться с http:// или https://',
       };
     }
 
@@ -101,14 +109,8 @@ export async function addMcpModule(
 
     const config: McpModule['config'] = {
       endpoint: endpointRaw,
-      authToken: authToken || undefined
+      authToken: authToken || undefined,
     };
-
-    console.log('[MCP] Creating module with config:', {
-      endpoint: endpointRaw,
-      hasAuthToken: !!authToken,
-      authTokenLength: authToken?.length || 0,
-    });
 
     const newModule: McpModule = {
       id: generateUUID(),
@@ -125,27 +127,59 @@ export async function addMcpModule(
 
     // Вставляем модуль со статусом pending
     let updatedModules = [...currentModules, newModule];
-    await updateUserMcpModules({ userId: session.user.id, modules: updatedModules });
+    await updateUserMcpModules({
+      userId: session.user.id,
+      modules: updatedModules,
+    });
 
     // Handshake
     const updateModule = async (patch: Partial<McpModule>) => {
-      updatedModules = updatedModules.map(m => m.id === newModule.id ? { ...m, ...patch } : m);
-      await updateUserMcpModules({ userId: session.user.id, modules: updatedModules });
+      updatedModules = updatedModules.map((m) =>
+        m.id === newModule.id ? { ...m, ...patch } : m,
+      );
+      await updateUserMcpModules({
+        userId: session.user.id,
+        modules: updatedModules,
+      });
     };
 
     // HTTP handshake
     try {
-      const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
-      const headers: Record<string,string> = { 'Content-Type': 'application/json' };
-      if (config.authToken) headers.Authorization = `Bearer ${config.authToken}`;
-      const resp = await fetch(config.endpoint!, { method: 'POST', headers, body });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const body = JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/list',
+        params: {},
+      });
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (config.authToken) {
+        headers.Authorization = `Bearer ${config.authToken}`;
+      }
+      const resp = await fetch(config.endpoint!, {
+        method: 'POST',
+        headers,
+        body,
+      });
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
       const json = await resp.json().catch(() => ({}));
       const listed = json?.result?.tools || json?.tools || [];
-      await updateModule({ status: 'ready', tools: listed.map((t: any) => ({ name: t.name, description: t.description })) });
+      await updateModule({
+        status: 'ready',
+        tools: listed.map((t: any) => ({
+          name: t.name,
+          description: t.description,
+        })),
+      });
       return { status: 'success', message: 'MCP модуль добавлен' };
     } catch (e: any) {
-      await updateModule({ status: 'error', error: e?.message || 'Handshake ошибка' });
+      await updateModule({
+        status: 'error',
+        error: e?.message || 'Handshake ошибка',
+      });
       return { status: 'error', message: 'Ошибка handshake MCP' };
     }
   } catch (error) {
@@ -159,14 +193,22 @@ export async function removeMcpModule(
 ): Promise<ProfileActionState> {
   try {
     const session = await auth();
-    if (!session?.user) return { status: 'error', message: 'Не авторизован' };
+    if (!session?.user) {
+      return { status: 'error', message: 'Не авторизован' };
+    }
     if (guestRegex.test(session.user.email ?? '')) {
-      return { status: 'error', message: 'Гостевые пользователи не могут удалять модули' };
+      return {
+        status: 'error',
+        message: 'Гостевые пользователи не могут удалять модули',
+      };
     }
 
     const currentModules = await getUserMcpModules({ userId: session.user.id });
-    const updatedModules = currentModules.filter(m => m.id !== moduleId);
-    await updateUserMcpModules({ userId: session.user.id, modules: updatedModules });
+    const updatedModules = currentModules.filter((m) => m.id !== moduleId);
+    await updateUserMcpModules({
+      userId: session.user.id,
+      modules: updatedModules,
+    });
 
     // Очищаем кеш клиента
     await clearMCPClientCache(moduleId);

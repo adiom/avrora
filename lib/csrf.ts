@@ -24,7 +24,7 @@ export async function validateCSRFToken(request: Request): Promise<boolean> {
   const cookieToken = cookieStore.get(CSRF_COOKIE_NAME)?.value;
   const headerToken = request.headers.get(CSRF_HEADER_NAME);
 
-  if (!cookieToken || !headerToken) {
+  if (!(cookieToken && headerToken)) {
     return false;
   }
 

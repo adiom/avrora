@@ -79,7 +79,9 @@ function dedupeParts<T extends { type: string; [k: string]: any }>(
   const seen = new Set<string>();
   return parts.filter((p) => {
     const key = `${p.type}|${JSON.stringify(p.content ?? p)}`;
-    if (seen.has(key)) return false;
+    if (seen.has(key)) {
+      return false;
+    }
     seen.add(key);
     return true;
   });
@@ -88,7 +90,7 @@ function dedupeParts<T extends { type: string; [k: string]: any }>(
 function sanitizeParts<T extends { type: string; [k: string]: any }>(
   parts: T[],
 ): T[] {
-  const normalizedParts: Array<T> = [];
+  const normalizedParts: T[] = [];
 
   for (const rawPart of parts) {
     if (!rawPart || typeof rawPart !== 'object') {
@@ -207,15 +209,17 @@ async function migrateMessages() {
         .sort((a, b) => {
           const differenceInTime =
             new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-          if (differenceInTime !== 0) return differenceInTime;
+          if (differenceInTime !== 0) {
+            return differenceInTime;
+          }
 
           return getMessageRank(a) - getMessageRank(b);
         });
 
       const votes = allVotes.filter((v) => v.chatId === chat.id);
 
-      const messageSection: Array<UIMessage> = [];
-      const messageSections: Array<Array<UIMessage>> = [];
+      const messageSection: UIMessage[] = [];
+      const messageSections: UIMessage[][] = [];
 
       for (const message of messages) {
         const { role } = message;

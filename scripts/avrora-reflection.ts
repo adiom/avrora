@@ -29,14 +29,25 @@ config({ path: '.env.local' });
 // ===== DEBUG / LOGGING HELPERS =====
 const DEBUG = process.env.AVRORA_REFLECTION_DEBUG === '1';
 const _bootTs = Date.now();
-function dbg(...args: any[]) { if (DEBUG) console.log('[DEBUG]', ...args); }
-function info(...args: any[]) { console.log('[INFO]', ...args); }
-function warn(...args: any[]) { console.warn('[WARN]', ...args); }
+function dbg(..._args: any[]) {
+  if (DEBUG) {
+  }
+}
+function info(..._args: any[]) {}
+function warn(...args: any[]) {
+  console.warn('[WARN]', ...args);
+}
 function errLog(message: string, e: unknown, ctx?: any) {
   const base: any = { message, ctx };
   if (e instanceof Error) {
-    base.error = { name: e.name, msg: e.message, stack: e.stack?.split('\n').slice(0,5).join('\n') };
-  } else base.error = e;
+    base.error = {
+      name: e.name,
+      msg: e.message,
+      stack: e.stack?.split('\n').slice(0, 5).join('\n'),
+    };
+  } else {
+    base.error = e;
+  }
   console.error('[ERROR]', base);
 }
 info('Reflection script loaded', { debug: DEBUG, pid: process.pid });
@@ -167,25 +178,20 @@ function extractNewTopics(text: string): string[] {
 }
 
 async function runReflectionCycle() {
-  console.log('🧠 Starting Avrora reflection cycle...\n');
   const cycleStart = Date.now();
   dbg('Cycle start timestamp', cycleStart);
-
 
   // Периодически генерируем новые интересы из памяти (каждый 5-й цикл)
   const shouldGenerateInterests = Math.random() < 0.2; // 20% вероятность
   dbg('Decision generateInterests', { shouldGenerateInterests });
 
   if (shouldGenerateInterests) {
-    console.log('🎯 Генерация новых интересов из памяти...\n');
     try {
       const generateTool = generateInterestsFromMemory();
-      const result = await generateTool.execute({
+      const _result = await generateTool.execute({
         minImportance: 6,
         maxInterests: 5,
       });
-      console.log(result);
-      console.log('\n');
     } catch (error) {
       console.error('❌ Ошибка генерации интересов:', error);
     }
@@ -218,17 +224,9 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
 Задание: Исследуй эту тему глубже. Используй searchMemory чтобы вспомнить что уже знаешь.
 Какие новые инсайты можешь извлечь? Какие смежные темы стоит изучить?
 Сохраняй важные находки через addToMemory.`;
-
-    console.log(`🎯 Тема: ${selectedInterest.topic}`);
-    console.log(`📁 Категория: ${selectedInterest.category}`);
-    console.log(`⭐ Уровень интереса: ${selectedInterest.interestLevel}/10`);
-    console.log(`🔄 Исследований: ${selectedInterest.explorationCount}`);
   } else {
     topic = FALLBACK_TOPICS[Math.floor(Math.random() * FALLBACK_TOPICS.length)];
-    console.log(`💭 Резервный вопрос: ${topic}`);
   }
-
-  console.log('');
 
   // Получаем первого пользователя из БД
   const userId = await getFirstUser();
@@ -248,8 +246,6 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
     userId,
     title: chatTitle,
   });
-
-  console.log(`💬 Создан чат рефлексии: ${chatId}\n`);
 
   try {
     // Используем myProvider для AI модели
@@ -277,32 +273,23 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
     let fullResponse = '';
     const streamStart = Date.now();
     let chunkCount = 0;
-
-    // Собираем текст ответа
-    console.log('💬 Рефлексия:\n');
     for await (const chunk of result.textStream) {
       fullResponse += chunk;
       chunkCount++;
       process.stdout.write(chunk);
-      if (DEBUG && chunkCount % 25 === 0) dbg('Streaming progress', { chunkCount, length: fullResponse.length });
+      if (DEBUG && chunkCount % 25 === 0) {
+        dbg('Streaming progress', { chunkCount, length: fullResponse.length });
+      }
     }
 
     const streamMs = Date.now() - streamStart;
-    console.log('\n\n✅ Рефлексия завершена');
-    console.log(`📊 Длина ответа: ${fullResponse.length} символов`);
     dbg('Stream stats', { ms: streamMs, chunkCount });
-
-    // Сохраняем сообщения в чат
-    console.log('\n💬 Сохранение сообщений...');
 
     await saveReflectionMessages({
       chatId,
       userMessage: topic,
       assistantMessage: fullResponse,
     });
-
-    // Сохраняем ключевые инсайты в долгосрочную память
-    console.log('\n🧠 Сохранение инсайтов в память...');
 
     try {
       // Извлекаем основные инсайты из рефлексии
@@ -322,32 +309,21 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
           },
         });
       }
-
-      console.log(`✅ Сохранено ${insights.length} инсайтов в память`);
     } catch (error) {
       console.error('❌ Ошибка сохранения в память:', error);
     }
 
     // Обновляем интерес если исследовали конкретную тему
     if (isExploringInterest && interestId) {
-      console.log('\n🔄 Обновление интереса...');
-
       const newTopics = extractNewTopics(fullResponse);
 
       await updateInterestAfterExploration(interestId, {
         decreaseInterest: 1, // Уменьшаем интерес после изучения
         newRelatedTopics: newTopics,
       });
-
-      console.log(
-        `   ✓ Интерес снижен: ${selectedInterest.interestLevel} → ${Math.max(1, selectedInterest.interestLevel - 1)}`,
-      );
       if (newTopics.length > 0) {
-        console.log(`   ✓ Новые связанные темы: ${newTopics.join(', ')}`);
       }
     }
-
-    console.log('\n💾 Сохранено в БД');
     dbg('Cycle timing', { totalMs: Date.now() - cycleStart });
   } catch (error) {
     console.error('\n❌ Ошибка при рефлексии:', error);
@@ -355,13 +331,8 @@ ${selectedInterest.notes ? `Заметки: ${selectedInterest.notes}\n` : ''}
 }
 
 async function main() {
-  console.log('🚀 Avrora Reflection Worker\n');
-  console.log('═'.repeat(60));
-
   try {
     await runReflectionCycle();
-    console.log('═'.repeat(60));
-    console.log('\n✨ Цикл рефлексии завершён успешно\n');
   } finally {
     await closeConnection();
   }

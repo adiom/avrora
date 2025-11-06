@@ -26,8 +26,6 @@ export async function handleNewCommand(
     return;
   }
 
-  console.log(`User ${telegramId} used /new command`);
-
   // Отправляем текущий лог, если он есть
   const state = await getUserState(telegramId);
   const chatLogFile = state.chat_log_file;
@@ -43,7 +41,6 @@ export async function handleNewCommand(
           filename: chatLogFile.split('/').pop() || 'chat_log.txt',
           caption: 'Лог предыдущего чата',
         });
-        console.log(`Previous chat log sent to user ${telegramId}`);
       }
     } catch (error) {
       console.error('Error sending chat log:', error);
@@ -72,10 +69,6 @@ export async function handleNewCommand(
       title: `Telegram Chat ${new Date().toLocaleDateString('ru-RU')}`,
       visibility: 'private',
     });
-
-    console.log(
-      `New Avrora chat created: ${newAvroraChatId} for user ${user.id}`,
-    );
 
     // Обновляем состояние пользователя
     await updateUserState(telegramId, {

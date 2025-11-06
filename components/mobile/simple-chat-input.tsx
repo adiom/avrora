@@ -54,7 +54,8 @@ export function SimpleChatInput({
 
   const isStreaming = status === 'streaming';
   const isUploading = uploadQueue.length > 0;
-  const canSubmit = (input.trim().length > 0 || attachments.length > 0) && !isUploading;
+  const canSubmit =
+    (input.trim().length > 0 || attachments.length > 0) && !isUploading;
 
   // Upload file to server
   const uploadFile = useCallback(async (file: File) => {
@@ -95,7 +96,9 @@ export function SimpleChatInput({
   const handleFileChange = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = e.target.files;
-      if (!files || files.length === 0) return;
+      if (!files || files.length === 0) {
+        return;
+      }
 
       for (let i = 0; i < files.length; i++) {
         uploadFile(files[i]);
@@ -116,7 +119,9 @@ export function SimpleChatInput({
     (e?: React.FormEvent) => {
       e?.preventDefault();
 
-      if (!canSubmit || disabled) return;
+      if (!canSubmit || disabled) {
+        return;
+      }
 
       onSubmit();
       setAttachments([]);

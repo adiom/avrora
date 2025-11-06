@@ -8,13 +8,13 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { 
-  Server, 
-  Database, 
-  HardDrive, 
+import {
+  Server,
+  Database,
+  HardDrive,
   Activity,
   MemoryStick,
-  AlertTriangle
+  AlertTriangle,
 } from 'lucide-react';
 import { getSystemStatus } from '@/lib/actions/admin';
 
@@ -29,7 +29,9 @@ function getStatusColor(status: 'operational' | 'degraded' | 'error') {
   }
 }
 
-function getStatusVariant(status: 'operational' | 'degraded' | 'error'): 'default' | 'secondary' | 'destructive' {
+function getStatusVariant(
+  status: 'operational' | 'degraded' | 'error',
+): 'default' | 'secondary' | 'destructive' {
   switch (status) {
     case 'operational':
       return 'default';
@@ -44,20 +46,20 @@ function formatUptime(seconds: number): string {
   const days = Math.floor(seconds / 86400);
   const hours = Math.floor((seconds % 86400) / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
-  
+
   if (days > 0) {
     return `${days}d ${hours}h ${minutes}m`;
-  } else if (hours > 0) {
-    return `${hours}h ${minutes}m`;
-  } else {
-    return `${minutes}m`;
   }
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`;
+  }
+  return `${minutes}m`;
 }
 
 export async function SystemStatusCard() {
   let status;
   let error = null;
-  
+
   try {
     status = await getSystemStatus();
   } catch (err) {
@@ -68,13 +70,13 @@ export async function SystemStatusCard() {
       database: 'error' as const,
       storage: 'error' as const,
       uptime: 0,
-      memory: { used: 0, total: 0, percentage: 0 }
+      memory: { used: 0, total: 0, percentage: 0 },
     };
   }
 
-  const allOperational = 
-    status.server === 'operational' && 
-    status.database === 'operational' && 
+  const allOperational =
+    status.server === 'operational' &&
+    status.database === 'operational' &&
     status.storage === 'operational';
 
   return (
@@ -86,7 +88,9 @@ export async function SystemStatusCard() {
               <Activity className="h-5 w-5" />
               System Status
             </CardTitle>
-            <CardDescription>Overall health of application components</CardDescription>
+            <CardDescription>
+              Overall health of application components
+            </CardDescription>
           </div>
           {allOperational && (
             <Badge variant="default" className="h-6">
@@ -102,11 +106,13 @@ export async function SystemStatusCard() {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        
+
         {/* Server Status */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg bg-muted ${getStatusColor(status.server)}`}>
+            <div
+              className={`p-2 rounded-lg bg-muted ${getStatusColor(status.server)}`}
+            >
               <Server className="h-4 w-4" />
             </div>
             <div>
@@ -124,12 +130,16 @@ export async function SystemStatusCard() {
         {/* Database Status */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg bg-muted ${getStatusColor(status.database)}`}>
+            <div
+              className={`p-2 rounded-lg bg-muted ${getStatusColor(status.database)}`}
+            >
               <Database className="h-4 w-4" />
             </div>
             <div>
               <p className="font-medium">Database</p>
-              <p className="text-xs text-muted-foreground">PostgreSQL (Vercel)</p>
+              <p className="text-xs text-muted-foreground">
+                PostgreSQL (Vercel)
+              </p>
             </div>
           </div>
           <Badge variant={getStatusVariant(status.database)}>
@@ -140,7 +150,9 @@ export async function SystemStatusCard() {
         {/* Storage Status */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg bg-muted ${getStatusColor(status.storage)}`}>
+            <div
+              className={`p-2 rounded-lg bg-muted ${getStatusColor(status.storage)}`}
+            >
               <HardDrive className="h-4 w-4" />
             </div>
             <div>

@@ -55,18 +55,24 @@ export function LogsClient({ chats }: LogsClientProps) {
     : chats;
 
   const getCategoryFromTitle = (title: string) => {
-    if (title.includes('сознание') || title.includes('этика'))
+    if (title.includes('сознание') || title.includes('этика')) {
       return 'philosophy';
-    if (title.includes('технологии') || title.includes('программирование'))
+    }
+    if (title.includes('технологии') || title.includes('программирование')) {
       return 'technology';
-    if (title.includes('квантовая') || title.includes('биология'))
+    }
+    if (title.includes('квантовая') || title.includes('биология')) {
       return 'science';
-    if (title.includes('люди') || title.includes('решения'))
+    }
+    if (title.includes('люди') || title.includes('решения')) {
       return 'psychology';
-    if (title.includes('человечества') || title.includes('культура'))
+    }
+    if (title.includes('человечества') || title.includes('культура')) {
       return 'society';
-    if (title.includes('творчество') || title.includes('креативность'))
+    }
+    if (title.includes('творчество') || title.includes('креативность')) {
       return 'art';
+    }
     return 'other';
   };
 

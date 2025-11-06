@@ -39,13 +39,10 @@ export const createDocument = ({
       style: z.string().optional(),
     }),
     execute: async ({ title, kind, brief }) => {
-      console.log('🔄 createDocument called with:', { title, kind });
-
       const id = generateUUID();
-      console.log('📝 Generated document ID:', id);
 
       // Логирование данных создания документа
-      const logData = {
+      const _logData = {
         id,
         title,
         kind,
@@ -57,7 +54,6 @@ export const createDocument = ({
         timestamp: new Date().toISOString(),
         page: '/api/chat',
       };
-      console.log('📊 Document creation log:', logData);
 
       // Этап 1: Начало генерации
       (dataStream as any).write({
@@ -98,7 +94,6 @@ export const createDocument = ({
           },
         ],
       });
-      console.log('📤 Wrote kind to dataStream:', kind);
 
       (dataStream as any).write({
         type: 'data',
@@ -109,7 +104,6 @@ export const createDocument = ({
           },
         ],
       });
-      console.log('📤 Wrote id to dataStream:', id);
 
       (dataStream as any).write({
         type: 'data',
@@ -120,7 +114,6 @@ export const createDocument = ({
           },
         ],
       });
-      console.log('📤 Wrote title to dataStream:', title);
 
       (dataStream as any).write({
         type: 'data',
@@ -131,7 +124,6 @@ export const createDocument = ({
           },
         ],
       });
-      console.log('📤 Wrote clear to dataStream');
 
       const documentHandler = documentHandlersByArtifactKind.find(
         (documentHandlerByArtifactKind) =>
@@ -158,19 +150,6 @@ export const createDocument = ({
 
         throw new Error(errorMsg);
       }
-      console.log('✅ Found document handler for kind:', kind);
-
-      // 🧠 Логи входных параметров модели (создание документа)
-      console.log('🧠 Входные параметры модели (создание документа):', {
-        id,
-        title,
-        kind,
-        brief: brief ?? defaultBrief,
-        sessionUser: {
-          name: session.user?.name,
-          email: session.user?.email,
-        },
-      });
 
       // Этап 3: Генерация контента
       (dataStream as any).write({
@@ -197,7 +176,6 @@ export const createDocument = ({
           session,
           brief: brief ?? defaultBrief,
         });
-        console.log('✅ Document handler onCreateDocument completed');
 
         // Этап 4: Успешное завершение
         (dataStream as any).write({
@@ -267,13 +245,12 @@ export const createDocument = ({
               tool: 'createDocument',
               stage: 'complete',
               message: errorMessage
-                ? `Завершено с ошибкой`
-                : `Завершено успешно`,
+                ? 'Завершено с ошибкой'
+                : 'Завершено успешно',
             },
           },
         ],
       });
-      console.log('📤 Wrote finish to dataStream');
 
       const result = {
         id,
@@ -283,7 +260,6 @@ export const createDocument = ({
           ? `Не удалось создать документ "${title}": ${errorMessage}. Пожалуйста, попробуйте снова или обратитесь к администратору.`
           : `Документ "${title}" типа "${kind}" успешно создан и готов к использованию.`,
       };
-      console.log('✅ createDocument completed:', result);
 
       return result;
     },

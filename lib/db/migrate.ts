@@ -18,13 +18,9 @@ const runMigrate = async () => {
   });
   const db = drizzle(connection);
 
-  console.log('⏳ Running migrations...');
-
-  const start = Date.now();
+  const _start = Date.now();
   await migrate(db, { migrationsFolder: './lib/db/migrations' });
-  const end = Date.now();
-
-  console.log('✅ Migrations completed in', end - start, 'ms');
+  const _end = Date.now();
   process.exit(0);
 };
 

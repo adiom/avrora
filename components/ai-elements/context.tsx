@@ -58,7 +58,7 @@ export const Context = ({
   </ContextContext.Provider>
 );
 
-const ContextIcon = () => {
+const _ContextIcon = () => {
   const { usedTokens, maxOutputTokens } = useContextValue();
   const circumference = 2 * Math.PI * ICON_RADIUS;
   const usedPercent = maxOutputTokens > 0 ? usedTokens / maxOutputTokens : 0;

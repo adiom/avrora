@@ -23,7 +23,7 @@ export const mcpDeepresearch = tool({
       const baseUrl = process.env.MCP_BASE_URL;
 
       if (!baseUrl) {
-        return `MCP Deepresearch недоступен: не задан MCP_BASE_URL.`;
+        return 'MCP Deepresearch недоступен: не задан MCP_BASE_URL.';
       }
 
       const controller = new AbortController();
@@ -56,7 +56,9 @@ export const mcpDeepresearch = tool({
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          break;
+        }
 
         const chunk = decoder.decode(value);
         result += chunk;

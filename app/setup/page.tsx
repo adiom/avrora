@@ -60,7 +60,10 @@ export default function SetupPage() {
     formData.append('postgresUrl', process.env.NEXT_PUBLIC_POSTGRES_URL || '');
     formData.append('redisUrl', process.env.NEXT_PUBLIC_REDIS_URL || '');
     formData.append('authSecret', process.env.NEXT_PUBLIC_AUTH_SECRET || '');
-    formData.append('openrouterApiKey', process.env.NEXT_PUBLIC_OPENROUTER_API_KEY || '');
+    formData.append(
+      'openrouterApiKey',
+      process.env.NEXT_PUBLIC_OPENROUTER_API_KEY || '',
+    );
     startTransition(() => {
       saveConfigAction(formData);
     });

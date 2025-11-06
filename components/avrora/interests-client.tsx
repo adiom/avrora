@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import type { AvroraInterest } from '@/lib/db/schema';
 import { InterestsGraph } from './interests-graph';
+import { InterestEvolutionChart } from './interest-evolution-chart';
+import { AnimatedStatCard } from './animated-stat-card';
 
 interface InterestsClientProps {
   interests: AvroraInterest[];
@@ -52,13 +54,13 @@ export function InterestsClient({ interests, stats }: InterestsClientProps) {
     return filtered.sort((a, b) => {
       if (sortBy === 'interestLevel') {
         return b.interestLevel - a.interestLevel;
-      } else if (sortBy === 'explorationCount') {
-        return b.explorationCount - a.explorationCount;
-      } else {
-        const aTime = a.lastExploredAt?.getTime() || 0;
-        const bTime = b.lastExploredAt?.getTime() || 0;
-        return bTime - aTime;
       }
+      if (sortBy === 'explorationCount') {
+        return b.explorationCount - a.explorationCount;
+      }
+      const aTime = a.lastExploredAt?.getTime() || 0;
+      const bTime = b.lastExploredAt?.getTime() || 0;
+      return bTime - aTime;
     });
   }, [interests, selectedCategory, sortBy]);
 
@@ -69,34 +71,34 @@ export function InterestsClient({ interests, stats }: InterestsClientProps) {
 
       {/* Статистика */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border bg-gradient-to-br from-purple-50 to-pink-50 p-4">
-          <div className="text-2xl font-bold text-purple-600">
-            {stats.total}
-          </div>
-          <div className="text-sm text-gray-600">Всего интересов</div>
-        </div>
-
-        <div className="rounded-lg border bg-gradient-to-br from-blue-50 to-cyan-50 p-4">
-          <div className="text-2xl font-bold text-blue-600">
-            {Number(stats.avgInterestLevel || 0).toFixed(1)}/10
-          </div>
-          <div className="text-sm text-gray-600">Средний уровень</div>
-        </div>
-
-        <div className="rounded-lg border bg-gradient-to-br from-green-50 to-emerald-50 p-4">
-          <div className="text-2xl font-bold text-green-600">
-            {stats.byCategory.length}
-          </div>
-          <div className="text-sm text-gray-600">Категорий</div>
-        </div>
-
-        <div className="rounded-lg border bg-gradient-to-br from-orange-50 to-yellow-50 p-4">
-          <div className="text-2xl font-bold text-orange-600">
-            {stats.topInterests[0]?.interestLevel || 0}/10
-          </div>
-          <div className="text-sm text-gray-600">Максимальный интерес</div>
-        </div>
+        <AnimatedStatCard
+          value={stats.total}
+          label="Всего интересов"
+          icon="💡"
+          gradient="from-purple-50 to-pink-50"
+        />
+        <AnimatedStatCard
+          value={Number(stats.avgInterestLevel || 0)}
+          label="Средний уровень /10"
+          icon="📊"
+          gradient="from-blue-50 to-cyan-50"
+        />
+        <AnimatedStatCard
+          value={stats.byCategory.length}
+          label="Категорий"
+          icon="🏷️"
+          gradient="from-green-50 to-emerald-50"
+        />
+        <AnimatedStatCard
+          value={stats.topInterests[0]?.interestLevel || 0}
+          label="Максимальный интерес /10"
+          icon="🔥"
+          gradient="from-orange-50 to-yellow-50"
+        />
       </div>
+
+      {/* Графики эволюции интересов */}
+      <InterestEvolutionChart interests={interests} />
 
       {/* Фильтры */}
       <div className="flex flex-wrap gap-4">
@@ -134,7 +136,10 @@ export function InterestsClient({ interests, stats }: InterestsClientProps) {
         </div>
 
         <div>
-          <label htmlFor="interests-sort" className="mb-2 block text-sm font-medium text-gray-700">
+          <label
+            htmlFor="interests-sort"
+            className="mb-2 block text-sm font-medium text-gray-700"
+          >
             Сортировка
           </label>
           <select

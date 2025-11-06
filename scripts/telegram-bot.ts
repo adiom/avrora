@@ -1,4 +1,3 @@
-
 import { Telegraf, session } from 'telegraf';
 import { sendMessageViaAvrora2 } from '@/lib/bot/api';
 import { generateUUID } from '@/lib/utils';
@@ -25,7 +24,9 @@ const log = (
   message: string,
   meta?: Readonly<Record<string, unknown>>,
 ) => {
-  if (!shouldLog(level)) return;
+  if (!shouldLog(level)) {
+    return;
+  }
   const line = meta ? `${message} | ${JSON.stringify(meta)}` : message;
   // eslint-disable-next-line no-console
   (level === 'error'
@@ -37,7 +38,9 @@ const log = (
 
 function requireEnv(name: string): string {
   const value = process.env[name];
-  if (!value) throw new Error(`${name} env var is required`);
+  if (!value) {
+    throw new Error(`${name} env var is required`);
+  }
   return value;
 }
 

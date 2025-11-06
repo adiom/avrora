@@ -15,7 +15,7 @@ import { useArtifact } from '@/hooks/use-artifact';
 
 interface VersionFooterProps {
   handleVersionChange: (type: 'next' | 'prev' | 'toggle' | 'latest') => void;
-  documents: Array<Document> | undefined;
+  documents: Document[] | undefined;
   currentVersionIndex: number;
 }
 
@@ -32,7 +32,9 @@ export const VersionFooter = ({
   const { mutate } = useSWRConfig();
   const [isMutating, setIsMutating] = useState(false);
 
-  if (!documents) return;
+  if (!documents) {
+    return;
+  }
 
   return (
     <motion.div

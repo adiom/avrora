@@ -13,12 +13,7 @@ import {
 config({ path: '.env.local' });
 
 async function testMemoryInterests() {
-  console.log('🧪 Тест системы генерации интересов из памяти...\n');
-
   try {
-    // Создаём тестовые воспоминания
-    console.log('📝 Создание тестовых воспоминаний...');
-
     const testMemories = [
       {
         category: 'insight' as const,
@@ -115,11 +110,7 @@ async function testMemoryInterests() {
         embeddingModel: model,
         userId: null, // Собственная память Avrora
       });
-
-      console.log(`✅ Создано воспоминание: ${memory.content.slice(0, 50)}...`);
     }
-
-    console.log('\n🔍 Тестирование поиска по памяти...');
 
     // Тестируем поиск
     const searchQuery = 'программирование и технологии';
@@ -130,17 +121,7 @@ async function testMemoryInterests() {
       userId: null,
       minSimilarity: 0.3,
     });
-
-    console.log(
-      `Найдено ${results.length} воспоминаний по запросу "${searchQuery}"`,
-    );
-    results.forEach((r, i) => {
-      console.log(
-        `${i + 1}. [${r.category}] ${r.content.slice(0, 60)}... (важность: ${r.importance})`,
-      );
-    });
-
-    console.log('\n🎯 Тестирование генерации интересов...');
+    results.forEach((_r, _i) => {});
 
     // Тестируем генерацию интересов
     const { generateInterestsFromMemory } = await import(
@@ -148,14 +129,10 @@ async function testMemoryInterests() {
     );
     const generateTool = generateInterestsFromMemory();
 
-    const result = await generateTool.execute({
+    const _result = await generateTool.execute({
       minImportance: 5,
       maxInterests: 5,
     });
-
-    console.log(result);
-
-    console.log('\n✨ Тест завершён успешно!');
   } catch (error) {
     console.error('❌ Ошибка теста:', error);
     throw error;

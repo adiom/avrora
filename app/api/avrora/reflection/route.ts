@@ -40,7 +40,7 @@ export async function GET(request: Request) {
  * POST /api/avrora/reflection
  * Запустить процесс саморефлексии вручную
  */
-export async function POST(request: Request) {
+export async function POST(_request: Request) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -49,19 +49,19 @@ export async function POST(request: Request) {
 
     // Запускаем процесс саморефлексии
     const { spawn } = await import('node:child_process');
-    
+
     const reflectionProcess = spawn('pnpm', ['run', 'avrora:reflect'], {
       cwd: process.cwd(),
       detached: true,
-      stdio: 'ignore'
+      stdio: 'ignore',
     });
 
     reflectionProcess.unref();
-    
+
     return NextResponse.json({
       success: true,
       message: 'Reflection process started successfully',
-      processId: reflectionProcess.pid
+      processId: reflectionProcess.pid,
     });
   } catch (error) {
     console.error('Error starting reflection:', error);

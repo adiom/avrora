@@ -3,7 +3,7 @@ import { auth } from '@/app/(auth)/auth';
 import { getMessageAnalytics } from '@/lib/db/queries';
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ messageId: string }> },
 ) {
   try {

@@ -44,16 +44,8 @@ const initialSuggestions = [
 
 async function initSuggestions() {
   try {
-    console.log('🚀 Инициализация предложений Авроры...');
-
     const suggestions = await createSuggestionSet(initialSuggestions);
-
-    console.log(`✅ Создано ${suggestions.length} предложений:`);
-    suggestions.forEach((suggestion, index) => {
-      console.log(`  ${index + 1}. ${suggestion.title} - ${suggestion.label}`);
-    });
-
-    console.log('🎉 Инициализация завершена!');
+    suggestions.forEach((_suggestion, _index) => {});
   } catch (error) {
     console.error('❌ Ошибка инициализации:', error);
     process.exit(1);

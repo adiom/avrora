@@ -14,7 +14,7 @@ type EditorProps = {
   status: 'streaming' | 'idle';
   isCurrentVersion: boolean;
   currentVersionIndex: number;
-  suggestions: Array<Suggestion>;
+  suggestions: Suggestion[];
 };
 
 function PureCodeEditor({ content, onSaveContent, status }: EditorProps) {
@@ -99,13 +99,21 @@ function PureCodeEditor({ content, onSaveContent, status }: EditorProps) {
 }
 
 function areEqual(prevProps: EditorProps, nextProps: EditorProps) {
-  if (prevProps.suggestions !== nextProps.suggestions) return false;
-  if (prevProps.currentVersionIndex !== nextProps.currentVersionIndex)
+  if (prevProps.suggestions !== nextProps.suggestions) {
     return false;
-  if (prevProps.isCurrentVersion !== nextProps.isCurrentVersion) return false;
-  if (prevProps.status === 'streaming' && nextProps.status === 'streaming')
+  }
+  if (prevProps.currentVersionIndex !== nextProps.currentVersionIndex) {
     return false;
-  if (prevProps.content !== nextProps.content) return false;
+  }
+  if (prevProps.isCurrentVersion !== nextProps.isCurrentVersion) {
+    return false;
+  }
+  if (prevProps.status === 'streaming' && nextProps.status === 'streaming') {
+    return false;
+  }
+  if (prevProps.content !== nextProps.content) {
+    return false;
+  }
 
   return true;
 }

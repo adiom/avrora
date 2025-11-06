@@ -64,7 +64,6 @@ export async function sendToAvroraAPI(
       };
 
       if (imageUrl) {
-        console.log('Added photo attachment:', imageUrl);
       }
 
       // Конвертируем в v4 для отправки в API
@@ -98,12 +97,6 @@ export async function sendToAvroraAPI(
         'x-telegram-id': telegramId,
       };
 
-      console.log('Отправка запроса к Avrora API:', url);
-      console.log(
-        'Данные запроса:',
-        JSON.stringify(requestData, null, 2).slice(0, 500),
-      );
-
       const response = await fetch(url, {
         method: 'POST',
         headers,
@@ -112,10 +105,6 @@ export async function sendToAvroraAPI(
 
       const responseStatus = response.status;
       const contentType = response.headers.get('Content-Type') || '';
-
-      console.log(
-        `Ответ Avrora API: status=${responseStatus}, content_type=${contentType}`,
-      );
 
       if (responseStatus === 200) {
         if (contentType.includes('application/json')) {
@@ -131,46 +120,39 @@ export async function sendToAvroraAPI(
             text: `Не удалось получить ответ от Avrora API.\n\nRAW response:\n${JSON.stringify(responseData)}`,
             status: responseStatus,
           };
-        } else {
-          // Avrora API возвращает поток текста в формате SSE
-          const responseText = await response.text();
-          console.log(
-            'Получен текстовый ответ от Avrora:',
-            responseText.slice(0, 200),
-          );
-
-          // Парсим потоковый ответ
-          const parsedText = await parseAvroraStreamResponse(responseText);
-          console.log('Распарсенный ответ:', parsedText);
-
-          return {
-            text: parsedText,
-            status: responseStatus,
-          };
         }
-      } else if (responseStatus === 401) {
-        throw new Error('Неавторизованный доступ. Проверьте BOT_TOKEN.');
-      } else if (responseStatus === 403) {
-        throw new Error('Доступ запрещен.');
-      } else if (responseStatus === 404) {
-        throw new Error('Ресурс не найден.');
-      } else if (responseStatus === 429) {
-        throw new Error('Превышен лимит запросов.');
-      } else {
-        const errorText = await response.text();
-        console.error(`Avrora API error ${responseStatus}:`, errorText);
-        throw new Error(`Avrora API error ${responseStatus}: ${errorText}`);
+        // Avrora API возвращает поток текста в формате SSE
+        const responseText = await response.text();
+
+        // Парсим потоковый ответ
+        const parsedText = await parseAvroraStreamResponse(responseText);
+
+        return {
+          text: parsedText,
+          status: responseStatus,
+        };
       }
+      if (responseStatus === 401) {
+        throw new Error('Неавторизованный доступ. Проверьте BOT_TOKEN.');
+      }
+      if (responseStatus === 403) {
+        throw new Error('Доступ запрещен.');
+      }
+      if (responseStatus === 404) {
+        throw new Error('Ресурс не найден.');
+      }
+      if (responseStatus === 429) {
+        throw new Error('Превышен лимит запросов.');
+      }
+      const errorText = await response.text();
+      console.error(`Avrora API error ${responseStatus}:`, errorText);
+      throw new Error(`Avrora API error ${responseStatus}: ${errorText}`);
     } catch (error) {
       lastError = error as Error;
       retries++;
 
       if (retries < MAX_RETRIES) {
-        const delay = RETRY_DELAY * Math.pow(2, retries); // Экспоненциальная задержка
-        console.log(
-          `Повторная попытка ${retries}/${MAX_RETRIES} через ${delay}ms после ошибки:`,
-          error,
-        );
+        const delay = RETRY_DELAY * 2 ** retries; // Экспоненциальная задержка
         await new Promise((resolve) => setTimeout(resolve, delay));
       } else {
         console.error(`Ошибка запроса после ${MAX_RETRIES} попыток:`, error);

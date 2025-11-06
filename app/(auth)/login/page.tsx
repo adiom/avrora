@@ -49,9 +49,13 @@ function LoginContent() {
 
   // Автоматический вход через Magic Link
   useEffect(() => {
-    if (loginTriggered) return;
+    if (loginTriggered) {
+      return;
+    }
     const magicEmail = searchParams.get('magic_email');
-    if (!magicEmail) return;
+    if (!magicEmail) {
+      return;
+    }
 
     setLoginTriggered(true);
     // Автоматически выполняем вход через Magic Link (один раз)
@@ -64,27 +68,18 @@ function LoginContent() {
 
   // Автологин при localhost с USER_LOGIN из env
   useEffect(() => {
-    console.log('Автологин useEffect запущен');
-    console.log('loginTriggered:', loginTriggered);
-
     // Убираем проверку isDevelopmentEnvironment, проверяем localhost напрямую
     if (loginTriggered) {
-      console.log('Автологин пропущен - loginTriggered true');
       return;
     }
 
     const userLogin = process.env.NEXT_PUBLIC_USER_LOGIN;
-    console.log('NEXT_PUBLIC_USER_LOGIN:', userLogin);
     if (!userLogin) {
-      console.log('USER_LOGIN не найден');
       return;
     }
 
     // Проверяем, что приложение запущено локально
     if (typeof window !== 'undefined') {
-      console.log('window.location.hostname:', window.location.hostname);
-      console.log('window.location.port:', window.location.port);
-
       // Проверяем localhost, 127.0.0.1 или *.local домены
       const isLocalhost =
         window.location.hostname === 'localhost' ||
@@ -96,7 +91,6 @@ function LoginContent() {
       if (isLocalhost) {
         // Проверяем User-Agent для доверенных устройств
         const userAgent = navigator.userAgent;
-        console.log('User-Agent:', userAgent);
 
         // Список доверенных устройств (можно расширить)
         const trustedDevices = [
@@ -120,14 +114,6 @@ function LoginContent() {
         );
 
         if (isTrustedDevice) {
-          console.log(
-            'Автологин для доверенного устройства',
-            window.location.hostname,
-            'с email:',
-            userLogin,
-            'User-Agent:',
-            userAgent,
-          );
           setLoginTriggered(true);
 
           // Автоматически выполняем вход (один раз)
@@ -137,13 +123,10 @@ function LoginContent() {
             formAction(formData);
           });
         } else {
-          console.log('Устройство не в списке доверенных, автологин пропущен');
         }
       } else {
-        console.log('Не localhost или *.local, автологин пропущен');
       }
     } else {
-      console.log('window не определен');
     }
   }, [formAction, loginTriggered]);
 

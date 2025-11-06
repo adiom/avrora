@@ -14,9 +14,20 @@ export type LanguageModelKey =
   | 'openai-gpt-5';
 
 /**
+ * Типы ключей для embedding моделей
+ */
+export type EmbeddingModelKey = 'embedding-model' | 'openai-embedding';
+
+/**
  * Категории моделей для группировки в UI
  */
-export type ModelCategory = 'chat' | 'reasoning' | 'utility' | 'local' | 'search';
+export type ModelCategory =
+  | 'chat'
+  | 'reasoning'
+  | 'utility'
+  | 'local'
+  | 'search'
+  | 'embedding';
 
 /**
  * Провайдеры моделей
@@ -53,6 +64,28 @@ export interface ModelConfig {
   };
 
   // Access control (если не указано - доступна всем)
+  requiredUserTypes?: UserType[];
+}
+
+/**
+ * Конфигурация embedding модели
+ */
+export interface EmbeddingModelConfig {
+  // Backend configuration
+  key: EmbeddingModelKey;
+  providerId: string;
+  provider: ModelProvider | 'custom';
+  apiUrl: string;
+
+  // UI metadata
+  name: string;
+  description: string;
+
+  // Embedding-specific
+  dimensions: number;
+  maxInputTokens: number;
+
+  // Access control
   requiredUserTypes?: UserType[];
 }
 
@@ -223,6 +256,42 @@ export const MODEL_REGISTRY: Record<LanguageModelKey, ModelConfig> = {
 } as const;
 
 /**
+ * EMBEDDING_REGISTRY - реестр моделей для embeddings
+ * Управляет конфигурацией всех embedding моделей
+ */
+export const EMBEDDING_REGISTRY: Record<
+  EmbeddingModelKey,
+  EmbeddingModelConfig
+> = {
+  'embedding-model': {
+    key: 'embedding-model',
+    providerId: 'nomic-ai/nomic-embed-text-v1.5',
+    provider: 'custom',
+    apiUrl: process.env.EMBEDDING_API_URL || 'http://127.0.0.1:1234/v1',
+    name: 'Nomic Embed Text v1.5',
+    description:
+      'Локальная embedding модель для семантического поиска (768 dimensions)',
+    dimensions: 768,
+    maxInputTokens: 8192,
+  },
+  'openai-embedding': {
+    key: 'openai-embedding',
+    providerId: 'text-embedding-3-small',
+    provider: 'openai',
+    apiUrl: 'https://api.openai.com/v1',
+    name: 'OpenAI Text Embedding 3 Small',
+    description: 'OpenAI embedding модель (1536 dimensions)',
+    dimensions: 1536,
+    maxInputTokens: 8191,
+  },
+} as const;
+
+/**
+ * Дефолтная embedding модель
+ */
+export const DEFAULT_EMBEDDING_MODEL: EmbeddingModelKey = 'embedding-model';
+
+/**
  * Дефолтная модель для новых чатов
  */
 export const DEFAULT_CHAT_MODEL: LanguageModelKey = 'openai-gpt-5';
@@ -240,7 +309,7 @@ export interface ChatModel {
  * Модели, доступные в UI селекторе
  * Генерируется автоматически из MODEL_REGISTRY
  */
-export const chatModels: Array<ChatModel> = Object.values(MODEL_REGISTRY)
+export const chatModels: ChatModel[] = Object.values(MODEL_REGISTRY)
   .filter((model) => model.isVisibleInSelector)
   .map((model) => ({
     id: model.key,
@@ -253,7 +322,7 @@ export const chatModels: Array<ChatModel> = Object.values(MODEL_REGISTRY)
  */
 export const VALID_MODEL_KEYS = Object.keys(MODEL_REGISTRY) as [
   LanguageModelKey,
-  ...LanguageModelKey[]
+  ...LanguageModelKey[],
 ];
 
 /**
@@ -261,5 +330,5 @@ export const VALID_MODEL_KEYS = Object.keys(MODEL_REGISTRY) as [
  */
 export const VALID_CHAT_MODEL_KEYS = chatModels.map((m) => m.id) as [
   LanguageModelKey,
-  ...LanguageModelKey[]
+  ...LanguageModelKey[],
 ];

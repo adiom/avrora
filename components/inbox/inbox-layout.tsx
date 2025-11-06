@@ -39,12 +39,16 @@ export function InboxLayout() {
 
   // Загружаем список контактов
   useEffect(() => {
-    if (botConfigured === false) return;
+    if (botConfigured === false) {
+      return;
+    }
 
     async function loadContacts() {
       try {
         const response = await fetch('/api/inbox/contacts');
-        if (!response.ok) throw new Error('Failed to fetch contacts');
+        if (!response.ok) {
+          throw new Error('Failed to fetch contacts');
+        }
         const data = await response.json();
         setContacts(data);
       } catch (error) {
@@ -74,7 +78,9 @@ export function InboxLayout() {
         const response = await fetch(
           `/api/inbox/messages?contactId=${selectedContactId}`,
         );
-        if (!response.ok) throw new Error('Failed to fetch messages');
+        if (!response.ok) {
+          throw new Error('Failed to fetch messages');
+        }
         const data = await response.json();
         setMessages(data);
 
@@ -98,7 +104,9 @@ export function InboxLayout() {
   }, [selectedContactId]);
 
   const handleSendMessage = async (text: string, generatedByAvrora = false) => {
-    if (!selectedContactId) return;
+    if (!selectedContactId) {
+      return;
+    }
 
     try {
       const response = await fetch('/api/inbox/send', {
@@ -168,19 +176,21 @@ export function InboxLayout() {
       <div className="flex w-full max-w-6xl h-[calc(100vh-2rem)] bg-background border border-border rounded-lg overflow-hidden shadow-sm">
         {/* Левая панель: список контактов */}
         <div className="w-80 border-r border-border flex-shrink-0 flex flex-col">
-        <div className="p-4 border-b border-border/50 flex items-center justify-between bg-gradient-to-r from-background to-muted/20">
-          <h2 className="text-lg font-semibold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">Сообщения</h2>
-          <ImportChatDialog onImportComplete={handleImportComplete} />
+          <div className="p-4 border-b border-border/50 flex items-center justify-between bg-gradient-to-r from-background to-muted/20">
+            <h2 className="text-lg font-semibold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+              Сообщения
+            </h2>
+            <ImportChatDialog onImportComplete={handleImportComplete} />
+          </div>
+          <div className="flex-1 overflow-hidden">
+            <ContactList
+              contacts={contacts}
+              selectedContactId={selectedContactId}
+              onSelectContact={setSelectedContactId}
+              loading={loading}
+            />
+          </div>
         </div>
-        <div className="flex-1 overflow-hidden">
-          <ContactList
-            contacts={contacts}
-            selectedContactId={selectedContactId}
-            onSelectContact={setSelectedContactId}
-            loading={loading}
-          />
-        </div>
-      </div>
 
         {/* Правая панель: переписка */}
         <div className="flex-1 flex flex-col">

@@ -207,6 +207,8 @@ export function ClientOnly({ children }: { children: React.ReactNode }) {
     setMounted(true);
   }, []);
 
-  if (!mounted) return null;
+  if (!mounted) {
+    return null;
+  }
   return <>{children}</>;
 }

@@ -31,7 +31,6 @@ interface TelegramBotInfo {
 
 export async function POST(request: NextRequest) {
   try {
-    console.log('🤖 Configure bot request received');
     const session = await auth();
     const database = db;
 
@@ -48,12 +47,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log('✅ User authenticated:', session.user.id);
-
     const body: ConfigureBotBody = await request.json();
     const { botToken } = body;
-
-    console.log('📝 Bot token length:', botToken?.length);
 
     if (!botToken || botToken.length < 40) {
       return Response.json(
@@ -61,9 +56,6 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
-
-    // Проверяем токен через Telegram API
-    console.log('🔍 Verifying bot token via Telegram API...');
     const telegramResponse = await fetch(
       `https://api.telegram.org/bot${botToken}/getMe`,
       {
@@ -73,9 +65,8 @@ export async function POST(request: NextRequest) {
     );
 
     const botInfo: TelegramBotInfo = await telegramResponse.json();
-    console.log('📡 Telegram API response:', botInfo);
 
-    if (!botInfo.ok || !botInfo.result) {
+    if (!(botInfo.ok && botInfo.result)) {
       console.error('❌ Invalid bot token');
       return Response.json({ error: 'Неверный токен бота' }, { status: 400 });
     }
@@ -93,14 +84,12 @@ export async function POST(request: NextRequest) {
     let baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
     // Добавляем протокол, если его нет
-    if (!baseUrl.startsWith('http://') && !baseUrl.startsWith('https://')) {
+    if (!(baseUrl.startsWith('http://') || baseUrl.startsWith('https://'))) {
       baseUrl = `https://${baseUrl}`;
     }
 
     // Адрес webhook для конкретного пользователя (используется user.id для разделения)
     const webhookUrl = `${baseUrl}/api/inbox-bot/webhook/${session.user.id}`;
-
-    console.log('🔗 Setting webhook:', webhookUrl);
 
     const setWebhookResponse = await fetch(
       `https://api.telegram.org/bot${botToken}/setWebhook`,
@@ -119,7 +108,6 @@ export async function POST(request: NextRequest) {
     );
 
     const webhookResult = await setWebhookResponse.json();
-    console.log('📡 Webhook response:', webhookResult);
 
     if (!webhookResult.ok) {
       console.error('❌ Failed to set webhook:', webhookResult);
@@ -130,9 +118,6 @@ export async function POST(request: NextRequest) {
         { status: 500 },
       );
     }
-
-    // Сохраняем токен в БД
-    console.log('💾 Saving bot config to database...');
     await database
       .update(user)
       .set({
@@ -141,8 +126,6 @@ export async function POST(request: NextRequest) {
         telegramBotConfigured: true,
       })
       .where(eq(user.id, session.user.id));
-
-    console.log('✅ Bot configured successfully!');
 
     return Response.json({
       success: true,

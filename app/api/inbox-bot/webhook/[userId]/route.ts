@@ -47,7 +47,7 @@ export async function POST(
     const body: TelegramUpdate = await request.json();
 
     // Проверяем наличие сообщения
-    if (!body.message || !body.message.text || !body.message.from) {
+    if (!(body.message?.text && body.message.from)) {
       return new Response('OK', { status: 200 });
     }
 
@@ -63,86 +63,72 @@ export async function POST(
     });
 
     // Сохраняем входящее сообщение
-    const incomingMessage = await saveInboxMessage({
+    const _incomingMessage = await saveInboxMessage({
       contactId: contact.id,
       direction: 'incoming',
       text,
-    });
-
-    console.log('📨 Inbox message received:', {
-      userId,
-      contactId: contact.id,
-      telegramId: from.id,
-      username: from.username,
-      textPreview: text.slice(0, 50),
     });
 
     // Проверяем автоответчик
     const botOwner = await getUserById(userId);
 
     if (botOwner?.autoReplyEnabled) {
-        console.log('🤖 Auto-reply enabled, generating response...');
+      // Генерируем автоответ
+      const messages = await import('@/lib/db/queries').then((m) =>
+        m.getInboxMessagesByContact(contact.id),
+      );
+      const recentMessages = messages.slice(-5);
+      const conversationHistory = recentMessages
+        .map(
+          (msg) =>
+            `[${msg.direction === 'incoming' ? 'Клиент' : 'Вы'}]: ${msg.text}`,
+        )
+        .join('\n');
 
-        // Генерируем автоответ
-        const messages = await import('@/lib/db/queries').then((m) =>
-          m.getInboxMessagesByContact(contact.id),
-        );
-        const recentMessages = messages.slice(-5);
-        const conversationHistory = recentMessages
-          .map(
-            (msg) =>
-              `[${msg.direction === 'incoming' ? 'Клиент' : 'Вы'}]: ${msg.text}`,
-          )
-          .join('\n');
+      const systemPrompt =
+        botOwner.autoReplyPrompt ||
+        'Ты вежливый помощник, который отвечает на сообщения в Telegram. Будь кратким и полезным.';
 
-        const systemPrompt =
-          botOwner.autoReplyPrompt ||
-          'Ты вежливый помощник, который отвечает на сообщения в Telegram. Будь кратким и полезным.';
+      const userPrompt = `История переписки:\n${conversationHistory}\n\nОтветь на последнее сообщение клиента.`;
 
-        const userPrompt = `История переписки:\n${conversationHistory}\n\nОтветь на последнее сообщение клиента.`;
+      const model = myProvider.languageModel('chat-model');
+      const result = streamText({
+        model,
+        temperature: 0,
+        system: systemPrompt,
+        prompt: userPrompt,
+      });
 
-        const model = myProvider.languageModel('chat-model');
-        const result = streamText({
-          model,
-          temperature: 0,
-          system: systemPrompt,
-          prompt: userPrompt,
-        });
-
-        // Собираем текст ответа
-        let replyText = '';
-        for await (const chunk of result.textStream) {
-          replyText += chunk;
-        }
-
-        // Отправляем автоответ через бота владельца
-        if (!botOwner.telegramBotToken) {
-          console.error('❌ Bot token not configured for user');
-          return new Response('OK', { status: 200 });
-        }
-
-        const telegramApiUrl = `https://api.telegram.org/bot${botOwner.telegramBotToken}/sendMessage`;
-        await fetch(telegramApiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: contact.telegramId,
-            text: replyText,
-          }),
-        });
-
-        // Сохраняем в БД как outgoing с флагом generatedByAvrora
-        await saveInboxMessage({
-          contactId: contact.id,
-          direction: 'outgoing',
-          text: replyText,
-          generatedByAvrora: true,
-        });
-
-        console.log('✅ Auto-reply sent:', {
-          textPreview: replyText.slice(0, 50),
-        });
+      // Собираем текст ответа
+      let replyText = '';
+      for await (const chunk of result.textStream) {
+        replyText += chunk;
       }
+
+      // Отправляем автоответ через бота владельца
+      if (!botOwner.telegramBotToken) {
+        console.error('❌ Bot token not configured for user');
+        return new Response('OK', { status: 200 });
+      }
+
+      const telegramApiUrl = `https://api.telegram.org/bot${botOwner.telegramBotToken}/sendMessage`;
+      await fetch(telegramApiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: contact.telegramId,
+          text: replyText,
+        }),
+      });
+
+      // Сохраняем в БД как outgoing с флагом generatedByAvrora
+      await saveInboxMessage({
+        contactId: contact.id,
+        direction: 'outgoing',
+        text: replyText,
+        generatedByAvrora: true,
+      });
+    }
 
     return new Response('OK', { status: 200 });
   } catch (error) {

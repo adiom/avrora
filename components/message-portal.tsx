@@ -1,8 +1,18 @@
 'use client';
 
-import { useState, useRef, } from 'react';
-import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { useState, useRef } from 'react';
+import {
+  motion,
+  AnimatePresence,
+  useMotionValue,
+  useTransform,
+} from 'framer-motion';
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -64,7 +74,7 @@ export function MessagePortal({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showActions, setShowActions] = useState(false);
   const [selectedPart, setSelectedPart] = useState<number | null>(null);
-  
+
   const containerRef = useRef<HTMLDivElement>(null);
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -74,7 +84,9 @@ export function MessagePortal({
   const rotateY = useTransform(mouseX, [-100, 100], [-5, 5]);
 
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (!containerRef.current) return;
+    if (!containerRef.current) {
+      return;
+    }
     const rect = containerRef.current.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
@@ -88,18 +100,20 @@ export function MessagePortal({
   };
 
   const handleAction = (action: string, data?: any) => {
-    if (onAction) onAction(action, data);
-    
+    if (onAction) {
+      onAction(action, data);
+    }
+
     // Встроенные действия
     switch (action) {
       case 'copy':
         navigator.clipboard.writeText(
-          content.text || JSON.stringify(content.parts)
+          content.text || JSON.stringify(content.parts),
         );
         break;
       case 'copy-link':
         navigator.clipboard.writeText(
-          `${window.location.origin}/avrora/message/${uuid}`
+          `${window.location.origin}/avrora/message/${uuid}`,
         );
         break;
       case 'fullscreen':
@@ -110,7 +124,9 @@ export function MessagePortal({
 
   // Определяем типы контента в сообщении
   const messageTypes = new Set<string>();
-  if (content.text) messageTypes.add('text');
+  if (content.text) {
+    messageTypes.add('text');
+  }
   content.parts?.forEach((part: any) => {
     messageTypes.add(part.type);
   });
@@ -126,7 +142,7 @@ export function MessagePortal({
       className={cn(
         'relative w-full max-w-4xl mx-auto',
         isFullscreen && 'fixed inset-4 z-50 max-w-none',
-        className
+        className,
       )}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
@@ -149,12 +165,12 @@ export function MessagePortal({
             'bg-gradient-to-br from-white/80 to-gray-50/80',
             'dark:from-gray-900/80 dark:to-gray-950/80',
             isExpanded && 'shadow-2xl',
-            isFullscreen && 'h-full'
+            isFullscreen && 'h-full',
           )}
         >
           {/* Декоративный градиент */}
           <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-purple-500/5 to-pink-500/5 pointer-events-none" />
-          
+
           {/* Header */}
           <CardHeader
             className="relative cursor-pointer"
@@ -167,7 +183,7 @@ export function MessagePortal({
                   {author.name[0]}
                 </AvatarFallback>
               </Avatar>
-              
+
               <div className="flex-1">
                 <div className="font-semibold text-gray-900 dark:text-white">
                   {author.name}
@@ -178,22 +194,27 @@ export function MessagePortal({
                   </Badge>
                   {messageTypes.size > 0 && (
                     <div className="flex gap-1">
-                      {Array.from(messageTypes).slice(0, 3).map(type => {
-                        const config = contentTypes[type as keyof typeof contentTypes];
-                        if (!config) return null;
-                        const Icon = config.icon;
-                        return (
-                          <div
-                            key={type}
-                            className={cn(
-                              'w-5 h-5 rounded flex items-center justify-center',
-                              `bg-${config.color}-100 dark:bg-${config.color}-900/30`
-                            )}
-                          >
-                            <Icon className="w-3 h-3" />
-                          </div>
-                        );
-                      })}
+                      {Array.from(messageTypes)
+                        .slice(0, 3)
+                        .map((type) => {
+                          const config =
+                            contentTypes[type as keyof typeof contentTypes];
+                          if (!config) {
+                            return null;
+                          }
+                          const Icon = config.icon;
+                          return (
+                            <div
+                              key={type}
+                              className={cn(
+                                'w-5 h-5 rounded flex items-center justify-center',
+                                `bg-${config.color}-100 dark:bg-${config.color}-900/30`,
+                              )}
+                            >
+                              <Icon className="w-3 h-3" />
+                            </div>
+                          );
+                        })}
                     </div>
                   )}
                 </div>
@@ -207,7 +228,7 @@ export function MessagePortal({
                     {meta.rooms.length}
                   </Badge>
                 )}
-                
+
                 <Button
                   variant="ghost"
                   size="icon"
@@ -217,10 +238,12 @@ export function MessagePortal({
                     setShowActions(!showActions);
                   }}
                 >
-                  <Plus className={cn(
-                    'h-4 w-4 transition-transform',
-                    showActions && 'rotate-45'
-                  )} />
+                  <Plus
+                    className={cn(
+                      'h-4 w-4 transition-transform',
+                      showActions && 'rotate-45',
+                    )}
+                  />
                 </Button>
               </div>
             </div>
@@ -280,7 +303,7 @@ export function MessagePortal({
                       {messageText}
                     </p>
                   )}
-                  
+
                   {content.parts && content.parts.length > 1 && (
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Sparkles className="w-4 h-4" />
@@ -302,7 +325,8 @@ export function MessagePortal({
                   {content.parts && content.parts.length > 1 && (
                     <div className="flex gap-2 p-2 bg-gray-100 dark:bg-gray-800 rounded-lg">
                       {content.parts.map((part: any, idx: number) => {
-                        const config = contentTypes[part.type as keyof typeof contentTypes];
+                        const config =
+                          contentTypes[part.type as keyof typeof contentTypes];
                         const Icon = config?.icon || FileText;
                         return (
                           <Button
@@ -331,21 +355,26 @@ export function MessagePortal({
                             <p className="whitespace-pre-wrap">{messageText}</p>
                           </div>
                         )}
-                        
-                        {content.attachments && content.attachments.length > 0 && (
-                          <div className="grid grid-cols-2 gap-2">
-                            {content.attachments.map((attachment: any, idx: number) => (
-                              <div
-                                key={idx}
-                                className="flex items-center gap-2 p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
-                              >
-                                <FileText className="w-4 h-4" />
-                                <span className="text-sm flex-1">{attachment.name}</span>
-                                <ArrowUpRight className="w-3 h-3" />
-                              </div>
-                            ))}
-                          </div>
-                        )}
+
+                        {content.attachments &&
+                          content.attachments.length > 0 && (
+                            <div className="grid grid-cols-2 gap-2">
+                              {content.attachments.map(
+                                (attachment: any, idx: number) => (
+                                  <div
+                                    key={idx}
+                                    className="flex items-center gap-2 p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
+                                  >
+                                    <FileText className="w-4 h-4" />
+                                    <span className="text-sm flex-1">
+                                      {attachment.name}
+                                    </span>
+                                    <ArrowUpRight className="w-3 h-3" />
+                                  </div>
+                                ),
+                              )}
+                            </div>
+                          )}
                       </>
                     )}
                   </div>
@@ -354,19 +383,25 @@ export function MessagePortal({
                   {isExpanded && (
                     <div className="pt-4 border-t grid grid-cols-2 gap-4 text-sm">
                       <div>
-                        <div className="text-muted-foreground mb-1">Создано</div>
+                        <div className="text-muted-foreground mb-1">
+                          Создано
+                        </div>
                         <div className="flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
                           {new Date(meta.timestamp).toLocaleString('ru-RU')}
                         </div>
                       </div>
-                      
+
                       {meta.analytics && (
                         <div>
-                          <div className="text-muted-foreground mb-1">Метрики</div>
+                          <div className="text-muted-foreground mb-1">
+                            Метрики
+                          </div>
                           <div className="flex items-center gap-2">
                             <Activity className="w-3 h-3" />
-                            <span>{meta.analytics.usage?.totalTokens || 0} токенов</span>
+                            <span>
+                              {meta.analytics.usage?.totalTokens || 0} токенов
+                            </span>
                             {meta.analytics.modelId && (
                               <Badge variant="outline" className="text-xs">
                                 {meta.analytics.modelId}
@@ -378,7 +413,9 @@ export function MessagePortal({
 
                       {meta.customDomain && (
                         <div>
-                          <div className="text-muted-foreground mb-1">Домен</div>
+                          <div className="text-muted-foreground mb-1">
+                            Домен
+                          </div>
                           <div className="flex items-center gap-1">
                             <Globe className="w-3 h-3" />
                             <a
@@ -447,7 +484,7 @@ function PartRenderer({ part }: { part: any }) {
           <p className="whitespace-pre-wrap">{part.text}</p>
         </div>
       );
-      
+
     case 'code':
       return (
         <div className="relative">
@@ -464,7 +501,7 @@ function PartRenderer({ part }: { part: any }) {
           </Button>
         </div>
       );
-      
+
     case 'image':
       return (
         <div className="relative group">
@@ -481,14 +518,16 @@ function PartRenderer({ part }: { part: any }) {
           </div>
         </div>
       );
-      
+
     case 'tool-call':
     case 'tool-result':
       return (
         <div className="bg-gray-100 dark:bg-gray-800 p-4 rounded-lg space-y-2">
           <div className="flex items-center gap-2">
             <Cpu className="w-4 h-4" />
-            <span className="font-mono text-sm">{part.toolName || part.name}</span>
+            <span className="font-mono text-sm">
+              {part.toolName || part.name}
+            </span>
           </div>
           {part.args && (
             <pre className="text-xs overflow-x-auto">
@@ -498,15 +537,15 @@ function PartRenderer({ part }: { part: any }) {
           {part.result && (
             <div className="mt-2 pt-2 border-t">
               <pre className="text-xs overflow-x-auto">
-                {typeof part.result === 'string' 
-                  ? part.result 
+                {typeof part.result === 'string'
+                  ? part.result
                   : JSON.stringify(part.result, null, 2)}
               </pre>
             </div>
           )}
         </div>
       );
-      
+
     default:
       return (
         <div className="text-muted-foreground">

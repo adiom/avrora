@@ -15,20 +15,20 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { 
-  MoreVertical, 
-  RefreshCw, 
-  Trash2, 
+import {
+  MoreVertical,
+  RefreshCw,
+  Trash2,
   Info,
   CheckCircle,
   XCircle,
-  Loader2
+  Loader2,
 } from 'lucide-react';
-import { 
-  reinstallWebhook, 
-  deleteWebhook, 
+import {
+  reinstallWebhook,
+  deleteWebhook,
   getWebhookInfo,
-  type WebhookInfo 
+  type WebhookInfo,
 } from '@/lib/actions/telegram-webhook';
 
 interface WebhookManagerProps {
@@ -38,8 +38,11 @@ interface WebhookManagerProps {
 
 export function WebhookManager({ userId, botUsername }: WebhookManagerProps) {
   const [isLoading, setIsLoading] = useState(false);
-  const [action, setAction] = useState<string | null>(null);
-  const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [_action, setAction] = useState<string | null>(null);
+  const [result, setResult] = useState<{
+    success: boolean;
+    message: string;
+  } | null>(null);
   const [webhookInfo, setWebhookInfo] = useState<WebhookInfo | null>(null);
   const [showInfo, setShowInfo] = useState(false);
 
@@ -47,7 +50,7 @@ export function WebhookManager({ userId, botUsername }: WebhookManagerProps) {
     setIsLoading(true);
     setAction('reinstall');
     setResult(null);
-    
+
     try {
       const res = await reinstallWebhook(userId);
       setResult(res);
@@ -58,7 +61,10 @@ export function WebhookManager({ userId, botUsername }: WebhookManagerProps) {
     } catch (error) {
       setResult({
         success: false,
-        message: error instanceof Error ? error.message : 'Failed to reinstall webhook'
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to reinstall webhook',
       });
     } finally {
       setIsLoading(false);
@@ -67,14 +73,18 @@ export function WebhookManager({ userId, botUsername }: WebhookManagerProps) {
   };
 
   const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete the webhook? The bot will stop receiving messages.')) {
+    if (
+      !confirm(
+        'Are you sure you want to delete the webhook? The bot will stop receiving messages.',
+      )
+    ) {
       return;
     }
-    
+
     setIsLoading(true);
     setAction('delete');
     setResult(null);
-    
+
     try {
       const res = await deleteWebhook(userId);
       setResult(res);
@@ -85,7 +95,8 @@ export function WebhookManager({ userId, botUsername }: WebhookManagerProps) {
     } catch (error) {
       setResult({
         success: false,
-        message: error instanceof Error ? error.message : 'Failed to delete webhook'
+        message:
+          error instanceof Error ? error.message : 'Failed to delete webhook',
       });
     } finally {
       setIsLoading(false);
@@ -96,15 +107,15 @@ export function WebhookManager({ userId, botUsername }: WebhookManagerProps) {
   const handleGetInfo = async () => {
     setIsLoading(true);
     setAction('info');
-    
+
     try {
       const info = await getWebhookInfo(userId);
       setWebhookInfo(info);
       setShowInfo(true);
-    } catch (error) {
+    } catch (_error) {
       setResult({
         success: false,
-        message: 'Failed to get webhook info'
+        message: 'Failed to get webhook info',
       });
     } finally {
       setIsLoading(false);
@@ -116,11 +127,7 @@ export function WebhookManager({ userId, botUsername }: WebhookManagerProps) {
     <Popover open={showInfo} onOpenChange={setShowInfo}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={isLoading}
-          >
+          <Button variant="ghost" size="sm" disabled={isLoading}>
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
@@ -140,8 +147,8 @@ export function WebhookManager({ userId, botUsername }: WebhookManagerProps) {
             </DropdownMenuItem>
           </PopoverTrigger>
           <DropdownMenuSeparator />
-          <DropdownMenuItem 
-            onClick={handleDelete} 
+          <DropdownMenuItem
+            onClick={handleDelete}
             disabled={isLoading}
             className="text-destructive focus:text-destructive"
           >
@@ -154,7 +161,10 @@ export function WebhookManager({ userId, botUsername }: WebhookManagerProps) {
       {/* Result Alert */}
       {result && (
         <div className="fixed bottom-4 right-4 z-50 animate-in slide-in-from-bottom-2">
-          <Alert variant={result.success ? 'default' : 'destructive'} className="w-96">
+          <Alert
+            variant={result.success ? 'default' : 'destructive'}
+            className="w-96"
+          >
             <div className="flex items-start gap-2">
               {result.success ? (
                 <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
@@ -177,7 +187,7 @@ export function WebhookManager({ userId, botUsername }: WebhookManagerProps) {
               <Info className="h-4 w-4" />
               Webhook Information
             </div>
-            
+
             <div className="space-y-2 text-sm">
               <div>
                 <span className="text-muted-foreground">URL:</span>
@@ -185,48 +195,65 @@ export function WebhookManager({ userId, botUsername }: WebhookManagerProps) {
                   {webhookInfo.url || 'Not configured'}
                 </p>
               </div>
-              
+
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <span className="text-muted-foreground">Pending Updates:</span>
-                  <p className="font-medium">{webhookInfo.pending_update_count || 0}</p>
+                  <span className="text-muted-foreground">
+                    Pending Updates:
+                  </span>
+                  <p className="font-medium">
+                    {webhookInfo.pending_update_count || 0}
+                  </p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Max Connections:</span>
-                  <p className="font-medium">{webhookInfo.max_connections || 40}</p>
+                  <span className="text-muted-foreground">
+                    Max Connections:
+                  </span>
+                  <p className="font-medium">
+                    {webhookInfo.max_connections || 40}
+                  </p>
                 </div>
               </div>
-              
+
               {webhookInfo.ip_address && (
                 <div>
                   <span className="text-muted-foreground">IP Address:</span>
                   <p className="font-mono">{webhookInfo.ip_address}</p>
                 </div>
               )}
-              
+
               {webhookInfo.last_error_message && (
                 <Alert variant="destructive" className="mt-2">
                   <AlertDescription className="text-xs">
-                    <strong>Last Error:</strong> {webhookInfo.last_error_message}
+                    <strong>Last Error:</strong>{' '}
+                    {webhookInfo.last_error_message}
                     {webhookInfo.last_error_date && (
                       <span className="block mt-1 text-muted-foreground">
-                        {new Date(webhookInfo.last_error_date * 1000).toLocaleString()}
+                        {new Date(
+                          webhookInfo.last_error_date * 1000,
+                        ).toLocaleString()}
                       </span>
                     )}
                   </AlertDescription>
                 </Alert>
               )}
-              
+
               {webhookInfo.allowed_updates && (
                 <div>
-                  <span className="text-muted-foreground">Allowed Updates:</span>
-                  <p className="text-xs">{webhookInfo.allowed_updates.join(', ')}</p>
+                  <span className="text-muted-foreground">
+                    Allowed Updates:
+                  </span>
+                  <p className="text-xs">
+                    {webhookInfo.allowed_updates.join(', ')}
+                  </p>
                 </div>
               )}
             </div>
           </div>
         ) : (
-          <div className="text-sm text-muted-foreground">Loading webhook info...</div>
+          <div className="text-sm text-muted-foreground">
+            Loading webhook info...
+          </div>
         )}
       </PopoverContent>
     </Popover>

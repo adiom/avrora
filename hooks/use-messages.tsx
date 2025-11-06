@@ -46,7 +46,9 @@ export function useMessages({
   }, [status]);
 
   const loadMoreMessages = useCallback(async () => {
-    if (!onLoadMore || isLoadingMore || !hasMore) return;
+    if (!onLoadMore || isLoadingMore || !hasMore) {
+      return;
+    }
 
     setIsLoadingMore(true);
     try {
@@ -70,7 +72,9 @@ export function useMessages({
 
   const handleScroll = useCallback(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container) {
+      return;
+    }
 
     // Если пользователь скроллит вверх и находится в верхней части контейнера
     if (

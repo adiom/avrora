@@ -66,7 +66,8 @@ export function MessagesList({ messages, isStreaming }: MessagesListProps) {
       <div className="w-full">
         {messages.map((message, index) => {
           const isLastMessage = index === messages.length - 1;
-          const showStreaming = isLastMessage && isStreaming && message.role === 'assistant';
+          const showStreaming =
+            isLastMessage && isStreaming && message.role === 'assistant';
 
           return (
             <MessageBubble

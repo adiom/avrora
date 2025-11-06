@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!token || !telegramId) {
+    if (!(token && telegramId)) {
       return NextResponse.json(
         { error: 'Токен и Telegram ID обязательны' },
         { status: 400 },

@@ -26,9 +26,9 @@ interface InterestEvolution {
  */
 async function decayInterests(): Promise<InterestEvolution[]> {
   const now = new Date();
-  const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const oneMonthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const _oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const _oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const _oneMonthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
   const interests = await db
     .select()
@@ -39,7 +39,8 @@ async function decayInterests(): Promise<InterestEvolution[]> {
 
   for (const interest of interests) {
     const lastExplored = interest.lastExploredAt || interest.createdAt;
-    const daysSinceExplored = (now.getTime() - lastExplored.getTime()) / (1000 * 60 * 60 * 24);
+    const daysSinceExplored =
+      (now.getTime() - lastExplored.getTime()) / (1000 * 60 * 60 * 24);
 
     let decayAmount = 0;
     let reason = '';
@@ -94,8 +95,8 @@ async function crossPollinateInterests(): Promise<InterestEvolution[]> {
     .where(
       and(
         gt(avroraInterests.lastExploredAt, oneDayAgo),
-        gt(avroraInterests.explorationCount, 0)
-      )
+        gt(avroraInterests.explorationCount, 0),
+      ),
     );
 
   const evolutions: InterestEvolution[] = [];
@@ -103,20 +104,22 @@ async function crossPollinateInterests(): Promise<InterestEvolution[]> {
   for (const activeInterest of activeInterests) {
     const relatedTopics = activeInterest.relatedTopics || [];
 
-    if (relatedTopics.length === 0) continue;
+    if (relatedTopics.length === 0) {
+      continue;
+    }
 
     // Find related interests by topic name
     for (const relatedTopic of relatedTopics) {
       const relatedInterests = await db
         .select()
         .from(avroraInterests)
-        .where(
-          sql`${avroraInterests.topic} ILIKE ${`%${relatedTopic}%`}`
-        );
+        .where(sql`${avroraInterests.topic} ILIKE ${`%${relatedTopic}%`}`);
 
       for (const relatedInterest of relatedInterests) {
         // Skip if it's the same interest
-        if (relatedInterest.id === activeInterest.id) continue;
+        if (relatedInterest.id === activeInterest.id) {
+          continue;
+        }
 
         // Boost interest level by 1 (max 10)
         const newLevel = Math.min(10, relatedInterest.interestLevel + 1);
@@ -147,7 +150,9 @@ async function crossPollinateInterests(): Promise<InterestEvolution[]> {
 /**
  * Обнаружение новых связей между темами на основе памяти
  */
-async function discoverTopicConnections(): Promise<{ interest: string; newConnections: string[] }[]> {
+async function discoverTopicConnections(): Promise<
+  { interest: string; newConnections: string[] }[]
+> {
   const interests = await db
     .select()
     .from(avroraInterests)
@@ -160,12 +165,12 @@ async function discoverTopicConnections(): Promise<{ interest: string; newConnec
     const memories = await db
       .select()
       .from(avroraMemory)
-      .where(
-        sql`${avroraMemory.text} ILIKE ${`%${interest.topic}%`}`
-      )
+      .where(sql`${avroraMemory.text} ILIKE ${`%${interest.topic}%`}`)
       .limit(20);
 
-    if (memories.length === 0) continue;
+    if (memories.length === 0) {
+      continue;
+    }
 
     // Extract other topics mentioned in the same memories
     const coMentionedTopics = new Set<string>();
@@ -177,11 +182,11 @@ async function discoverTopicConnections(): Promise<{ interest: string; newConnec
         .where(
           and(
             sql`${avroraMemory.text} ILIKE ${`%${avroraInterests.topic}%`}`,
-            sql`${avroraInterests.id} != ${interest.id}`
-          )
+            sql`${avroraInterests.id} != ${interest.id}`,
+          ),
         );
 
-      otherInterests.forEach(other => {
+      otherInterests.forEach((other) => {
         if (memory.text.toLowerCase().includes(other.topic.toLowerCase())) {
           coMentionedTopics.add(other.topic);
         }
@@ -191,7 +196,7 @@ async function discoverTopicConnections(): Promise<{ interest: string; newConnec
     // Add new connections
     const existingConnections = interest.relatedTopics || [];
     const newConnections = Array.from(coMentionedTopics).filter(
-      topic => !existingConnections.includes(topic)
+      (topic) => !existingConnections.includes(topic),
     );
 
     if (newConnections.length > 0) {
@@ -218,59 +223,30 @@ async function discoverTopicConnections(): Promise<{ interest: string; newConnec
  * Main execution
  */
 async function main() {
-  console.log('🌱 Начинаю эволюцию интересов Avrora...\n');
-
-  // Step 1: Decay
-  console.log('📉 Шаг 1: Затухание неактивных интересов...');
   const decayEvolutions = await decayInterests();
 
   if (decayEvolutions.length > 0) {
-    console.log(`   Обновлено интересов: ${decayEvolutions.length}`);
-    decayEvolutions.forEach(ev => {
-      console.log(`   - "${ev.topic}": ${ev.oldLevel} → ${ev.newLevel} (${ev.reason})`);
-    });
+    decayEvolutions.forEach((_ev) => {});
   } else {
-    console.log('   Нет интересов для затухания');
   }
-
-  console.log('');
-
-  // Step 2: Cross-pollination
-  console.log('🌸 Шаг 2: Кросс-поллинация связанных тем...');
   const pollinationEvolutions = await crossPollinateInterests();
 
   if (pollinationEvolutions.length > 0) {
-    console.log(`   Обновлено интересов: ${pollinationEvolutions.length}`);
-    pollinationEvolutions.forEach(ev => {
-      console.log(`   - "${ev.topic}": ${ev.oldLevel} → ${ev.newLevel} (${ev.reason})`);
-    });
+    pollinationEvolutions.forEach((_ev) => {});
   } else {
-    console.log('   Нет активных тем для кросс-поллинации');
   }
-
-  console.log('');
-
-  // Step 3: Discover connections
-  console.log('🔗 Шаг 3: Обнаружение новых связей между темами...');
   const discoveries = await discoverTopicConnections();
 
   if (discoveries.length > 0) {
-    console.log(`   Обнаружено новых связей: ${discoveries.length}`);
-    discoveries.forEach(disc => {
-      console.log(`   - "${disc.interest}": +${disc.newConnections.length} связей`);
-      disc.newConnections.forEach(conn => {
-        console.log(`      → ${conn}`);
-      });
+    discoveries.forEach((disc) => {
+      disc.newConnections.forEach((_conn) => {});
     });
   } else {
-    console.log('   Новых связей не обнаружено');
   }
 
-  console.log('\n✅ Эволюция интересов завершена!');
-
   // Summary
-  const totalChanges = decayEvolutions.length + pollinationEvolutions.length + discoveries.length;
-  console.log(`\nИтого изменений: ${totalChanges}`);
+  const _totalChanges =
+    decayEvolutions.length + pollinationEvolutions.length + discoveries.length;
 
   process.exit(0);
 }

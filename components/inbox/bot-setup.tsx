@@ -52,7 +52,7 @@ export function BotSetup({ onConfigured }: BotSetupProps) {
       setTimeout(() => {
         onConfigured();
       }, 1500);
-    } catch (err) {
+    } catch (_err) {
       setError('Ошибка сети. Проверьте подключение.');
     } finally {
       setIsVerifying(false);
@@ -63,7 +63,9 @@ export function BotSetup({ onConfigured }: BotSetupProps) {
     <div className="flex items-center justify-center min-h-screen p-4 bg-gradient-to-br from-background via-muted/10 to-background">
       <Card className="w-full max-w-md shadow-2xl border-border/50">
         <CardHeader className="space-y-2">
-          <CardTitle className="text-2xl bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Настройка Telegram-бота</CardTitle>
+          <CardTitle className="text-2xl bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+            Настройка Telegram-бота
+          </CardTitle>
           <CardDescription>
             Подключите своего бота для работы с входящими сообщениями
           </CardDescription>

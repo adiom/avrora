@@ -2,7 +2,12 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,7 +26,11 @@ import {
   Hash,
 } from 'lucide-react';
 
-export type { MessageAuthor, MessageContent, MessageMeta } from '@/lib/types/messages';
+export type {
+  MessageAuthor,
+  MessageContent,
+  MessageMeta,
+} from '@/lib/types/messages';
 
 export interface MessageBlockProps {
   author: MessageAuthor;
@@ -66,10 +75,7 @@ export function MessageBlock({
       >
         {/* Лицевая сторона */}
         <motion.div
-          className={cn(
-            'backface-hidden w-full',
-            isFlipped && 'hidden'
-          )}
+          className={cn('backface-hidden w-full', isFlipped && 'hidden')}
           style={{ backfaceVisibility: 'hidden' }}
         >
           <Card className="cursor-pointer" onClick={() => setIsFlipped(true)}>
@@ -113,7 +119,9 @@ export function MessageBlock({
                 {messageText ? (
                   <p className="whitespace-pre-wrap">{messageText}</p>
                 ) : (
-                  <p className="text-muted-foreground">Нет текстового содержимого</p>
+                  <p className="text-muted-foreground">
+                    Нет текстового содержимого
+                  </p>
                 )}
               </div>
 
@@ -160,7 +168,7 @@ export function MessageBlock({
         <motion.div
           className={cn(
             'backface-hidden w-full rotate-y-180',
-            !isFlipped && 'hidden'
+            !isFlipped && 'hidden',
           )}
           style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
         >
@@ -202,13 +210,19 @@ export function MessageBlock({
                   </div>
                   <div className="text-sm space-y-1">
                     {meta.analytics.usage.inputTokens && (
-                      <div>Input: {meta.analytics.usage.inputTokens} токенов</div>
+                      <div>
+                        Input: {meta.analytics.usage.inputTokens} токенов
+                      </div>
                     )}
                     {meta.analytics.usage.outputTokens && (
-                      <div>Output: {meta.analytics.usage.outputTokens} токенов</div>
+                      <div>
+                        Output: {meta.analytics.usage.outputTokens} токенов
+                      </div>
                     )}
                     {meta.analytics.usage.totalTokens && (
-                      <div>Всего: {meta.analytics.usage.totalTokens} токенов</div>
+                      <div>
+                        Всего: {meta.analytics.usage.totalTokens} токенов
+                      </div>
                     )}
                   </div>
                 </div>
@@ -232,7 +246,11 @@ export function MessageBlock({
             </CardContent>
 
             <CardFooter className="justify-end">
-              <Button variant="ghost" size="sm" onClick={() => setIsFlipped(false)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsFlipped(false)}
+              >
                 Вернуться
               </Button>
             </CardFooter>
@@ -257,4 +275,3 @@ export function MessageBlock({
     </div>
   );
 }
-

@@ -1,10 +1,6 @@
 import { Suspense } from 'react';
 import { SettingsCard } from '@/app/admin/components/settings-card';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 
 function CardSkeleton() {
   return (
@@ -17,7 +13,7 @@ function CardSkeleton() {
         <div className="h-8 w-full rounded-md bg-muted" />
       </CardContent>
     </Card>
-  )
+  );
 }
 
 export default function AdminSettingsPage() {

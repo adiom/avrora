@@ -84,7 +84,6 @@ export const sheetArtifact = new Artifact<'sheet', Metadata>({
         const cleanedCsv = unparse(nonEmptyRows);
 
         navigator.clipboard.writeText(cleanedCsv);
-        console.log('Copied csv to clipboard!');
       },
     },
   ],

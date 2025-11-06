@@ -65,7 +65,7 @@ export function ImportChatDialog({ onImportComplete }: ImportChatDialogProps) {
   };
 
   const handleImport = async () => {
-    if (!file || !telegramId) {
+    if (!(file && telegramId)) {
       setError('Выберите файл и укажите Telegram ID');
       return;
     }
@@ -101,7 +101,7 @@ export function ImportChatDialog({ onImportComplete }: ImportChatDialogProps) {
         setTelegramId('');
         setSuccess(false);
       }, 1500);
-    } catch (err) {
+    } catch (_err) {
       setError('Ошибка сети');
     } finally {
       setIsImporting(false);
@@ -111,14 +111,20 @@ export function ImportChatDialog({ onImportComplete }: ImportChatDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="shadow-sm border-border/50 hover:border-blue-500/40 hover:bg-blue-500/10 transition-all">
+        <Button
+          variant="outline"
+          size="sm"
+          className="shadow-sm border-border/50 hover:border-blue-500/40 hover:bg-blue-500/10 transition-all"
+        >
           <Upload className="w-4 h-4 mr-2" />
           Импорт чата
         </Button>
       </DialogTrigger>
       <DialogContent className="shadow-2xl">
         <DialogHeader>
-          <DialogTitle className="text-xl bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Импорт истории чата из Telegram</DialogTitle>
+          <DialogTitle className="text-xl bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+            Импорт истории чата из Telegram
+          </DialogTitle>
           <DialogDescription>
             Загрузите JSON файл экспорта чата из Telegram
           </DialogDescription>
@@ -174,7 +180,7 @@ export function ImportChatDialog({ onImportComplete }: ImportChatDialogProps) {
                 onChange={handleFileChange}
                 disabled={isImporting || success}
                 className="hidden"
-                onClick={(e) => {
+                onClick={(_e) => {
                   if (!file) {
                     // Клик по зоне открывает диалог выбора файла
                   }
@@ -234,7 +240,7 @@ export function ImportChatDialog({ onImportComplete }: ImportChatDialogProps) {
 
           <Button
             onClick={handleImport}
-            disabled={!file || !telegramId || isImporting || success}
+            disabled={!(file && telegramId) || isImporting || success}
             className="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 shadow-md"
           >
             {isImporting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

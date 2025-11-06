@@ -15,8 +15,6 @@ export async function uploadPhotoToVercelBlob(
       access: 'public',
       contentType: 'image/jpeg',
     });
-
-    console.log('Photo uploaded successfully:', blob.url);
     return blob.url;
   } catch (error) {
     console.error('Error uploading photo to Vercel Blob:', error);
@@ -37,8 +35,6 @@ export async function uploadFileToVercelBlob(
       access: 'public',
       contentType,
     });
-
-    console.log('File uploaded successfully:', blob.url);
     return blob.url;
   } catch (error) {
     console.error('Error uploading file to Vercel Blob:', error);

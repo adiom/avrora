@@ -69,16 +69,18 @@ export function generateUUID(): string {
 type ResponseMessageWithoutId = CoreToolMessage | CoreAssistantMessage;
 type ResponseMessage = ResponseMessageWithoutId & { id: string };
 
-export function getMostRecentUserMessage(messages: Array<UIMessage>) {
+export function getMostRecentUserMessage(messages: UIMessage[]) {
   const userMessages = messages.filter((message) => message.role === 'user');
   return userMessages.at(-1);
 }
 
 export function getDocumentTimestampByIndex(
-  documents: Array<Document>,
+  documents: Document[],
   index: number,
 ) {
-  if (!documents || documents.length === 0) return new Date();
+  if (!documents || documents.length === 0) {
+    return new Date();
+  }
 
   const safeIndex = Math.min(Math.max(index, 0), documents.length - 1);
   return documents[safeIndex].createdAt;
@@ -87,11 +89,13 @@ export function getDocumentTimestampByIndex(
 export function getTrailingMessageId({
   messages,
 }: {
-  messages: Array<ResponseMessage>;
+  messages: ResponseMessage[];
 }): string | null {
   const trailingMessage = messages.at(-1);
 
-  if (!trailingMessage) return null;
+  if (!trailingMessage) {
+    return null;
+  }
 
   return trailingMessage.id;
 }

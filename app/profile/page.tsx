@@ -1,12 +1,12 @@
 import { redirect } from 'next/navigation';
 import { auth } from '../(auth)/auth';
-import { getUser, listRooms } from '@/lib/db/queries';
+import { getUser, listAreas } from '@/lib/db/queries';
 import { guestRegex } from '@/lib/constants';
 import { ProfileForm } from '@/components/profile/profile-form';
 import { McpModules } from '@/components/profile/mcp-modules';
 import { BillingSection } from '@/components/profile/billing-section';
 import { TelegramLink } from '@/components/profile/telegram-link';
-import { RoomsSection } from '@/components/profile/rooms-section';
+import { RoomsSection } from '@/components/profile/areas-section';
 
 export default async function ProfilePage() {
   const session = await auth();
@@ -29,7 +29,7 @@ export default async function ProfilePage() {
     redirect('/');
   }
 
-  const rooms = await listRooms({
+  const areas = await listAreas({
     userId: user.id,
   });
 
@@ -59,8 +59,8 @@ export default async function ProfilePage() {
           {/* Биллинг */}
           <BillingSection />
 
-          {/* Комнаты */}
-          <RoomsSection initialRooms={rooms} />
+          {/* Области */}
+          <RoomsSection initialRooms={areas} />
         </div>
       </div>
     </div>

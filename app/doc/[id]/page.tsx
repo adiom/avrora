@@ -17,7 +17,7 @@ export async function generateMetadata(
   try {
     const { id } = await params;
     logger.info('Generating metadata for document', { id });
-    
+
     const document = await getDocumentById({ id });
 
     if (!document) {
@@ -35,7 +35,10 @@ export async function generateMetadata(
       document.content?.slice(0, 160) || 'Документ без описания';
     const fullTitle = `${document.title} | Avrora`;
 
-    logger.info('Successfully generated metadata for document', { id, title: fullTitle });
+    logger.info('Successfully generated metadata for document', {
+      id,
+      title: fullTitle,
+    });
 
     return {
       title: fullTitle,
@@ -94,12 +97,12 @@ export async function generateMetadata(
       },
     };
   } catch (error) {
-    logger.error('Error generating metadata for document', { 
+    logger.error('Error generating metadata for document', {
       error: error instanceof Error ? error.message : 'Unknown error',
       stack: error instanceof Error ? error.stack : undefined,
-      id: await (await params).id 
+      id: await (await params).id,
     });
-    
+
     return {
       title: 'Ошибка загрузки документа',
       description: 'Произошла ошибка при загрузке запрашиваемого документа.',

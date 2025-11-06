@@ -71,7 +71,9 @@ export async function updateInterestAfterExploration(
     .where(eq(avroraInterests.id, interestId))
     .limit(1);
 
-  if (!interest) return;
+  if (!interest) {
+    return;
+  }
 
   const newInterestLevel = Math.max(
     1,

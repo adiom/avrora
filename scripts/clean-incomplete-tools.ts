@@ -22,8 +22,6 @@ const Message = pgTable('Message_v2', {
 });
 
 async function cleanIncompleteToolCalls() {
-  console.log('🔍 Подключение к БД...');
-
   const connectionString = process.env.POSTGRES_URL;
   if (!connectionString) {
     throw new Error('POSTGRES_URL не найден в .env.local');
@@ -32,30 +30,28 @@ async function cleanIncompleteToolCalls() {
   const client = postgres(connectionString);
   const db = drizzle(client);
 
-  console.log('🔍 Поиск сообщений с незавершенными tool calls...');
-
   // Получаем все сообщения ассистента
   const messages = await db
     .select()
     .from(Message)
     .where(eq(Message.role, 'assistant'));
 
-  console.log(`📊 Найдено ${messages.length} сообщений ассистента`);
-
-  let updatedCount = 0;
-  let cleanedToolCalls = 0;
+  let _updatedCount = 0;
+  let _cleanedToolCalls = 0;
 
   for (const message of messages) {
     // Парсим JSON из строки
     let parts: any[];
     try {
       parts = JSON.parse(message.parts as string);
-    } catch (e) {
+    } catch (_e) {
       console.warn(`⚠️ Не удалось распарсить parts для сообщения ${message.id}`);
       continue;
     }
 
-    if (!Array.isArray(parts)) continue;
+    if (!Array.isArray(parts)) {
+      continue;
+    }
 
     // Собираем toolCallId всех завершенных tool-result
     const completedToolCallIds = new Set(
@@ -70,10 +66,7 @@ async function cleanIncompleteToolCalls() {
       if (part?.type === 'tool-call') {
         const hasResult = completedToolCallIds.has(part.toolCallId);
         if (!hasResult) {
-          console.log(
-            `  🧹 Удаляю незавершенный tool-call: ${part.toolName} (${part.toolCallId})`,
-          );
-          cleanedToolCalls++;
+          _cleanedToolCalls++;
           return false;
         }
       }
@@ -87,13 +80,9 @@ async function cleanIncompleteToolCalls() {
         .set({ parts: JSON.stringify(cleanedParts) })
         .where(eq(Message.id, message.id));
 
-      updatedCount++;
+      _updatedCount++;
     }
   }
-
-  console.log(`\n✅ Очистка завершена:`);
-  console.log(`   📝 Обновлено сообщений: ${updatedCount}`);
-  console.log(`   🧹 Удалено незавершенных tool calls: ${cleanedToolCalls}`);
 
   await client.end();
 }
@@ -101,7 +90,6 @@ async function cleanIncompleteToolCalls() {
 // Запуск
 cleanIncompleteToolCalls()
   .then(() => {
-    console.log('\n✅ Готово!');
     process.exit(0);
   })
   .catch((error) => {

@@ -51,21 +51,6 @@ export const updateDocument = ({ session, dataStream }: UpdateDocumentProps) =>
         throw new Error(`No document handler found for kind: ${document.kind}`);
       }
 
-      // 🧠 Логи входных параметров модели (обновление документа)
-      console.log('🧠 Входные параметры модели (обновление документа):', {
-        id,
-        document: {
-          id: document.id,
-          title: document.title,
-          kind: document.kind,
-        },
-        description,
-        sessionUser: {
-          name: session.user?.name,
-          email: session.user?.email,
-        },
-      });
-
       let errorMessage: string | null = null;
 
       try {
@@ -75,7 +60,6 @@ export const updateDocument = ({ session, dataStream }: UpdateDocumentProps) =>
           dataStream,
           session,
         });
-        console.log('✅ Document handler onUpdateDocument completed');
       } catch (error) {
         console.error('❌ Error in documentHandler.onUpdateDocument:', error);
         errorMessage =

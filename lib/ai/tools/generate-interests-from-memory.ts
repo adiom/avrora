@@ -44,8 +44,6 @@ export const generateInterestsFromMemory = tool({
   }),
   execute: async ({ category, minImportance, maxInterests }) => {
     try {
-      console.log('🧠 Анализ памяти для генерации интересов...');
-
       // Получаем воспоминания из собственной памяти Avrora
       const memories = await searchMemoryByVector(
         await generateEmbedding('анализ интересов и тем').then(
@@ -73,10 +71,6 @@ export const generateInterestsFromMemory = tool({
 - Сначала накопить больше воспоминаний в память`;
       }
 
-      console.log(
-        `📊 Найдено ${importantMemories.length} важных воспоминаний для анализа`,
-      );
-
       // Анализируем темы и концепции
       const topicAnalysis = analyzeTopicsInMemories(importantMemories);
 
@@ -99,7 +93,6 @@ export const generateInterestsFromMemory = tool({
             sourceMemoryId: interest.sourceMemoryId,
           });
           savedInterests.push(saved);
-          console.log(`✅ Создан интерес: ${interest.topic}`);
         } catch (error) {
           console.error(
             `❌ Ошибка сохранения интереса "${interest.topic}":`,
@@ -149,7 +142,9 @@ function analyzeTopicsInMemories(memories: any[]): Map<string, TopicAnalysis> {
       }
 
       const topic = topics.get(keyword);
-      if (!topic) continue;
+      if (!topic) {
+        continue;
+      }
       topic.frequency++;
       topic.importance += memory.importance;
       topic.categories.add(memory.category);
@@ -292,7 +287,9 @@ function groupSimilarTopics(
   const processed = new Set<string>();
 
   for (const [keyword, topic] of Array.from(topicAnalysis)) {
-    if (processed.has(keyword)) continue;
+    if (processed.has(keyword)) {
+      continue;
+    }
 
     // Ищем похожие темы
     const similarTopics = findSimilarTopics(keyword, topicAnalysis, processed);
@@ -325,7 +322,9 @@ function findSimilarTopics(
   const similar: TopicAnalysis[] = [];
 
   for (const [otherKeyword, otherTopic] of Array.from(topicAnalysis)) {
-    if (processed.has(otherKeyword) || otherKeyword === keyword) continue;
+    if (processed.has(otherKeyword) || otherKeyword === keyword) {
+      continue;
+    }
 
     if (areTopicsSimilar(keyword, otherKeyword)) {
       similar.push(otherTopic);
@@ -340,7 +339,9 @@ function findSimilarTopics(
  */
 function areTopicsSimilar(topic1: string, topic2: string): boolean {
   // Проверяем вхождение одного в другое
-  if (topic1.includes(topic2) || topic2.includes(topic1)) return true;
+  if (topic1.includes(topic2) || topic2.includes(topic1)) {
+    return true;
+  }
 
   // Проверяем общие слова
   const words1 = topic1.split(/\s+/);

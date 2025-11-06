@@ -6,7 +6,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { 
+import {
   Table,
   TableBody,
   TableCell,
@@ -15,14 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { 
-  Bot, 
-  Zap, 
-  AlertTriangle,
-  Clock,
-  Check,
-  X
-} from 'lucide-react';
+import { Bot, Zap, AlertTriangle, Clock, Check, X } from 'lucide-react';
 import { getModelsStatus, type ModelStatus } from '@/lib/actions/admin';
 import { ModelStatusRefresher } from './model-status-refresher';
 
@@ -37,7 +30,9 @@ function getStatusIcon(status: 'operational' | 'degraded' | 'error') {
   }
 }
 
-function getStatusVariant(status: 'operational' | 'degraded' | 'error'): 'default' | 'secondary' | 'destructive' {
+function getStatusVariant(
+  status: 'operational' | 'degraded' | 'error',
+): 'default' | 'secondary' | 'destructive' {
   switch (status) {
     case 'operational':
       return 'default';
@@ -51,7 +46,7 @@ function getStatusVariant(status: 'operational' | 'degraded' | 'error'): 'defaul
 function formatModelName(name: string): string {
   return name
     .split('-')
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
 }
 
@@ -59,19 +54,23 @@ interface AiModelsStatusCardProps {
   brief?: boolean;
 }
 
-export async function AiModelsStatusCard({ brief = false }: AiModelsStatusCardProps) {
+export async function AiModelsStatusCard({
+  brief = false,
+}: AiModelsStatusCardProps) {
   let models: ModelStatus[] = [];
   let error = null;
-  
+
   try {
     models = await getModelsStatus();
   } catch (err) {
     error = err instanceof Error ? err.message : 'Failed to load models status';
   }
 
-  const operationalCount = models.filter(m => m.status === 'operational').length;
-  const degradedCount = models.filter(m => m.status === 'degraded').length;
-  const errorCount = models.filter(m => m.status === 'error').length;
+  const operationalCount = models.filter(
+    (m) => m.status === 'operational',
+  ).length;
+  const degradedCount = models.filter((m) => m.status === 'degraded').length;
+  const errorCount = models.filter((m) => m.status === 'error').length;
 
   if (brief) {
     // Brief view for overview tab
@@ -96,14 +95,18 @@ export async function AiModelsStatusCard({ brief = false }: AiModelsStatusCardPr
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
-          
+
           <div className="grid grid-cols-3 gap-4">
             <div className="text-center">
-              <p className="text-2xl font-bold text-green-500">{operationalCount}</p>
+              <p className="text-2xl font-bold text-green-500">
+                {operationalCount}
+              </p>
               <p className="text-xs text-muted-foreground">Operational</p>
             </div>
             <div className="text-center">
-              <p className="text-2xl font-bold text-yellow-500">{degradedCount}</p>
+              <p className="text-2xl font-bold text-yellow-500">
+                {degradedCount}
+              </p>
               <p className="text-xs text-muted-foreground">Degraded</p>
             </div>
             <div className="text-center">
@@ -114,10 +117,15 @@ export async function AiModelsStatusCard({ brief = false }: AiModelsStatusCardPr
 
           <div className="space-y-2">
             {models.slice(0, 4).map((model) => (
-              <div key={model.name} className="flex items-center justify-between py-2">
+              <div
+                key={model.name}
+                className="flex items-center justify-between py-2"
+              >
                 <div className="flex items-center gap-2">
                   {getStatusIcon(model.status)}
-                  <span className="text-sm font-medium">{formatModelName(model.name)}</span>
+                  <span className="text-sm font-medium">
+                    {formatModelName(model.name)}
+                  </span>
                 </div>
                 {model.ping && (
                   <span className="text-xs text-muted-foreground">
@@ -180,8 +188,12 @@ export async function AiModelsStatusCard({ brief = false }: AiModelsStatusCardPr
                 <TableRow key={model.name}>
                   <TableCell>
                     <div>
-                      <p className="font-medium">{formatModelName(model.name)}</p>
-                      <p className="text-xs text-muted-foreground">{model.id}</p>
+                      <p className="font-medium">
+                        {formatModelName(model.name)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {model.id}
+                      </p>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -214,7 +226,9 @@ export async function AiModelsStatusCard({ brief = false }: AiModelsStatusCardPr
                         </span>
                       </div>
                     ) : (
-                      <span className="text-xs text-muted-foreground">Never</span>
+                      <span className="text-xs text-muted-foreground">
+                        Never
+                      </span>
                     )}
                   </TableCell>
                 </TableRow>
@@ -230,9 +244,15 @@ export async function AiModelsStatusCard({ brief = false }: AiModelsStatusCardPr
               <CardTitle className="text-sm">Primary Models</CardTitle>
             </CardHeader>
             <CardContent className="text-xs space-y-1">
-              <p><strong>Chat:</strong> OpenAI GPT-5 Mini</p>
-              <p><strong>Reasoning:</strong> OpenAI O4 Mini High</p>
-              <p><strong>Vision:</strong> Google Gemini 2.5 Flash</p>
+              <p>
+                <strong>Chat:</strong> OpenAI GPT-5 Mini
+              </p>
+              <p>
+                <strong>Reasoning:</strong> OpenAI O4 Mini High
+              </p>
+              <p>
+                <strong>Vision:</strong> Google Gemini 2.5 Flash
+              </p>
             </CardContent>
           </Card>
           <Card>
@@ -240,9 +260,15 @@ export async function AiModelsStatusCard({ brief = false }: AiModelsStatusCardPr
               <CardTitle className="text-sm">Local Models</CardTitle>
             </CardHeader>
             <CardContent className="text-xs space-y-1">
-              <p><strong>LM Studio:</strong> Granite 4 Micro</p>
-              <p><strong>Search:</strong> Perplexity Sonar Pro</p>
-              <p className="text-muted-foreground">Via Ollama/Local endpoints</p>
+              <p>
+                <strong>LM Studio:</strong> Granite 4 Micro
+              </p>
+              <p>
+                <strong>Search:</strong> Perplexity Sonar Pro
+              </p>
+              <p className="text-muted-foreground">
+                Via Ollama/Local endpoints
+              </p>
             </CardContent>
           </Card>
         </div>

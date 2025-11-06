@@ -28,9 +28,9 @@ export function MessageContainer({
 }) {
   const [mode, setMode] = useState<'view' | 'edit'>('view');
 
-  const attachmentsFromMessage = (message.parts ?? []).filter(
+  const _attachmentsFromMessage = (message.parts ?? []).filter(
     (part: any) => part.type === 'file',
-  ) as Array<any>;
+  ) as any[];
 
   useDataStream();
 

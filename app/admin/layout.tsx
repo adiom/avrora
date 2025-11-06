@@ -9,7 +9,14 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { Settings, BotMessageSquare, BarChart3, Activity, Bot, Send } from 'lucide-react';
+import {
+  Settings,
+  BotMessageSquare,
+  BarChart3,
+  Activity,
+  Bot,
+  Send,
+} from 'lucide-react';
 import Link from 'next/link';
 import { auth } from '@/app/(auth)/auth';
 import { redirect } from 'next/navigation';
@@ -24,11 +31,11 @@ export default async function AdminLayout({
   if (!session?.user) {
     redirect('/login');
   }
-  
+
   // Check if user is admin
   const adminEmails = process.env.ADMIN_EMAILS?.split(',') || [];
   const isAdmin = adminEmails.includes(session.user.email || '');
-  
+
   if (!isAdmin) {
     redirect('/');
   }
@@ -92,9 +99,7 @@ export default async function AdminLayout({
           <SidebarTrigger />
           <h2 className="text-lg font-semibold ml-2">Dashboard</h2>
         </header>
-        <main className="p-4">
-          {children}
-        </main>
+        <main className="p-4">{children}</main>
       </SidebarInset>
     </SidebarProvider>
   );

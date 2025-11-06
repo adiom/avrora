@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     const json = (await request.json()) as TelegramPostBody;
 
     const { id, message, selectedChatModel } = json;
-    if (!id || !message) {
+    if (!(id && message)) {
       return NextResponse.json({ error: 'Bad Request' }, { status: 400 });
     }
 
@@ -152,8 +152,6 @@ export async function POST(request: Request) {
         },
       ],
     });
-
-    console.log(`💾 Telegram messages saved to chat ${id}`);
 
     // Единый JSON-ответ совместимый с текущим клиентом
     return NextResponse.json({

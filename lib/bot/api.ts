@@ -1,7 +1,6 @@
 import fetch from 'node-fetch';
 import { generateUUID } from '@/lib/utils';
 
-
 export interface SendMessageArgs {
   baseUrl: string;
   botToken: string;

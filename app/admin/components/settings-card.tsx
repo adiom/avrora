@@ -12,16 +12,8 @@ import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { 
-  Settings, 
-  AlertTriangle,
-  Save,
-  Globe,
-  Brain
-} from 'lucide-react';
-import {
-  systemPrompt as initialSystemPrompt,
-} from '@/lib/ai/prompts';
+import { Settings, AlertTriangle, Save, Globe, Brain } from 'lucide-react';
+import { systemPrompt as initialSystemPrompt } from '@/lib/ai/prompts';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db/queries';
 import { user as User } from '@/lib/db/schema';
@@ -44,18 +36,19 @@ async function getSettings(): Promise<Settings> {
   // Get current user session to check if admin
   const session = await auth();
   const adminEmails = process.env.ADMIN_EMAILS?.split(',') || [];
-  const isAdmin = session?.user?.email && adminEmails.includes(session.user.email);
-  
+  const isAdmin =
+    session?.user?.email && adminEmails.includes(session.user.email);
+
   if (!isAdmin) {
     throw new Error('Unauthorized');
   }
-  
+
   // Get settings from environment variables and database
   const user = await db.query.User.findFirst();
-  
+
   return {
     systemPrompt: initialSystemPrompt,
-    autoReplyEnabled: user?.autoReplySettings?.enabled || false,
+    autoReplyEnabled: user?.autoReplySettings?.enabled,
     maxTokens: Number.parseInt(process.env.MAX_TOKENS || '4000'),
     defaultModel: process.env.DEFAULT_MODEL || 'chat-model',
     webhookTimeout: Number.parseInt(process.env.WEBHOOK_TIMEOUT || '30'),
@@ -68,12 +61,13 @@ async function getSettings(): Promise<Settings> {
 
 export async function saveSettings(formData: FormData) {
   'use server';
-  
+
   // Verify admin access
   const session = await auth();
   const adminEmails = process.env.ADMIN_EMAILS?.split(',') || [];
-  const isAdmin = session?.user?.email && adminEmails.includes(session.user.email);
-  
+  const isAdmin =
+    session?.user?.email && adminEmails.includes(session.user.email);
+
   if (!isAdmin) {
     throw new Error('Unauthorized');
   }
@@ -81,22 +75,15 @@ export async function saveSettings(formData: FormData) {
   const systemPrompt = formData.get('systemPrompt') as string;
   const autoReplyEnabled = formData.get('autoReplyEnabled') === 'on';
 
-  // In production, you would update these in a settings table or environment config
-  // For now, we'll just log the changes
-  console.log('Settings update request:', {
-    systemPrompt: `${systemPrompt.substring(0, 100)}...`,
-    autoReplyEnabled,
-  });
-
   // Update auto-reply for admin user as an example
   if (session?.user?.id) {
     await db
       .update(User)
-      .set({ 
-        autoReplySettings: { 
+      .set({
+        autoReplySettings: {
           enabled: autoReplyEnabled,
-          prompt: systemPrompt 
-        } 
+          prompt: systemPrompt,
+        },
       })
       .where(eq(User.id, session.user.id));
   }
@@ -107,7 +94,7 @@ export async function saveSettings(formData: FormData) {
 
 export async function SettingsCard() {
   let settings: Settings;
-  
+
   try {
     settings = await getSettings();
   } catch (error) {
@@ -161,9 +148,9 @@ export async function SettingsCard() {
                 This prompt defines Avrora's personality and behavior
               </p>
             </div>
-            
+
             <Separator />
-            
+
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <Label htmlFor="autoReplyEnabled">Enable Auto-Reply</Label>
@@ -177,7 +164,7 @@ export async function SettingsCard() {
                 defaultChecked={settings.autoReplyEnabled}
               />
             </div>
-            
+
             <Button type="submit" className="w-full">
               <Save className="mr-2 h-4 w-4" />
               Save AI Settings
@@ -216,26 +203,30 @@ export async function SettingsCard() {
               <Input value={settings.webhookTimeout} disabled />
             </div>
           </div>
-          
+
           <Separator />
-          
+
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <Label>Cache Enabled</Label>
-                <p className="text-sm text-muted-foreground">Response caching</p>
+                <p className="text-sm text-muted-foreground">
+                  Response caching
+                </p>
               </div>
               <Switch checked={settings.cacheEnabled} disabled />
             </div>
-            
+
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <Label>Debug Mode</Label>
-                <p className="text-sm text-muted-foreground">Detailed logging</p>
+                <p className="text-sm text-muted-foreground">
+                  Detailed logging
+                </p>
               </div>
               <Switch checked={settings.debugMode} disabled />
             </div>
-            
+
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <Label>Maintenance Mode</Label>
@@ -250,8 +241,9 @@ export async function SettingsCard() {
       {/* Info Note */}
       <Alert>
         <AlertDescription>
-          <strong>Note:</strong> Most settings are configured via environment variables. 
-          Only AI-related settings can be modified from this interface.
+          <strong>Note:</strong> Most settings are configured via environment
+          variables. Only AI-related settings can be modified from this
+          interface.
         </AlertDescription>
       </Alert>
     </div>

@@ -96,7 +96,9 @@ const Tool = ({
             setIsHovered(true);
           }}
           onHoverEnd={() => {
-            if (selectedTool !== description) setIsHovered(false);
+            if (selectedTool !== description) {
+              setIsHovered(false);
+            }
           }}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
@@ -130,7 +132,7 @@ const Tool = ({
   );
 };
 
-const randomArr = [...Array(6)].map((x) => nanoid(5));
+const randomArr = [...Array(6)].map((_x) => nanoid(5));
 
 const ReadingLevelSelector = ({
   setSelectedTool,
@@ -253,7 +255,7 @@ export const Tools = ({
   append: UseChatHelpers<UIMessage>['sendMessage'];
   isAnimating: boolean;
   setIsToolbarVisible: Dispatch<SetStateAction<boolean>>;
-  tools: Array<ArtifactToolbarItem>;
+  tools: ArtifactToolbarItem[];
 }) => {
   const [primaryTool, ...secondaryTools] = tools;
 
@@ -395,13 +397,17 @@ const PureToolbar = ({
         exit={{ opacity: 0, y: -20, transition: { duration: 0.1 } }}
         transition={{ type: 'spring', stiffness: 300, damping: 25 }}
         onHoverStart={() => {
-          if (status === 'streaming') return;
+          if (status === 'streaming') {
+            return;
+          }
 
           cancelCloseTimer();
           setIsToolbarVisible(true);
         }}
         onHoverEnd={() => {
-          if (status === 'streaming') return;
+          if (status === 'streaming') {
+            return;
+          }
 
           startCloseTimer();
         }}
@@ -452,9 +458,15 @@ const PureToolbar = ({
 };
 
 export const Toolbar = memo(PureToolbar, (prevProps, nextProps) => {
-  if (prevProps.status !== nextProps.status) return false;
-  if (prevProps.isToolbarVisible !== nextProps.isToolbarVisible) return false;
-  if (prevProps.artifactKind !== nextProps.artifactKind) return false;
+  if (prevProps.status !== nextProps.status) {
+    return false;
+  }
+  if (prevProps.isToolbarVisible !== nextProps.isToolbarVisible) {
+    return false;
+  }
+  if (prevProps.artifactKind !== nextProps.artifactKind) {
+    return false;
+  }
 
   return true;
 });

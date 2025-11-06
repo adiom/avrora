@@ -11,7 +11,7 @@ export async function GET(request: Request) {
 
   const session = await auth();
 
-  if (!session || !session.user || !session.user.email) {
+  if (!(session?.user && session.user.email)) {
     return new Response('Unauthorized', { status: 401 });
   }
 
@@ -38,13 +38,13 @@ export async function PATCH(request: Request) {
   }: { chatId: string; messageId: string; type: 'up' | 'down' } =
     await request.json();
 
-  if (!chatId || !messageId || !type) {
+  if (!(chatId && messageId && type)) {
     return new Response('messageId and type are required', { status: 400 });
   }
 
   const session = await auth();
 
-  if (!session || !session.user || !session.user.email) {
+  if (!(session?.user && session.user.email)) {
     return new Response('Unauthorized', { status: 401 });
   }
 

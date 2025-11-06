@@ -16,7 +16,7 @@ export async function getSessionFromBotRequest(
     const token = request.headers.get(BOT_AUTH_HEADER);
     const telegramId = request.headers.get(TELEGRAM_ID_HEADER);
 
-    if (!token || !process.env.BOT_TOKEN || token !== process.env.BOT_TOKEN) {
+    if (!(token && process.env.BOT_TOKEN) || token !== process.env.BOT_TOKEN) {
       return null;
     }
 

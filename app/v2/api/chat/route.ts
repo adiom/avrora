@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   }
 
   const streamContext = getStreamContext();
-  
+
   return handlePostRequest(request, session, streamContext);
 }
 

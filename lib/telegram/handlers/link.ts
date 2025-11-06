@@ -19,8 +19,6 @@ export async function handleLinkCommand(
     return;
   }
 
-  console.log(`User ${telegramId} used /link command`);
-
   // Проверяем, что токен передан
   if (!token) {
     await sendMessage({
@@ -35,27 +33,25 @@ export async function handleLinkCommand(
     let baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
     // Добавляем протокол, если его нет
-    if (!baseUrl.startsWith('http://') && !baseUrl.startsWith('https://')) {
+    if (!(baseUrl.startsWith('http://') || baseUrl.startsWith('https://'))) {
       baseUrl = `https://${baseUrl}`;
     }
 
     // Отправляем запрос на подтверждение привязки
-    const response = await fetch(`${baseUrl}/api/direct-bot/auth/link-confirm`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, telegramId }),
-    });
+    const response = await fetch(
+      `${baseUrl}/api/direct-bot/auth/link-confirm`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, telegramId }),
+      },
+    );
 
     const responseData = await response.json();
-    console.log(
-      `Link confirm response: status=${response.status}, data=`,
-      responseData,
-    );
 
     if (response.status === 200 && responseData.success) {
       // Обновляем кеш при успешной привязке
       await updateUserState(telegramId, { is_linked: true });
-      console.log(`Link status updated to True for user ${telegramId}`);
 
       await sendMessage({
         chat_id: chatId,

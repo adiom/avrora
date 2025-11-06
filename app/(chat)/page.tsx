@@ -5,8 +5,8 @@ import { generateUUID } from '@/lib/utils';
 import DataStreamHandler from '@/components/data-stream-handler';
 import { auth } from '../(auth)/auth';
 import { redirect } from 'next/navigation';
-import { getRoomMeta, getRecentChatsForUser } from '@/lib/db/queries';
-import type { RoomMeta } from '@/lib/types/room';
+import { getAreaMeta, getRecentChatsForUser } from '@/lib/db/queries';
+import type { AreaMeta } from '@/lib/types/area';
 
 export default async function Page({
   searchParams,
@@ -21,26 +21,26 @@ export default async function Page({
 
   const id = generateUUID();
   const resolvedSearchParams = await searchParams;
-  const roomIdParam = resolvedSearchParams?.roomId;
-  let roomId =
-    typeof roomIdParam === 'string'
-      ? roomIdParam
-      : Array.isArray(roomIdParam)
-        ? roomIdParam[0]
+  const areaIdParam = resolvedSearchParams?.areaId;
+  let areaId =
+    typeof areaIdParam === 'string'
+      ? areaIdParam
+      : Array.isArray(areaIdParam)
+        ? areaIdParam[0]
         : undefined;
 
-  let roomMeta: RoomMeta | undefined;
+  let areaMeta: AreaMeta | undefined;
 
-  if (roomId) {
-    const roomMetaData = await getRoomMeta({
-      roomId: roomId,
+  if (areaId) {
+    const areaMetaData = await getAreaMeta({
+      areaId: areaId,
       userId: session.user.id,
     });
 
-    if (roomMetaData) {
-      roomMeta = roomMetaData;
+    if (areaMetaData) {
+      areaMeta = areaMetaData;
     } else {
-      roomId = undefined;
+      areaId = undefined;
     }
   }
 
@@ -50,7 +50,7 @@ export default async function Page({
   // Используем ModelManager для безопасной санитизации cookie
   const chatModel = ModelManager.sanitizeCookie(
     modelIdFromCookie?.value,
-    session.user.type
+    session.user.type,
   );
 
   // Получаем недавние чаты пользователя
@@ -65,8 +65,8 @@ export default async function Page({
         session={session}
         initialChatModel={chatModel}
         initialVisibilityType="private"
-        roomMeta={roomMeta}
-        roomId={roomId}
+        areaMeta={areaMeta}
+        areaId={areaId}
         recentChats={recentChats}
       />
       <DataStreamHandler id={id} />

@@ -30,14 +30,14 @@ export function AvroraSuggestionsPanel({
       type: 'create-room',
       title: 'Создать room из диалога',
       description: `Сохраните важные моменты переписки с ${contactName} в отдельный room для быстрого доступа`,
-      action: () => console.log('Create room'),
+      action: () => ,
     },
     {
       id: '2',
       type: 'tag-conversation',
       title: 'Добавить теги',
       description: 'Организуйте переписку с помощью тегов для удобного поиска',
-      action: () => console.log('Add tags'),
+      action: () => ,
     },
   ]);
 

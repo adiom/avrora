@@ -2,9 +2,8 @@
  * Безопасное логирование, которое не падает при EPIPE ошибках
  */
 export const safeLog = {
-  log: (...args: any[]) => {
+  log: (..._args: any[]) => {
     try {
-      console.log(...args);
     } catch (error) {
       // Игнорируем EPIPE ошибки
       if ((error as any)?.code !== 'EPIPE') {

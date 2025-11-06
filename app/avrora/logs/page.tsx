@@ -11,7 +11,7 @@ export const metadata = {
 export default async function LogsPage() {
   const session = await auth();
 
-  if (!session || !session.user) {
+  if (!session?.user) {
     redirect('/login');
   }
 

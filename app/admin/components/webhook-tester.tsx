@@ -17,7 +17,10 @@ interface WebhookTesterProps {
 
 export function WebhookTester({ userId }: WebhookTesterProps) {
   const [isTesting, setIsTesting] = useState(false);
-  const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [result, setResult] = useState<{
+    success: boolean;
+    message: string;
+  } | null>(null);
   const [open, setOpen] = useState(false);
 
   const handleTest = async () => {
@@ -34,7 +37,8 @@ export function WebhookTester({ userId }: WebhookTesterProps) {
     } catch (error) {
       setResult({
         success: false,
-        message: error instanceof Error ? error.message : 'Failed to test webhook'
+        message:
+          error instanceof Error ? error.message : 'Failed to test webhook',
       });
       setOpen(true);
     } finally {
@@ -61,7 +65,10 @@ export function WebhookTester({ userId }: WebhookTesterProps) {
       </PopoverTrigger>
       <PopoverContent className="w-80">
         {result && (
-          <Alert variant={result.success ? 'default' : 'destructive'} className="mb-0 border-0 p-0">
+          <Alert
+            variant={result.success ? 'default' : 'destructive'}
+            className="mb-0 border-0 p-0"
+          >
             <div className="flex items-start gap-2">
               {result.success ? (
                 <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />

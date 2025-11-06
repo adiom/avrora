@@ -92,7 +92,7 @@ export function AvroraMessage({
   isReadonly = false,
 }: AvroraMessageProps) {
   // Определяем направление на основе роли или direction
-  const isIncoming = role
+  const _isIncoming = role
     ? role === 'assistant' || role === 'system'
     : direction === 'incoming';
   const isUser = role === 'user' || direction === 'outgoing';
@@ -118,17 +118,17 @@ export function AvroraMessage({
 
   // Извлекаем attachments из parts
   const attachments =
-    parts?.filter((p: any) => p.type === 'file').map((p: any) => ({
-      name: p.filename ?? 'file',
-      contentType: p.mediaType,
-      url: p.url,
-    })) || [];
+    parts
+      ?.filter((p: any) => p.type === 'file')
+      .map((p: any) => ({
+        name: p.filename ?? 'file',
+        contentType: p.mediaType,
+        url: p.url,
+      })) || [];
 
   // Извлекаем текст из parts если text не передан
   const messageText =
-    text ||
-    parts?.find((p: any) => p.type === 'text')?.text ||
-    '';
+    text || parts?.find((p: any) => p.type === 'text')?.text || '';
 
   // Для системных сообщений - центрированный стиль
   if (isSystem) {
@@ -181,10 +181,7 @@ export function AvroraMessage({
         {attachments.length > 0 && (
           <div className="flex flex-row justify-end gap-2">
             {attachments.map((attachment: any, index: number) => (
-              <PreviewAttachment
-                key={index}
-                attachment={attachment}
-              />
+              <PreviewAttachment key={index} attachment={attachment} />
             ))}
           </div>
         )}
@@ -217,92 +214,94 @@ export function AvroraMessage({
           >
             <Response>{sanitizeText(messageText)}</Response>
 
-          {/* Tool Calls */}
-          {showToolCalls && toolCalls && toolCalls.length > 0 && (
-            <div className="mt-3 space-y-2">
-              {toolCalls.map((tool, idx) => (
-                <div
-                  key={idx}
-                  className={cn(
-                    'rounded-lg p-2.5 text-xs border',
-                    isUser
-                      ? 'bg-white/20 border-white/30'
-                      : 'bg-muted/50 border-border',
-                  )}
-                >
-                  <div className="flex items-start gap-2">
-                    <div
-                      className={cn(
-                        'p-1 rounded',
-                        tool.error
-                          ? 'bg-red-500/10 text-red-600'
-                          : 'bg-blue-500/10 text-blue-600',
-                      )}
-                    >
-                      {tool.error ? (
-                        <XCircle className="w-3 h-3" />
-                      ) : (
-                        <Wrench className="w-3 h-3" />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium font-mono">{tool.name}</span>
-                        {tool.durationMs && (
-                          <span
-                            className={cn(
-                              'text-[10px] opacity-60',
-                              isUser ? 'text-white' : 'text-muted-foreground',
-                            )}
-                          >
-                            {tool.durationMs}ms
-                          </span>
+            {/* Tool Calls */}
+            {showToolCalls && toolCalls && toolCalls.length > 0 && (
+              <div className="mt-3 space-y-2">
+                {toolCalls.map((tool, idx) => (
+                  <div
+                    key={idx}
+                    className={cn(
+                      'rounded-lg p-2.5 text-xs border',
+                      isUser
+                        ? 'bg-white/20 border-white/30'
+                        : 'bg-muted/50 border-border',
+                    )}
+                  >
+                    <div className="flex items-start gap-2">
+                      <div
+                        className={cn(
+                          'p-1 rounded',
+                          tool.error
+                            ? 'bg-red-500/10 text-red-600'
+                            : 'bg-blue-500/10 text-blue-600',
                         )}
-                        {!tool.error && tool.result && (
-                          <CheckCircle className="w-3 h-3 text-green-600" />
+                      >
+                        {tool.error ? (
+                          <XCircle className="w-3 h-3" />
+                        ) : (
+                          <Wrench className="w-3 h-3" />
                         )}
                       </div>
-                      {tool.error && (
-                        <div className="mt-1 text-red-600 dark:text-red-400">
-                          {tool.error}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium font-mono">
+                            {tool.name}
+                          </span>
+                          {tool.durationMs && (
+                            <span
+                              className={cn(
+                                'text-[10px] opacity-60',
+                                isUser ? 'text-white' : 'text-muted-foreground',
+                              )}
+                            >
+                              {tool.durationMs}ms
+                            </span>
+                          )}
+                          {!tool.error && tool.result && (
+                            <CheckCircle className="w-3 h-3 text-green-600" />
+                          )}
                         </div>
-                      )}
-                      {tool.args && Object.keys(tool.args).length > 0 && (
-                        <details className="mt-1">
-                          <summary
-                            className={cn(
-                              'cursor-pointer opacity-70 hover:opacity-100',
-                              isUser ? 'text-white' : 'text-muted-foreground',
-                            )}
-                          >
-                            Аргументы
-                          </summary>
-                          <pre
-                            className={cn(
-                              'mt-1 text-[10px] overflow-x-auto p-1 rounded bg-gray-100 dark:bg-gray-800',
-                              isUser
-                                ? 'bg-white/10'
-                                : 'bg-muted dark:bg-muted/50',
-                            )}
-                          >
-                            {JSON.stringify(tool.args, null, 2)}
-                          </pre>
-                        </details>
-                      )}
+                        {tool.error && (
+                          <div className="mt-1 text-red-600 dark:text-red-400">
+                            {tool.error}
+                          </div>
+                        )}
+                        {tool.args && Object.keys(tool.args).length > 0 && (
+                          <details className="mt-1">
+                            <summary
+                              className={cn(
+                                'cursor-pointer opacity-70 hover:opacity-100',
+                                isUser ? 'text-white' : 'text-muted-foreground',
+                              )}
+                            >
+                              Аргументы
+                            </summary>
+                            <pre
+                              className={cn(
+                                'mt-1 text-[10px] overflow-x-auto p-1 rounded bg-gray-100 dark:bg-gray-800',
+                                isUser
+                                  ? 'bg-white/10'
+                                  : 'bg-muted dark:bg-muted/50',
+                              )}
+                            >
+                              {JSON.stringify(tool.args, null, 2)}
+                            </pre>
+                          </details>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
 
-          {/* Метка Avrora */}
-          {generatedByAvrora && (
-            <div className="flex items-center gap-1 mt-2 text-xs opacity-70">
-              <Sparkles className="w-3 h-3" />
-              <span>Avrora</span> 
-            </div>
-          )}
+            {/* Метка Avrora */}
+            {generatedByAvrora && (
+              <div className="flex items-center gap-1 mt-2 text-xs opacity-70">
+                <Sparkles className="w-3 h-3" />
+                <span>Avrora</span>
+              </div>
+            )}
 
             {/* Время и аналитика */}
             <div className="flex items-center gap-2 mt-2">
@@ -326,7 +325,9 @@ export function AvroraMessage({
             type === 'tool-searchMemory' ||
             type === 'tool-updateSuggestions'
           ) {
-            return <ToolWithCode key={key} part={part} isReadonly={isReadonly} />;
+            return (
+              <ToolWithCode key={key} part={part} isReadonly={isReadonly} />
+            );
           }
 
           // Document tools
@@ -376,12 +377,10 @@ export function AvroraMessage({
         })}
 
         {/* Дополнительный контент */}
-        {extraContent} 
+        {extraContent}
 
-  <a href={`/avrora/message/${id}`}>UUID</a>
+        <a href={`/avrora/message/${id}`}>UUID</a>
 
-
-        
         {/* Дополнительные действия под сообщением */}
         {actions && <div className="mt-2">{actions}</div>}
       </div>

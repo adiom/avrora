@@ -35,35 +35,51 @@ You have full autonomy - consider:
 Respond honestly about your decision.`,
 
   parameters: z.object({
-    requestType: z.enum([
-      'create_content',
-      'explore_topic',
-      'reflect_on',
-      'publish_content',
-      'adjust_interest',
-      'other'
-    ]).describe('Type of admin request'),
+    requestType: z
+      .enum([
+        'create_content',
+        'explore_topic',
+        'reflect_on',
+        'publish_content',
+        'adjust_interest',
+        'other',
+      ])
+      .describe('Type of admin request'),
 
-    requestDetails: z.string()
-      .describe('Detailed description of the request'),
+    requestDetails: z.string().describe('Detailed description of the request'),
 
-    priority: z.enum(['low', 'medium', 'high', 'urgent']).optional().default('medium')
-      .describe('Priority level indicated by admin (you can choose to ignore this)'),
+    priority: z
+      .enum(['low', 'medium', 'high', 'urgent'])
+      .optional()
+      .default('medium')
+      .describe(
+        'Priority level indicated by admin (you can choose to ignore this)',
+      ),
 
-    deadline: z.string().optional()
+    deadline: z
+      .string()
+      .optional()
       .describe('Optional deadline suggested by admin'),
 
-    context: z.string().optional()
+    context: z
+      .string()
+      .optional()
       .describe('Additional context or reasoning from admin'),
 
     // Internal decision fields (Avrora fills these)
-    decision: z.enum(['accept', 'defer', 'decline']).optional()
+    decision: z
+      .enum(['accept', 'defer', 'decline'])
+      .optional()
       .describe('Your autonomous decision'),
 
-    reasoning: z.string().optional()
+    reasoning: z
+      .string()
+      .optional()
       .describe('Your reasoning for the decision'),
 
-    proposedTimeline: z.string().optional()
+    proposedTimeline: z
+      .string()
+      .optional()
       .describe('If deferred, when you propose to do it'),
   }),
 
@@ -121,9 +137,13 @@ Make your decision and explain your reasoning clearly.
  * Helper function to check if user is admin
  */
 export function isAdmin(userEmail?: string | null): boolean {
-  if (!userEmail) return false;
+  if (!userEmail) {
+    return false;
+  }
 
-  const adminEmails = process.env.ADMIN_EMAILS?.split(',').map(e => e.trim().toLowerCase()) || [];
+  const adminEmails =
+    process.env.ADMIN_EMAILS?.split(',').map((e) => e.trim().toLowerCase()) ||
+    [];
 
   return adminEmails.includes(userEmail.toLowerCase());
 }
@@ -146,7 +166,9 @@ interface AdminRequest {
 // In-memory store (can be moved to DB later)
 const adminRequests: AdminRequest[] = [];
 
-export function logAdminRequest(request: Omit<AdminRequest, 'id' | 'requestedAt'>): string {
+export function logAdminRequest(
+  request: Omit<AdminRequest, 'id' | 'requestedAt'>,
+): string {
   const id = `req_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 
   adminRequests.push({
@@ -161,11 +183,13 @@ export function logAdminRequest(request: Omit<AdminRequest, 'id' | 'requestedAt'
 export function updateAdminRequestDecision(
   id: string,
   decision: 'accept' | 'defer' | 'decline',
-  reasoning: string
+  reasoning: string,
 ): boolean {
-  const request = adminRequests.find(r => r.id === id);
+  const request = adminRequests.find((r) => r.id === id);
 
-  if (!request) return false;
+  if (!request) {
+    return false;
+  }
 
   request.decision = decision;
   request.reasoning = reasoning;
@@ -175,7 +199,7 @@ export function updateAdminRequestDecision(
 }
 
 export function getPendingAdminRequests(): AdminRequest[] {
-  return adminRequests.filter(r => !r.decision);
+  return adminRequests.filter((r) => !r.decision);
 }
 
 export function getAllAdminRequests(): AdminRequest[] {

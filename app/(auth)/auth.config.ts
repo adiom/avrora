@@ -11,8 +11,6 @@ export const authConfig = {
   ],
   callbacks: {
     async signIn({ user, account, profile }) {
-      console.log('signIn callback вызван:', { user, account, profile });
-      console.log('Вход разрешен');
       return true;
     },
   },

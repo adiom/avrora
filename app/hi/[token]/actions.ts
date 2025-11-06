@@ -55,13 +55,8 @@ export async function validateMagicToken(token: string) {
       .returning({ id: user.id });
 
     userId = newUsers[0].id;
-    console.log(
-      'Создан новый пользователь через Magic Link:',
-      tokenRecord.email,
-    );
   } else {
     userId = users[0].id;
-    console.log('Авторизация существующего пользователя:', tokenRecord.email);
   }
 
   // Помечаем токен как использованный

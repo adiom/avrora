@@ -33,7 +33,9 @@ export function MessageThread({
   }, [messages]);
 
   const handleSend = async () => {
-    if (!inputText.trim() || isSending) return;
+    if (!inputText.trim() || isSending) {
+      return;
+    }
 
     setIsSending(true);
     try {
@@ -65,7 +67,9 @@ export function MessageThread({
         }),
       });
 
-      if (!response.ok) throw new Error('Failed to suggest reply');
+      if (!response.ok) {
+        throw new Error('Failed to suggest reply');
+      }
 
       // Получаем JSON с предложенным текстом
       const data = await response.json();
@@ -102,10 +106,14 @@ export function MessageThread({
       {/* Шапка */}
       <div className="p-4 border-b border-border/50 flex items-center gap-3 bg-gradient-to-r from-background to-muted/20">
         <Avatar className="ring-2 ring-blue-500/20 shadow-lg">
-          <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white font-semibold">{getInitials(contact)}</AvatarFallback>
+          <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white font-semibold">
+            {getInitials(contact)}
+          </AvatarFallback>
         </Avatar>
         <div>
-          <p className="font-semibold bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">{getContactName(contact)}</p>
+          <p className="font-semibold bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
+            {getContactName(contact)}
+          </p>
           {contact.username && (
             <p className="text-sm text-muted-foreground">@{contact.username}</p>
           )}
@@ -122,10 +130,7 @@ export function MessageThread({
             timestamp={message.createdAt}
             generatedByAvrora={message.generatedByAvrora}
             showSaveButton={true}
-            onSaveToRoom={() => {
-              // TODO: показать диалог выбора room
-              console.log('Save to room:', message.id);
-            }}
+            onSaveToRoom={() => {}}
           />
         ))}
         <div ref={messagesEndRef} />

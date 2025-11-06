@@ -39,15 +39,16 @@ export const requestSuggestions = ({
 
       const document = await getDocumentById({ id: documentId });
 
-      if (!document || !document.content) {
+      if (!document?.content) {
         return {
           error: 'Документ не найден',
         };
       }
 
-      const suggestions: Array<
-        Omit<Suggestion, 'userId' | 'createdAt' | 'documentCreatedAt'>
-      > = [];
+      const suggestions: Omit<
+        Suggestion,
+        'userId' | 'createdAt' | 'documentCreatedAt'
+      >[] = [];
 
       const { elementStream } = streamObject({
         model: myProvider.languageModel('artifact-model'),

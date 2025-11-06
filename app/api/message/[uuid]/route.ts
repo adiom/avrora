@@ -2,8 +2,8 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { getMessageById } from '@/lib/db/queries';
 
 export async function GET(
-  request: NextRequest,
-  context: { params: { uuid: string } }
+  _request: NextRequest,
+  context: { params: { uuid: string } },
 ) {
   try {
     const { uuid } = context.params;
@@ -16,6 +16,9 @@ export async function GET(
     return NextResponse.json(messages[0]);
   } catch (error) {
     console.error('Error fetching message:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Internal Server Error' },
+      { status: 500 },
+    );
   }
 }

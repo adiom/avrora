@@ -18,34 +18,17 @@ const FileSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  console.log('📁 Upload request received');
-
   // Проверяем авторизацию через bot token или обычную сессию
   const botToken = request.headers.get('x-bot-token');
   const envBotToken = process.env.BOT_TOKEN;
   const isBotRequest = botToken === envBotToken;
 
-  console.log('🔐 Auth debug:', {
-    hasBotToken: !!botToken,
-    botTokenPreview: botToken ? `${botToken.slice(0, 10)}...` : null,
-    hasEnvToken: !!envBotToken,
-    envTokenPreview: envBotToken ? `${envBotToken.slice(0, 10)}...` : null,
-    tokensMatch: botToken === envBotToken,
-    isBotRequest,
-  });
-
   if (isBotRequest) {
-    console.log(
-      '🤖 Bot upload request detected - proceeding without session check',
-    );
   } else {
-    console.log('👤 Regular user request - checking session');
     const session = await auth();
     if (!session) {
-      console.log('❌ No session found for regular user');
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    console.log('✅ Session found for user:', session.user?.id);
   }
 
   if (request.body === null) {
@@ -59,12 +42,6 @@ export async function POST(request: Request) {
     if (!file) {
       return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
     }
-
-    console.log('📁 File details:', {
-      type: file.type,
-      size: file.size,
-      name: (file as File).name,
-    });
 
     const validatedFile = FileSchema.safeParse({ file });
 
@@ -85,8 +62,6 @@ export async function POST(request: Request) {
       const data = await put(`${filename}`, fileBuffer, {
         access: 'public',
       });
-
-      console.log('✅ File uploaded successfully:', data);
       return NextResponse.json(data);
     } catch (error) {
       console.error('❌ Upload failed:', error);

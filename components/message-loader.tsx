@@ -3,7 +3,11 @@
 import { notFound } from 'next/navigation';
 import useSWR from 'swr';
 import { MessageBlock } from './message-block';
-import type { MessageAuthor, MessageContent, MessageMeta } from '@/lib/types/messages';
+import type {
+  MessageAuthor,
+  MessageContent,
+  MessageMeta,
+} from '@/lib/types/messages';
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
@@ -13,15 +17,17 @@ interface MessageLoaderProps {
 }
 
 export function MessageLoader({ uuid, chatId }: MessageLoaderProps) {
-  const { data: message, error: messageError, isLoading: isMessageLoading } = useSWR(
-    `/api/message/${uuid}`,
-    fetcher
-  );
+  const {
+    data: message,
+    error: messageError,
+    isLoading: isMessageLoading,
+  } = useSWR(`/api/message/${uuid}`, fetcher);
 
-  const { data: analytics, error: analyticsError, isLoading: isAnalyticsLoading } = useSWR(
-    message ? `/api/analytics/message/${uuid}` : null,
-    fetcher
-  );
+  const {
+    data: analytics,
+    error: analyticsError,
+    isLoading: isAnalyticsLoading,
+  } = useSWR(message ? `/api/analytics/message/${uuid}` : null, fetcher);
 
   if (isMessageLoading || isAnalyticsLoading) {
     return (
@@ -37,25 +43,28 @@ export function MessageLoader({ uuid, chatId }: MessageLoaderProps) {
 
   const handleAddToRoom = async () => {
     try {
-      const response = await fetch('/api/rooms', {
+      const response = await fetch('/api/areas', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           name: `Сообщение от ${new Date().toLocaleDateString('ru-RU')}`,
-          description: message?.parts?.find((p: any) => p.type === 'text')?.text?.slice(0, 200) || 'Сообщение из AVrora',
+          description:
+            message?.parts
+              ?.find((p: any) => p.type === 'text')
+              ?.text?.slice(0, 200) || 'Сообщение из AVrora',
         }),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to create room');
+        throw new Error('Failed to create area');
       }
 
-      const room = await response.json();
+      const { area } = await response.json();
 
-      // Добавляем сообщение в комнату
-      const addItemResponse = await fetch(`/api/rooms/${room.id}/items`, {
+      // Добавляем сообщение в область
+      const addItemResponse = await fetch(`/api/areas/${area.id}/items`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -67,21 +76,14 @@ export function MessageLoader({ uuid, chatId }: MessageLoaderProps) {
       });
 
       if (!addItemResponse.ok) {
-        throw new Error('Failed to add message to room');
+        throw new Error('Failed to add message to area');
       }
-
-      console.log('[success] Сообщение добавлено в комнату');
     } catch (error) {
-      console.error('Error adding message to room:', error);
-      console.log('[error] Не удалось добавить сообщение в комнату');
+      console.error('Error adding message to area:', error);
     }
   };
 
-  const handleMove = () => {
-    // TODO: реализовать перемещение сообщения
-    console.log('Move message:', uuid);
-    console.log('[info] Функция перемещения будет доступна скоро');
-  };
+  const handleMove = () => {};
 
   const author: MessageAuthor = {
     name: message.role === 'user' ? 'Вы' : 'Аврора',

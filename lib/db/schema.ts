@@ -28,7 +28,10 @@ export const user = pgTable('User', {
   // Настройки автоответчика для inbox
   autoReplyEnabled: boolean('autoReplyEnabled').notNull().default(false),
   autoReplyPrompt: text('autoReplyPrompt'),
-  autoReplySettings: json('autoReplySettings').$type<{ enabled: boolean; prompt?: string }>(),
+  autoReplySettings: json('autoReplySettings').$type<{
+    enabled: boolean;
+    prompt?: string;
+  }>(),
   // Telegram бот пользователя для inbox
   telegramBotToken: varchar('telegramBotToken', { length: 128 }),
   telegramBotUsername: varchar('telegramBotUsername', { length: 64 }),
@@ -207,21 +210,13 @@ export const suggestion = pgTable(
 
 export type Suggestion = InferSelectModel<typeof suggestion>;
 
-export const stream = pgTable(
-  'Stream',
-  {
-    id: uuid('id').notNull().defaultRandom(),
-    chatId: uuid('chatId').notNull(),
-    createdAt: timestamp('createdAt').notNull(),
-  },
-  (table) => ({
-    pk: primaryKey({ columns: [table.id] }),
-    chatRef: foreignKey({
-      columns: [table.chatId],
-      foreignColumns: [chat.id],
-    }),
-  }),
-);
+export const stream = pgTable('Stream', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  chatId: uuid('chatId')
+    .notNull()
+    .references(() => chat.id),
+  createdAt: timestamp('createdAt').notNull(),
+});
 
 export type Stream = InferSelectModel<typeof stream>;
 
@@ -246,11 +241,15 @@ export const area = pgTable('Area', {
   icon: varchar('icon', { length: 32 }),
   color: varchar('color', { length: 16 }),
   visibility: varchar('visibility', {
-    enum: ['private', 'shared']
-  }).notNull().default('private'),
+    enum: ['private', 'shared'],
+  })
+    .notNull()
+    .default('private'),
   type: varchar('type', {
-    enum: ['personal', 'group', 'project']
-  }).notNull().default('personal'),
+    enum: ['personal', 'group', 'project'],
+  })
+    .notNull()
+    .default('personal'),
   maxParticipants: integer('maxParticipants').notNull().default(5),
   avroraSettings: json('avroraSettings').$type<{
     enabled: boolean;
@@ -543,13 +542,14 @@ export const avroraPersonality = pgTable('AvroraPersonality', {
   trait: varchar('trait', { length: 64 }).notNull().unique(),
   value: integer('value').notNull(), // 1-10
   description: text('description'),
-  history: json('history').$type<
-    Array<{
-      value: number;
-      timestamp: string;
-      reason: string;
-    }>
-  >(),
+  history:
+    json('history').$type<
+      Array<{
+        value: number;
+        timestamp: string;
+        reason: string;
+      }>
+    >(),
   updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 });
 
@@ -559,7 +559,14 @@ export type AvroraPersonality = InferSelectModel<typeof avroraPersonality>;
 export const avroraEmotionalState = pgTable('AvroraEmotionalState', {
   id: uuid('id').primaryKey().notNull().defaultRandom(),
   emotion: varchar('emotion', {
-    enum: ['curious', 'excited', 'thoughtful', 'confused', 'inspired', 'reflective'],
+    enum: [
+      'curious',
+      'excited',
+      'thoughtful',
+      'confused',
+      'inspired',
+      'reflective',
+    ],
   }).notNull(),
   intensity: integer('intensity').notNull(), // 1-10
   context: text('context'),
@@ -568,7 +575,9 @@ export const avroraEmotionalState = pgTable('AvroraEmotionalState', {
   createdAt: timestamp('createdAt').notNull().defaultNow(),
 });
 
-export type AvroraEmotionalState = InferSelectModel<typeof avroraEmotionalState>;
+export type AvroraEmotionalState = InferSelectModel<
+  typeof avroraEmotionalState
+>;
 
 // Пути обучения Avrora
 export const avroraLearningPath = pgTable('AvroraLearningPath', {
@@ -581,21 +590,23 @@ export const avroraLearningPath = pgTable('AvroraLearningPath', {
     .notNull()
     .default('exploring'),
   interestId: uuid('interestId').references(() => avroraInterests.id),
-  resources: json('resources').$type<
-    Array<{
-      type: 'url' | 'file' | 'conversation';
-      url?: string;
-      title: string;
-      completed: boolean;
-    }>
-  >(),
-  milestones: json('milestones').$type<
-    Array<{
-      description: string;
-      completed: boolean;
-      completedAt?: string;
-    }>
-  >(),
+  resources:
+    json('resources').$type<
+      Array<{
+        type: 'url' | 'file' | 'conversation';
+        url?: string;
+        title: string;
+        completed: boolean;
+      }>
+    >(),
+  milestones:
+    json('milestones').$type<
+      Array<{
+        description: string;
+        completed: boolean;
+        completedAt?: string;
+      }>
+    >(),
   notes: text('notes'),
   progress: integer('progress').notNull().default(0), // 0-100%
   startedAt: timestamp('startedAt').notNull().defaultNow(),
@@ -620,7 +631,9 @@ export const avroraReflectionTrigger = pgTable('AvroraReflectionTrigger', {
   createdAt: timestamp('createdAt').notNull().defaultNow(),
 });
 
-export type AvroraReflectionTrigger = InferSelectModel<typeof avroraReflectionTrigger>;
+export type AvroraReflectionTrigger = InferSelectModel<
+  typeof avroraReflectionTrigger
+>;
 
 // Сессии рефлексии Avrora
 export const avroraReflectionSession = pgTable('AvroraReflectionSession', {
@@ -639,5 +652,6 @@ export const avroraReflectionSession = pgTable('AvroraReflectionSession', {
   completedAt: timestamp('completedAt'),
 });
 
-export type AvroraReflectionSession = InferSelectModel<typeof avroraReflectionSession>;
-
+export type AvroraReflectionSession = InferSelectModel<
+  typeof avroraReflectionSession
+>;

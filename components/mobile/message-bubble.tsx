@@ -78,7 +78,9 @@ export const MessageBubble = memo(function MessageBubble({
                     key={index}
                     className={cn(
                       'text-sm leading-relaxed whitespace-pre-wrap break-words',
-                      isUser ? 'text-white' : 'text-slate-800 dark:text-slate-200',
+                      isUser
+                        ? 'text-white'
+                        : 'text-slate-800 dark:text-slate-200',
                     )}
                   >
                     {part.text}

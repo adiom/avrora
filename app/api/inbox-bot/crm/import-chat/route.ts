@@ -52,11 +52,6 @@ export async function POST(request: NextRequest) {
     const text = await file.text();
     const exportData: TelegramExport = JSON.parse(text);
 
-    console.log('📥 Importing chat:', {
-      name: exportData.name,
-      messageCount: exportData.messages.length,
-    });
-
     // Получаем пользователя
     const user = await getUserById(session.user.id);
     if (!user) {
@@ -77,7 +72,9 @@ export async function POST(request: NextRequest) {
     const botUsername = user.telegramBotUsername;
 
     for (const msg of exportData.messages) {
-      if (msg.type !== 'message') continue;
+      if (msg.type !== 'message') {
+        continue;
+      }
 
       // Определяем текст сообщения
       let messageText = '';
@@ -87,7 +84,9 @@ export async function POST(request: NextRequest) {
         messageText = msg.text.map((t) => t.text || '').join('');
       }
 
-      if (!messageText.trim()) continue;
+      if (!messageText.trim()) {
+        continue;
+      }
 
       // Определяем направление: если from === имя бота → outgoing, иначе incoming
       const isFromBot = msg.from === botUsername || msg.from === 'Вы';
@@ -103,11 +102,6 @@ export async function POST(request: NextRequest) {
 
       importedCount++;
     }
-
-    console.log('✅ Import complete:', {
-      contactId: contact.id,
-      imported: importedCount,
-    });
 
     return Response.json({
       success: true,

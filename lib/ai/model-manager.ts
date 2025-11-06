@@ -64,7 +64,7 @@ export class ModelManager {
    */
   static getSelectableModels(userType: UserType): ModelConfig[] {
     return ModelManager.getAvailableModels(userType).filter(
-      (model) => model.isVisibleInSelector
+      (model) => model.isVisibleInSelector,
     );
   }
 
@@ -90,7 +90,7 @@ export class ModelManager {
     if (!ModelManager.hasAccess(modelKey, userType)) {
       const model = ModelManager.getModel(modelKey);
       throw new Error(
-        `Access denied: User type "${userType}" cannot use model "${model.name}"`
+        `Access denied: User type "${userType}" cannot use model "${model.name}"`,
       );
     }
   }
@@ -101,7 +101,7 @@ export class ModelManager {
    */
   static sanitizeCookie(
     cookieValue: string | undefined,
-    userType?: UserType
+    userType?: UserType,
   ): LanguageModelKey {
     // Если cookie пустой - возвращаем дефолт
     if (!cookieValue) {
@@ -111,7 +111,7 @@ export class ModelManager {
     // Проверяем валидность ключа
     if (!ModelManager.isValidModelKey(cookieValue)) {
       console.warn(
-        `[ModelManager] Invalid model key in cookie: "${cookieValue}", using default`
+        `[ModelManager] Invalid model key in cookie: "${cookieValue}", using default`,
       );
       return DEFAULT_CHAT_MODEL;
     }
@@ -119,7 +119,7 @@ export class ModelManager {
     // Если указан userType, проверяем доступ
     if (userType && !ModelManager.hasAccess(cookieValue, userType)) {
       console.warn(
-        `[ModelManager] User type "${userType}" has no access to model "${cookieValue}", using default`
+        `[ModelManager] User type "${userType}" has no access to model "${cookieValue}", using default`,
       );
       return DEFAULT_CHAT_MODEL;
     }
@@ -130,7 +130,9 @@ export class ModelManager {
   /**
    * Получить ключи всех моделей определенной категории
    */
-  static getModelsByCategory(category: ModelConfig['category']): LanguageModelKey[] {
+  static getModelsByCategory(
+    category: ModelConfig['category'],
+  ): LanguageModelKey[] {
     return Object.values(MODEL_REGISTRY)
       .filter((model) => model.category === category)
       .map((model) => model.key);
@@ -140,7 +142,7 @@ export class ModelManager {
    * Получить ключи моделей с определенной фичей
    */
   static getModelsByFeature(
-    feature: keyof ModelConfig['features']
+    feature: keyof ModelConfig['features'],
   ): LanguageModelKey[] {
     return Object.values(MODEL_REGISTRY)
       .filter((model) => model.features[feature])
@@ -188,14 +190,14 @@ export class ModelManager {
           acc[model.category] = (acc[model.category] || 0) + 1;
           return acc;
         },
-        {} as Record<string, number>
+        {} as Record<string, number>,
       ),
       byProvider: models.reduce(
         (acc, model) => {
           acc[model.provider] = (acc[model.provider] || 0) + 1;
           return acc;
         },
-        {} as Record<string, number>
+        {} as Record<string, number>,
       ),
       withFeatures: {
         streaming: models.filter((m) => m.features.streaming).length,

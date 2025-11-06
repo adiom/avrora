@@ -31,7 +31,9 @@ export default function WebhooksPage() {
       <div className="flex items-center gap-3">
         <Send className="h-8 w-8" />
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Telegram Webhooks</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Telegram Webhooks
+          </h1>
           <p className="text-muted-foreground mt-1">
             Manage and monitor Telegram bot integrations
           </p>

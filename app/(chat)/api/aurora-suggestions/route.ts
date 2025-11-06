@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
   try {
     const { title, label, action, order = 0 } = await request.json();
 
-    if (!title || !label || !action) {
+    if (!(title && label && action)) {
       return NextResponse.json(
         { error: 'Необходимы title, label и action' },
         { status: 400 },

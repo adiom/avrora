@@ -196,7 +196,8 @@ ${
 }
 
 // Экспорт отдельных промптов для специальных случаев
-export const reasoningPrompt = `Дай краткое объяснение (1–2 предложения) и итоговый ответ. Не раскрывай внутренние рассуждения и не используй теги <think>.`;
+export const reasoningPrompt =
+  'Дай краткое объяснение (1–2 предложения) и итоговый ответ. Не раскрывай внутренние рассуждения и не используй теги <think>.';
 
 export const codePrompt = `
 You are a Python code generator that creates self-contained, executable code snippets. When writing code:

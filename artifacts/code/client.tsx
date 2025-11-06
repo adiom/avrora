@@ -70,7 +70,7 @@ async function runPython(
   setMetadata: (updater: (m: Metadata) => Metadata) => void,
 ) {
   const runId = generateUUID();
-  const outputContent: Array<ConsoleOutputContent> = [];
+  const outputContent: ConsoleOutputContent[] = [];
 
   setMetadata((m) => ({
     ...m,
@@ -164,7 +164,7 @@ async function runPython(
 }
 
 interface Metadata {
-  outputs: Array<ConsoleOutput>;
+  outputs: ConsoleOutput[];
   autoPreview: boolean;
 }
 
@@ -197,13 +197,19 @@ export const codeArtifact = new Artifact<'code', Metadata>({
     function AutoRunner({ content }: { content: string }) {
       const timerRef = useRef<number | null>(null);
       useEffect(() => {
-        if (!metadata?.autoPreview) return;
-        if (timerRef.current) window.clearTimeout(timerRef.current);
+        if (!metadata?.autoPreview) {
+          return;
+        }
+        if (timerRef.current) {
+          window.clearTimeout(timerRef.current);
+        }
         timerRef.current = window.setTimeout(() => {
           runPython(content, setMetadata);
         }, 800);
         return () => {
-          if (timerRef.current) window.clearTimeout(timerRef.current);
+          if (timerRef.current) {
+            window.clearTimeout(timerRef.current);
+          }
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
       }, [content, metadata?.autoPreview]);
@@ -246,7 +252,6 @@ export const codeArtifact = new Artifact<'code', Metadata>({
       description: 'Toggle auto preview',
       onClick: ({ setMetadata }) => {
         setMetadata((m) => ({ ...m, autoPreview: !m.autoPreview }));
-        console.log('Toggled auto preview');
       },
     },
     {
@@ -282,7 +287,6 @@ export const codeArtifact = new Artifact<'code', Metadata>({
       description: 'Copy code to clipboard',
       onClick: ({ content }) => {
         navigator.clipboard.writeText(content);
-        console.log('Copied to clipboard!');
       },
     },
   ],

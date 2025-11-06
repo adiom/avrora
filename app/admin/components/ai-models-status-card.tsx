@@ -8,11 +8,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { getLanguageModelId, type LanguageModelKey } from '@/lib/ai/providers';
 import {
-  getLanguageModelId,
-  type LanguageModelKey,
-} from '@/lib/ai/providers';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'; // Assuming shadcn/ui select component
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'; // Assuming shadcn/ui select component
 
 type Status = 'operational' | 'degraded' | 'error';
 type ModelKey = LanguageModelKey;
@@ -32,19 +35,21 @@ const myProvider = {
 };
 
 async function generateText({ model, prompt, maxTokens }: any) {
-  // Mock implementation
-  console.log('Mock generateText called with:', { model, prompt, maxTokens });
-  await new Promise(resolve => setTimeout(resolve, Math.random() * 500 + 100)); // Simulate network latency
+  await new Promise((resolve) =>
+    setTimeout(resolve, Math.random() * 500 + 100),
+  ); // Simulate network latency
   return { text: 'Mock response' };
 }
 
 async function getModelStatus(
-  modelKey: ModelKey
+  modelKey: ModelKey,
 ): Promise<{ status: Status; ping?: number }> {
   const startTime = Date.now();
   try {
     const model = myProvider.languageModels[modelKey];
-    if (!model) return { status: 'error' };
+    if (!model) {
+      return { status: 'error' };
+    }
 
     // Use a simplified prompt for quick checks
     await generateText({
@@ -72,12 +77,15 @@ export function AiModelsStatusCard() {
     'artifact-model',
     'small-model',
     'lmstudio-model',
-    'sonar-pro'
+    'sonar-pro',
   ];
 
   // State for the currently selected chat model
-  const [selectedChatModel, setSelectedChatModel] = useState<LanguageModelKey>('chat-model');
-  const [modelStatuses, setModelStatuses] = useState<Record<ModelKey, { status: Status; ping?: number }>>({});
+  const [selectedChatModel, setSelectedChatModel] =
+    useState<LanguageModelKey>('chat-model');
+  const [modelStatuses, setModelStatuses] = useState<
+    Record<ModelKey, { status: Status; ping?: number }>
+  >({});
 
   // Fetch statuses when the component mounts or selectedChatModel changes
   useEffect(() => {
@@ -92,7 +100,10 @@ export function AiModelsStatusCard() {
     fetchStatuses();
   }, []); // Fetch statuses on mount
 
-  const currentChatModelStatus = modelStatuses[selectedChatModel] || { status: 'error', ping: undefined };
+  const currentChatModelStatus = modelStatuses[selectedChatModel] || {
+    status: 'error',
+    ping: undefined,
+  };
 
   return (
     <Card>
@@ -104,7 +115,9 @@ export function AiModelsStatusCard() {
         {/* Dropdown for selecting chat model */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <label htmlFor="chat-model-select" className="font-medium">Chat Model:</label>
+            <label htmlFor="chat-model-select" className="font-medium">
+              Chat Model:
+            </label>
             <Select
               value={selectedChatModel}
               onValueChange={(value) => {
@@ -134,25 +147,30 @@ export function AiModelsStatusCard() {
         </div>
 
         {/* Display statuses for other models */}
-        {allModelKeys.filter(key => key !== selectedChatModel).map((key) => {
-          const statusInfo = modelStatuses[key] || { status: 'error', ping: undefined };
-          const modelId = getLanguageModelId(key);
-          return (
-            <div key={key} className="flex items-center justify-between">
-              <div>
-                <div className="font-medium">{key}</div>
-                <div className="text-xs text-muted-foreground truncate max-w-[200px]">
-                  {modelId}
+        {allModelKeys
+          .filter((key) => key !== selectedChatModel)
+          .map((key) => {
+            const statusInfo = modelStatuses[key] || {
+              status: 'error',
+              ping: undefined,
+            };
+            const modelId = getLanguageModelId(key);
+            return (
+              <div key={key} className="flex items-center justify-between">
+                <div>
+                  <div className="font-medium">{key}</div>
+                  <div className="text-xs text-muted-foreground truncate max-w-[200px]">
+                    {modelId}
+                  </div>
                 </div>
+                <StatusIndicator
+                  status={statusInfo.status}
+                  text={statusInfo.status.toUpperCase()} // Display status text
+                  ping={statusInfo.ping}
+                />
               </div>
-              <StatusIndicator
-                status={statusInfo.status}
-                text={statusInfo.status.toUpperCase()} // Display status text
-                ping={statusInfo.ping}
-              />
-            </div>
-          );
-        })}
+            );
+          })}
       </CardContent>
     </Card>
   );

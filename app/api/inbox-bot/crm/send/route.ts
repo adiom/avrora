@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     const body: SendMessageBody = await request.json();
     const { contactId, text, generatedByAvrora = false } = body;
 
-    if (!contactId || !text) {
+    if (!(contactId && text)) {
       return new Response('contactId and text are required', { status: 400 });
     }
 

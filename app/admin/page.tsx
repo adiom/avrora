@@ -7,7 +7,13 @@ import { AiModelsStatusCard } from './components/ai-models-status-card-new';
 import { TelegramWebhookCard } from './components/telegram-webhook-card-new';
 import { StatisticsCard } from './components/statistics-card-new';
 import { AvroraNotesCard } from './components/avrora-notes-card';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Activity, Bot, Server, BarChart3, FileText } from 'lucide-react';
 
@@ -32,16 +38,16 @@ function CardSkeleton() {
 
 export default async function AdminDashboard() {
   const session = await auth();
-  
+
   // Check if user is authenticated
   if (!session?.user) {
     redirect('/login');
   }
-  
+
   // Check if user is admin (you can adjust this logic)
   const adminEmails = process.env.ADMIN_EMAILS?.split(',') || [];
   const isAdmin = adminEmails.includes(session.user.email || '');
-  
+
   if (!isAdmin) {
     return (
       <div className="flex items-center justify-center min-h-screen">

@@ -36,28 +36,32 @@ export function ToolCallBadge({
         return {
           icon: Loader2,
           iconClass: 'animate-spin text-blue-600 dark:text-blue-400',
-          bgClass: 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800',
+          bgClass:
+            'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800',
           textClass: 'text-blue-700 dark:text-blue-300',
         };
       case 'result':
         return {
           icon: Check,
           iconClass: 'text-green-600 dark:text-green-400',
-          bgClass: 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800',
+          bgClass:
+            'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800',
           textClass: 'text-green-700 dark:text-green-300',
         };
       case 'partial-call':
         return {
           icon: Cpu,
           iconClass: 'text-orange-600 dark:text-orange-400',
-          bgClass: 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800',
+          bgClass:
+            'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800',
           textClass: 'text-orange-700 dark:text-orange-300',
         };
       default:
         return {
           icon: Cpu,
           iconClass: 'text-gray-600 dark:text-gray-400',
-          bgClass: 'bg-gray-50 dark:bg-gray-900/20 border-gray-200 dark:border-gray-800',
+          bgClass:
+            'bg-gray-50 dark:bg-gray-900/20 border-gray-200 dark:border-gray-800',
           textClass: 'text-gray-700 dark:text-gray-300',
         };
     }

@@ -26,7 +26,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { memo } from 'react';
 import { useChatVisibility } from '@/hooks/use-chat-visibility';
-import { RoomMenu } from '@/components/room-menu';
+import { RoomMenu } from '@/components/area-menu';
 import { FolderIcon } from 'lucide-react';
 
 // ID специального пользователя guest для просмотра всех гостевых чатов
@@ -51,7 +51,7 @@ const PureChatItem = ({
   // Определяем, является ли это гостевой чат
   const isGuestChat =
     chat.userId.startsWith('guest-') || chat.userId.startsWith('test-');
-  const isCurrentUserGuest = chat.userId === GUEST_USER_ID;
+  const _isCurrentUserGuest = chat.userId === GUEST_USER_ID;
 
   return (
     <SidebarMenuItem>
@@ -155,6 +155,8 @@ const PureChatItem = ({
 };
 
 export const ChatItem = memo(PureChatItem, (prevProps, nextProps) => {
-  if (prevProps.isActive !== nextProps.isActive) return false;
+  if (prevProps.isActive !== nextProps.isActive) {
+    return false;
+  }
   return true;
 });

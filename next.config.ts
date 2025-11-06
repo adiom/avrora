@@ -3,7 +3,15 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   // Отключаем React compiler, так как babel-plugin-react-compiler не установлен
   reactCompiler: false,
-  
+
+  // Разрешённые dev origins для CORS
+  allowedDevOrigins: [
+    'gold.local',
+    'gold.local:3000',
+    'http://gold.local',
+    'http://gold.local:3000',
+  ],
+
   experimental: {
     ppr: false,
     // Настройки Server Actions
@@ -164,11 +172,27 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
-        source: '/api/inbox/save-to-room',
-        destination: '/api/inbox-bot/crm/save-to-room',
+        source: '/api/inbox/save-to-area',
+        destination: '/api/inbox-bot/crm/save-to-area',
+        permanent: true,
+      },
+      // Old rooms API → areas API
+      {
+        source: '/api/rooms/:path*',
+        destination: '/api/areas/:path*',
+        permanent: true,
+      },
+      {
+        source: '/api/messages/:messageId/rooms',
+        destination: '/api/messages/:messageId/areas',
         permanent: true,
       },
       // UI redirects
+      {
+        source: '/rooms/:path*',
+        destination: '/areas/:path*',
+        permanent: true,
+      },
       {
         source: '/telegram/inbox',
         destination: '/inbox-bot/inbox',

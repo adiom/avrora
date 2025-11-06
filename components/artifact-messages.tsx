@@ -11,8 +11,8 @@ import { useMessages } from '@/hooks/use-messages';
 interface ArtifactMessagesProps {
   chatId: string;
   status: UseChatHelpers<UIMessage>['status'];
-  votes: Array<Vote> | undefined;
-  messages: Array<UIMessage>;
+  votes: Vote[] | undefined;
+  messages: UIMessage[];
   setMessages: UseChatHelpers<UIMessage>['setMessages'];
   regenerate: UseChatHelpers<UIMessage>['regenerate'];
   isReadonly: boolean;
@@ -92,13 +92,22 @@ function areEqual(
   if (
     prevProps.artifactStatus === 'streaming' &&
     nextProps.artifactStatus === 'streaming'
-  )
+  ) {
     return true;
+  }
 
-  if (prevProps.status !== nextProps.status) return false;
-  if (prevProps.status && nextProps.status) return false;
-  if (prevProps.messages.length !== nextProps.messages.length) return false;
-  if (!equal(prevProps.votes, nextProps.votes)) return false;
+  if (prevProps.status !== nextProps.status) {
+    return false;
+  }
+  if (prevProps.status && nextProps.status) {
+    return false;
+  }
+  if (prevProps.messages.length !== nextProps.messages.length) {
+    return false;
+  }
+  if (!equal(prevProps.votes, nextProps.votes)) {
+    return false;
+  }
 
   return true;
 }

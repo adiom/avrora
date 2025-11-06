@@ -2,6 +2,14 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Правила коммуникации
+
+**ВАЖНО: Всегда отвечать на русском языке и кратко!**
+
+- Все ответы должны быть на русском языке
+- Ответы должны быть максимально краткими и по делу
+- Избегать длинных объяснений без необходимости
+
 ## Project Overview
 
 **Avrora 2** (avrora.click) is an AI-powered conversational chatbot platform built with Next.js 16 (canary) and the Vercel AI SDK v5. The application features:

@@ -4,13 +4,13 @@ export interface ArtifactBrief {
   readonly goal?: string;
   readonly audience?: string;
   readonly tone?: string;
-  readonly constraints?: ReadonlyArray<string>;
-  readonly sources?: ReadonlyArray<string>;
-  readonly successCriteria?: ReadonlyArray<string>;
+  readonly constraints?: readonly string[];
+  readonly sources?: readonly string[];
+  readonly successCriteria?: readonly string[];
 }
 
 export function buildArtifactBrief(
-  messages: Array<Pick<UIMessage, 'role' | 'parts'>>,
+  messages: Pick<UIMessage, 'role' | 'parts'>[],
 ): ArtifactBrief {
   // Простейшая эвристика: извлекаем последние пользовательские части текста
   const lastUserText = messages
@@ -39,19 +39,30 @@ export function makeSystemFromBrief(
   brief: ArtifactBrief | undefined,
   kind: 'text' | 'code' | 'sheet' | 'image',
 ): string {
-  if (!brief) return '';
+  if (!brief) {
+    return '';
+  }
 
   const lines: string[] = [];
   lines.push('Контекстный бриф для артефакта:');
-  if (brief?.goal) lines.push(`- цель: ${brief.goal}`);
-  if (brief?.audience) lines.push(`- аудитория: ${brief.audience}`);
-  if (brief?.tone) lines.push(`- тон: ${brief.tone}`);
-  if (brief?.constraints?.length)
+  if (brief?.goal) {
+    lines.push(`- цель: ${brief.goal}`);
+  }
+  if (brief?.audience) {
+    lines.push(`- аудитория: ${brief.audience}`);
+  }
+  if (brief?.tone) {
+    lines.push(`- тон: ${brief.tone}`);
+  }
+  if (brief?.constraints?.length) {
     lines.push(`- ограничения: ${brief.constraints.join('; ')}`);
-  if (brief?.sources?.length)
+  }
+  if (brief?.sources?.length) {
     lines.push(`- источники: ${brief.sources.join('; ')}`);
-  if (brief?.successCriteria?.length)
+  }
+  if (brief?.successCriteria?.length) {
     lines.push(`- критерии успеха: ${brief.successCriteria.join('; ')}`);
+  }
 
   lines.push(`Тип артефакта: ${kind}`);
 

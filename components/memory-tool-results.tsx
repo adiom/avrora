@@ -5,7 +5,7 @@ import { Response } from './ai-elements/response';
 
 export function MemorySaveResult({ output }: { output: string }) {
   // Парсим строку результата
-  const idMatch = output.match(/ID: ([a-f0-9-]+)/);
+  const _idMatch = output.match(/ID: ([a-f0-9-]+)/);
   const categoryMatch = output.match(/Категория: (\w+)/);
   const importanceMatch = output.match(/Важность: (\d+)\/10/);
   const tagsMatch = output.match(/Теги: (.+?)(\n|$)/);

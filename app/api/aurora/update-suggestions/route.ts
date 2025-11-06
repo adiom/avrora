@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
 
     const { suggestions } = await request.json();
 
-    if (!suggestions || !Array.isArray(suggestions)) {
+    if (!(suggestions && Array.isArray(suggestions))) {
       return NextResponse.json(
         { error: 'Необходим массив предложений' },
         { status: 400 },
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
 
     // Валидация предложений
     for (const suggestion of suggestions) {
-      if (!suggestion.title || !suggestion.label || !suggestion.action) {
+      if (!(suggestion.title && suggestion.label && suggestion.action)) {
         return NextResponse.json(
           {
             error: 'Каждое предложение должно содержать title, label и action',

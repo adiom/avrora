@@ -48,7 +48,7 @@ function isValidUrl(url: string) {
     const parsedUrl = new URL(url);
     // Проверяем, что протокол http или https
     return parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:';
-  } catch (error) {
+  } catch (_error) {
     return false;
   }
 }
@@ -74,13 +74,6 @@ export const parseUrl = ({ session, dataStream }: ParseUrlProps) =>
         ),
     }),
     execute: async ({ url, analysisType = 'summary' }) => {
-      console.log(
-        'execute: начало выполнения, URL:',
-        url,
-        'тип анализа:',
-        analysisType,
-      );
-
       try {
         // Валидация URL
         if (!isValidUrl(url)) {
@@ -100,8 +93,6 @@ export const parseUrl = ({ session, dataStream }: ParseUrlProps) =>
           });
           return { error: 'invalid_url' };
         }
-
-        console.log('execute: отправка сообщения о начале обработки');
         // Отправляем сообщение о начале обработки
         await dataStream.write({
           type: 'data',
@@ -117,8 +108,6 @@ export const parseUrl = ({ session, dataStream }: ParseUrlProps) =>
             },
           ],
         });
-
-        console.log('execute: вызов fetchUrlContent');
         // 1. Извлечение данных с веб-страницы через сервис парсинга
         const parsedData = await fetchUrlContent(url);
 
@@ -238,8 +227,6 @@ export const parseUrl = ({ session, dataStream }: ParseUrlProps) =>
 const ENABLE_PLAYWRIGHT = process.env.PARSE_USE_PLAYWRIGHT === 'true';
 
 async function fetchUrlContent(url: string): Promise<ParsedContent | null> {
-  console.log('fetchUrlContent: начало парсинга URL:', url);
-
   const methods: ParsingMethod[] = [];
 
   try {
@@ -249,7 +236,6 @@ async function fetchUrlContent(url: string): Promise<ParsedContent | null> {
       methods.push(playwrightResult);
 
       if (playwrightResult.success && playwrightResult.content) {
-        console.log('fetchUrlContent: успешно использован Playwright');
         return playwrightResult.content;
       }
     }
@@ -259,7 +245,6 @@ async function fetchUrlContent(url: string): Promise<ParsedContent | null> {
     methods.push(cheerioResult);
 
     if (cheerioResult.success && cheerioResult.content) {
-      console.log('fetchUrlContent: успешно использован Cheerio');
       return cheerioResult.content;
     }
 
@@ -268,7 +253,6 @@ async function fetchUrlContent(url: string): Promise<ParsedContent | null> {
     methods.push(regexResult);
 
     if (regexResult.success && regexResult.content) {
-      console.log('fetchUrlContent: успешно использован Regex');
       return regexResult.content;
     }
 
@@ -295,7 +279,6 @@ async function parseWithPlaywright(url: string): Promise<ParsingMethod> {
   let browser: any;
 
   try {
-    console.log('parseWithPlaywright: запуск headless браузера');
     browser = await chromium.launch({
       headless: true,
       args: ['--no-sandbox', '--disable-setuid-sandbox'],
@@ -391,8 +374,6 @@ async function parseWithCheerio(url: string): Promise<ParsingMethod> {
   const startTime = Date.now();
 
   try {
-    console.log('parseWithCheerio: запрос к URL');
-
     const response = await fetch(url, {
       headers: {
         'User-Agent':
@@ -497,8 +478,6 @@ async function parseWithRegex(url: string): Promise<ParsingMethod> {
   const startTime = Date.now();
 
   try {
-    console.log('parseWithRegex: запрос к URL');
-
     const response = await fetch(url, {
       headers: {
         'User-Agent':
@@ -581,8 +560,6 @@ async function analyzeContent(parsedData: ParsedContent, analysisType: string) {
     return { error: 'Нет содержимого для анализа' };
   }
 
-  console.log('analyzeContent: выполняется анализ типа:', analysisType);
-
   // Анализ содержимого с использованием AI или правил
   switch (analysisType) {
     case 'summary':
@@ -614,9 +591,6 @@ async function analyzeContent(parsedData: ParsedContent, analysisType: string) {
       };
     }
     default:
-      console.log(
-        'analyzeContent: неизвестный тип анализа, используется summary',
-      );
       return generateSummary(parsedData);
   }
 }
@@ -625,8 +599,6 @@ async function analyzeContent(parsedData: ParsedContent, analysisType: string) {
  * Функция для генерации краткого резюме содержимого
  */
 function generateSummary(parsedData: ParsedContent) {
-  console.log('generateSummary: генерация краткого резюме');
-
   // Извлекаем основные темы из контента
   const mainTopics = extractMainTopics(parsedData.content);
 
@@ -644,8 +616,6 @@ function generateSummary(parsedData: ParsedContent) {
  * Функция для генерации детального анализа содержимого
  */
 function generateDetailedAnalysis(parsedData: ParsedContent) {
-  console.log('generateDetailedAnalysis: генерация детального анализа');
-
   const summary = generateSummary(parsedData);
   const keyFacts = extractKeyFacts(parsedData.content);
   const quotes = extractQuotes(parsedData.content);
@@ -667,7 +637,6 @@ function generateDetailedAnalysis(parsedData: ParsedContent) {
  * Функция для извлечения только ключевых данных без анализа
  */
 function extractKeyData(parsedData: ParsedContent) {
-  console.log('extractKeyData: извлечение ключевых данных');
   // Извлечение только ключевых данных без анализа
   return {
     title: parsedData.title || 'Без названия',
@@ -680,7 +649,6 @@ function extractKeyData(parsedData: ParsedContent) {
  * Функция для извлечения ключевых слов из содержимого
  */
 function extractKeywords(parsedData: ParsedContent) {
-  console.log('extractKeywords: извлечение ключевых слов');
   // Простой алгоритм: подсчет частоты слов и исключение стоп-слов
   const stopWords = new Set([
     'и',
@@ -780,7 +748,6 @@ function extractKeywords(parsedData: ParsedContent) {
  * Функция для анализа тональности текста
  */
 function analyzeSentiment(parsedData: ParsedContent) {
-  console.log('analyzeSentiment: анализ тональности');
   // Расширенный алгоритм: подсчет позитивных и негативных слов
   const positiveWords = new Set([
     'хорошо',
@@ -879,17 +846,25 @@ function analyzeSentiment(parsedData: ParsedContent) {
   let negativeCount = 0;
 
   words.forEach((word: string) => {
-    if (positiveWords.has(word)) positiveCount++;
-    if (negativeWords.has(word)) negativeCount++;
+    if (positiveWords.has(word)) {
+      positiveCount++;
+    }
+    if (negativeWords.has(word)) {
+      negativeCount++;
+    }
   });
 
   const total = positiveCount + negativeCount;
   const score = total > 0 ? (positiveCount - negativeCount) / total : 0;
 
   let sentiment: string;
-  if (score > 0.25) sentiment = 'положительный';
-  else if (score < -0.25) sentiment = 'отрицательный';
-  else sentiment = 'нейтральный';
+  if (score > 0.25) {
+    sentiment = 'положительный';
+  } else if (score < -0.25) {
+    sentiment = 'отрицательный';
+  } else {
+    sentiment = 'нейтральный';
+  }
 
   return {
     sentiment,
@@ -906,7 +881,6 @@ function analyzeSentiment(parsedData: ParsedContent) {
  * Функция для извлечения именованных сущностей
  */
 function extractEntities(parsedData: ParsedContent) {
-  console.log('extractEntities: извлечение именованных сущностей');
   // Расширенный алгоритм: поиск по шаблонам
   const text = parsedData.content;
 
@@ -1022,7 +996,9 @@ function generateAISummary(content: string): string {
   // Простая эвристика для создания резюме
   const sentences = content.split(/[.!?]+/).filter((s) => s.trim().length > 20);
 
-  if (sentences.length === 0) return 'Краткое содержание недоступно';
+  if (sentences.length === 0) {
+    return 'Краткое содержание недоступно';
+  }
 
   // Берем первые 2-3 предложения как резюме
   const summarySentences = sentences.slice(0, 3);

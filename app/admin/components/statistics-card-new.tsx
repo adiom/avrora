@@ -8,9 +8,9 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { 
-  Users, 
-  MessageSquare, 
+import {
+  Users,
+  MessageSquare,
   BarChart3,
   Activity,
   Calendar,
@@ -28,7 +28,8 @@ interface StatisticsCardProps {
 function formatNumber(num: number): string {
   if (num >= 1000000) {
     return `${(num / 1000000).toFixed(1)}M`;
-  } else if (num >= 1000) {
+  }
+  if (num >= 1000) {
     return `${(num / 1000).toFixed(1)}K`;
   }
   return num.toString();
@@ -59,7 +60,7 @@ function getPeriodIcon(period: 'day' | 'week' | 'month') {
 export async function StatisticsCard({ period }: StatisticsCardProps) {
   let stats: Statistics | null = null;
   let error = null;
-  
+
   try {
     stats = await getStatistics(period);
   } catch (err) {
@@ -82,9 +83,10 @@ export async function StatisticsCard({ period }: StatisticsCardProps) {
     );
   }
 
-  const activeUserPercentage = stats.users.total > 0 
-    ? Math.round((stats.users.active24h / stats.users.total) * 100)
-    : 0;
+  const activeUserPercentage =
+    stats.users.total > 0
+      ? Math.round((stats.users.active24h / stats.users.total) * 100)
+      : 0;
 
   return (
     <Card>
@@ -111,14 +113,18 @@ export async function StatisticsCard({ period }: StatisticsCardProps) {
               <Users className="h-4 w-4" />
               Users
             </h3>
-            <span className="text-2xl font-bold">{formatNumber(stats.users.total)}</span>
+            <span className="text-2xl font-bold">
+              {formatNumber(stats.users.total)}
+            </span>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">Active (24h)</p>
               <p className="text-lg font-semibold flex items-center gap-1">
                 {formatNumber(stats.users.active24h)}
-                <span className="text-xs text-muted-foreground">({activeUserPercentage}%)</span>
+                <span className="text-xs text-muted-foreground">
+                  ({activeUserPercentage}%)
+                </span>
               </p>
             </div>
             <div className="space-y-1">
@@ -138,7 +144,9 @@ export async function StatisticsCard({ period }: StatisticsCardProps) {
               <MessageSquare className="h-4 w-4" />
               Chats
             </h3>
-            <span className="text-2xl font-bold">{formatNumber(stats.chats.total)}</span>
+            <span className="text-2xl font-bold">
+              {formatNumber(stats.chats.total)}
+            </span>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
@@ -166,22 +174,33 @@ export async function StatisticsCard({ period }: StatisticsCardProps) {
               <Activity className="h-4 w-4" />
               Messages
             </h3>
-            <span className="text-2xl font-bold">{formatNumber(stats.messages.total)}</span>
+            <span className="text-2xl font-bold">
+              {formatNumber(stats.messages.total)}
+            </span>
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">Today</p>
-              <p className="text-sm font-medium">{formatNumber(stats.messages.today)}</p>
+              <p className="text-sm font-medium">
+                {formatNumber(stats.messages.today)}
+              </p>
             </div>
             {Object.entries(stats.messages.byModel).length > 0 && (
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground">By Model:</p>
-                {Object.entries(stats.messages.byModel).map(([model, count]) => (
-                  <div key={model} className="flex items-center justify-between pl-2">
-                    <p className="text-xs">{model}</p>
-                    <p className="text-xs font-medium">{formatNumber(count)}</p>
-                  </div>
-                ))}
+                {Object.entries(stats.messages.byModel).map(
+                  ([model, count]) => (
+                    <div
+                      key={model}
+                      className="flex items-center justify-between pl-2"
+                    >
+                      <p className="text-xs">{model}</p>
+                      <p className="text-xs font-medium">
+                        {formatNumber(count)}
+                      </p>
+                    </div>
+                  ),
+                )}
               </div>
             )}
           </div>
@@ -198,15 +217,21 @@ export async function StatisticsCard({ period }: StatisticsCardProps) {
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">Contacts</p>
-              <p className="text-lg font-semibold">{formatNumber(stats.inbox.totalContacts)}</p>
+              <p className="text-lg font-semibold">
+                {formatNumber(stats.inbox.totalContacts)}
+              </p>
             </div>
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">Messages</p>
-              <p className="text-lg font-semibold">{formatNumber(stats.inbox.totalMessages)}</p>
+              <p className="text-lg font-semibold">
+                {formatNumber(stats.inbox.totalMessages)}
+              </p>
             </div>
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">Active</p>
-              <p className="text-lg font-semibold">{formatNumber(stats.inbox.activeChats)}</p>
+              <p className="text-lg font-semibold">
+                {formatNumber(stats.inbox.activeChats)}
+              </p>
             </div>
           </div>
         </div>
@@ -222,15 +247,21 @@ export async function StatisticsCard({ period }: StatisticsCardProps) {
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">Memories</p>
-              <p className="text-lg font-semibold">{formatNumber(stats.avrora.memories)}</p>
+              <p className="text-lg font-semibold">
+                {formatNumber(stats.avrora.memories)}
+              </p>
             </div>
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">Interests</p>
-              <p className="text-lg font-semibold">{formatNumber(stats.avrora.interests)}</p>
+              <p className="text-lg font-semibold">
+                {formatNumber(stats.avrora.interests)}
+              </p>
             </div>
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">Reflections</p>
-              <p className="text-lg font-semibold">{formatNumber(stats.avrora.reflections)}</p>
+              <p className="text-lg font-semibold">
+                {formatNumber(stats.avrora.reflections)}
+              </p>
             </div>
           </div>
         </div>

@@ -42,13 +42,15 @@ export function PureMessageActions({
   const [_, copyToClipboard] = useCopyToClipboard();
   const messageData = message as any;
 
-  if (isLoading) return null;
-  if (message.role === 'user') return null;
+  if (isLoading) {
+    return null;
+  }
+  if (message.role === 'user') {
+    return null;
+  }
 
   // Extract text from message parts
-  const messageText = (
-    messageData.parts as Array<any> | undefined
-  )
+  const messageText = (messageData.parts as any[] | undefined)
     ?.filter((part: any) => part.type === 'text')
     .map((part: any) => part.text)
     .join('\n')
@@ -58,16 +60,15 @@ export function PureMessageActions({
   const handleCopy = async () => {
     if (!messageText) {
       console.error("There's no text to copy!");
-      console.error("Сообщение не содержит текста для копирования");
+      console.error('Сообщение не содержит текста для копирования');
       return;
     }
 
     try {
       await copyToClipboard(messageText);
-      console.log('Copied to clipboard!');
     } catch (error) {
       console.error('Failed to copy text:', error);
-      console.error("Не удалось скопировать текст в буфер обмена");
+      console.error('Не удалось скопировать текст в буфер обмена');
     }
   };
 
@@ -75,7 +76,7 @@ export function PureMessageActions({
   const handleShare = async () => {
     if (!messageText) {
       console.error("There's no text to share!");
-      console.error("Сообщение не содержит текста для отправки");
+      console.error('Сообщение не содержит текста для отправки');
       return;
     }
 
@@ -88,18 +89,17 @@ export function PureMessageActions({
       } else {
         // Fallback: copy to clipboard
         await copyToClipboard(messageText);
-        console.log('Copied to clipboard (share not available)');
       }
     } catch (error) {
       console.error('Error sharing message:', error);
-      console.error("Не удалось поделиться сообщением");
+      console.error('Не удалось поделиться сообщением');
     }
   };
 
   // Call tool functionality
   const handleCallTool = async (toolName: string) => {
     if (!messageText) {
-      console.error("Сообщение не содержит текста для вызова инструмента");
+      console.error('Сообщение не содержит текста для вызова инструмента');
       return;
     }
 
@@ -113,7 +113,9 @@ export function PureMessageActions({
           toolName,
           toolArgs: {}, // Можно добавить параметры позже
           chatId,
-          messageText: messageText.substring(0, 100) + (messageText.length > 100 ? '...' : ''),
+          messageText:
+            messageText.substring(0, 100) +
+            (messageText.length > 100 ? '...' : ''),
         }),
       });
 
@@ -122,7 +124,6 @@ export function PureMessageActions({
       }
 
       const result = await response.json();
-      console.log(`✅ Инструмент ${toolName} выполнен успешно`, result);
 
       // Создаем сообщение с результатом инструмента
       const toolMessage: UIMessage = {
@@ -131,8 +132,8 @@ export function PureMessageActions({
         parts: [
           {
             type: 'text',
-            text: `**Tool: ${toolName}**\n\n${messageText || 'Результат выполнения инструмента:'}\n\`\`\`\n${JSON.stringify(result.result, null, 2)}\n\`\`\``
-          }
+            text: `**Tool: ${toolName}**\n\n${messageText || 'Результат выполнения инструмента:'}\n\`\`\`\n${JSON.stringify(result.result, null, 2)}\n\`\`\``,
+          },
         ],
         createdAt: new Date(),
         attachments: [],
@@ -141,14 +142,15 @@ export function PureMessageActions({
       // Добавляем результат инструмента как новое сообщение в чат
       if (setMessages) {
         setMessages((messages: UIMessage[]) => [...messages, toolMessage]);
-        console.log('📨 Результат инструмента добавлен в чат');
       } else {
         // Fallback: перезагрузка страницы
         window.location.reload();
       }
     } catch (error) {
       console.error('❌ Ошибка при вызове инструмента:', error);
-      alert(`Не удалось выполнить инструмент ${toolName}: ${error instanceof Error ? error.message : 'Неизвестная ошибка'}`);
+      alert(
+        `Не удалось выполнить инструмент ${toolName}: ${error instanceof Error ? error.message : 'Неизвестная ошибка'}`,
+      );
     }
   };
 
@@ -224,37 +226,9 @@ export function PureMessageActions({
         </DropdownMenu>
 
         {/* Голосование отключено */}
-        {false && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                data-testid="message-upvote"
-                className="py-1 px-2 h-fit text-muted-foreground !pointer-events-auto"
-                disabled={vote?.isUpvoted ?? false}
-                variant="outline"
-              >
-                {/* <ThumbUpIcon /> */}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Голосовать за ответ</TooltipContent>
-          </Tooltip>
-        )}
+        {false}
 
-        {false && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                data-testid="message-downvote"
-                className="py-1 px-2 h-fit text-muted-foreground !pointer-events-auto"
-                variant="outline"
-                disabled={vote ? !vote.isUpvoted : false}
-              >
-                {/* <ThumbDownIcon /> */}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Голосовать против ответа</TooltipContent>
-          </Tooltip>
-        )}
+        {false}
       </div>
     </TooltipProvider>
   );
@@ -263,10 +237,18 @@ export function PureMessageActions({
 export const MessageActions = memo(
   PureMessageActions,
   (prevProps, nextProps) => {
-    if (!equal(prevProps.vote, nextProps.vote)) return false;
-    if (prevProps.isLoading !== nextProps.isLoading) return false;
-    if (prevProps.chatId !== nextProps.chatId) return false;
-    if (prevProps.message?.id !== nextProps.message?.id) return false;
+    if (!equal(prevProps.vote, nextProps.vote)) {
+      return false;
+    }
+    if (prevProps.isLoading !== nextProps.isLoading) {
+      return false;
+    }
+    if (prevProps.chatId !== nextProps.chatId) {
+      return false;
+    }
+    if (prevProps.message?.id !== nextProps.message?.id) {
+      return false;
+    }
 
     return true;
   },

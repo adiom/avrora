@@ -7,14 +7,13 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Circle, } from 'lucide-react';
+import { Circle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { getTelegramWebhookStatus } from '@/lib/telegram'; // Import the utility function
 import { Button } from '@/components/ui/button'; // Assuming Button component exists
 
 // Mock function for re-installing webhook
 async function reInstallWebhook() {
-  console.log('Re-installing webhook...');
   // In a real scenario, this would trigger a server action
   // to call the Telegram Bot API's setWebhook method.
   alert('Webhook re-installation initiated (mock action).');
@@ -27,7 +26,9 @@ export default async function TelegramWebhookCard() {
     <Card>
       <CardHeader>
         <CardTitle>Telegram Webhook</CardTitle>
-        <CardDescription>Status and management of the Telegram webhook</CardDescription>
+        <CardDescription>
+          Status and management of the Telegram webhook
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between">
@@ -43,7 +44,9 @@ export default async function TelegramWebhookCard() {
             <span>Status</span>
           </div>
           <Badge
-            variant={webhookStatus.status === 'Active' ? 'default' : 'destructive'}
+            variant={
+              webhookStatus.status === 'Active' ? 'default' : 'destructive'
+            }
           >
             {webhookStatus.status}
           </Badge>

@@ -71,7 +71,8 @@ export function SmartSuggestions({
               id: '1',
               title: 'Расскажи о себе',
               label: 'Интересы',
-              action: 'Расскажи мне о своих интересах и о том, чем ты увлекаешься',
+              action:
+                'Расскажи мне о своих интересах и о том, чем ты увлекаешься',
               isFromMemory: false,
             },
             {

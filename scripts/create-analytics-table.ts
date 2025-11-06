@@ -37,8 +37,6 @@ async function createTable() {
        WHEN duplicate_object THEN null;
       END $$;
     `);
-
-    console.log('✅ MessageAnalytics table created successfully');
   } catch (error) {
     console.error('❌ Error creating table:', error);
   } finally {

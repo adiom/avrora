@@ -11,17 +11,10 @@ import postgres from 'postgres';
 const POSTGRES_URL = 'postgres://postgres:122887@localhost:5432/AI';
 
 async function testMigrations() {
-  console.log('🚀 Тестирование миграций...');
-  console.log(`📡 Подключение к: ${POSTGRES_URL}`);
-
   try {
     const client = postgres(POSTGRES_URL, { max: 1 });
     const db = drizzle(client);
-
-    console.log('⏳ Выполнение миграций...');
     await migrate(db, { migrationsFolder: './lib/db/migrations' });
-
-    console.log('✅ Миграции выполнены успешно!');
 
     await client.end();
   } catch (error) {

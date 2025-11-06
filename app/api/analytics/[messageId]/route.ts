@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { getMessageAnalytics } from '@/lib/db/queries';
 
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   context: { params: { messageId: string } },
 ) {
   try {

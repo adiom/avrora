@@ -66,8 +66,6 @@ export const imageArtifact = new Artifact({
             }
           }, 'image/png');
         };
-
-        console.log('Copied image to clipboard!');
       },
     },
   ],

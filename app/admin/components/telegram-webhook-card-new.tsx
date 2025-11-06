@@ -6,7 +6,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { 
+import {
   Table,
   TableBody,
   TableCell,
@@ -15,15 +15,15 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { 
-  Send, 
+import {
+  Send,
   AlertTriangle,
   CheckCircle,
   XCircle,
   MessageSquare,
   Clock,
   Link,
-  Bot
+  Bot,
 } from 'lucide-react';
 import { getWebhooksStatus, type WebhookStatus } from '@/lib/actions/admin';
 import { WebhookManager } from './webhook-manager';
@@ -39,7 +39,9 @@ function getStatusIcon(status: 'active' | 'inactive' | 'error') {
   }
 }
 
-function getStatusVariant(status: 'active' | 'inactive' | 'error'): 'default' | 'secondary' | 'destructive' {
+function getStatusVariant(
+  status: 'active' | 'inactive' | 'error',
+): 'default' | 'secondary' | 'destructive' {
   switch (status) {
     case 'active':
       return 'default';
@@ -51,39 +53,43 @@ function getStatusVariant(status: 'active' | 'inactive' | 'error'): 'default' | 
 }
 
 function formatDate(date: Date | undefined): string {
-  if (!date) return 'Never';
+  if (!date) {
+    return 'Never';
+  }
   const now = new Date();
   const diff = now.getTime() - new Date(date).getTime();
   const hours = Math.floor(diff / (1000 * 60 * 60));
   const days = Math.floor(hours / 24);
-  
+
   if (days > 0) {
     return `${days}d ago`;
-  } else if (hours > 0) {
-    return `${hours}h ago`;
-  } else {
-    const minutes = Math.floor(diff / (1000 * 60));
-    return `${minutes}m ago`;
   }
+  if (hours > 0) {
+    return `${hours}h ago`;
+  }
+  const minutes = Math.floor(diff / (1000 * 60));
+  return `${minutes}m ago`;
 }
 
 interface TelegramWebhookCardProps {
   brief?: boolean;
 }
 
-export async function TelegramWebhookCard({ brief = false }: TelegramWebhookCardProps) {
+export async function TelegramWebhookCard({
+  brief = false,
+}: TelegramWebhookCardProps) {
   let webhooks: WebhookStatus[] = [];
   let error = null;
-  
+
   try {
     webhooks = await getWebhooksStatus();
   } catch (err) {
     error = err instanceof Error ? err.message : 'Failed to load webhooks';
   }
 
-  const activeCount = webhooks.filter(w => w.status === 'active').length;
-  const inactiveCount = webhooks.filter(w => w.status === 'inactive').length;
-  const errorCount = webhooks.filter(w => w.status === 'error').length;
+  const activeCount = webhooks.filter((w) => w.status === 'active').length;
+  const inactiveCount = webhooks.filter((w) => w.status === 'inactive').length;
+  const errorCount = webhooks.filter((w) => w.status === 'error').length;
   const totalMessages = webhooks.reduce((sum, w) => sum + w.messagesCount, 0);
 
   if (brief) {
@@ -108,7 +114,7 @@ export async function TelegramWebhookCard({ brief = false }: TelegramWebhookCard
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
-          
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <p className="text-2xl font-bold">{webhooks.length}</p>
@@ -131,11 +137,16 @@ export async function TelegramWebhookCard({ brief = false }: TelegramWebhookCard
           {webhooks.length > 0 && (
             <div className="space-y-2 pt-2 border-t">
               {webhooks.slice(0, 3).map((webhook) => (
-                <div key={webhook.userId} className="flex items-center justify-between">
+                <div
+                  key={webhook.userId}
+                  className="flex items-center justify-between"
+                >
                   <div className="flex items-center gap-2">
                     {getStatusIcon(webhook.status)}
                     <span className="text-sm font-medium">
-                      {webhook.botUsername ? `@${webhook.botUsername}` : 'Unknown Bot'}
+                      {webhook.botUsername
+                        ? `@${webhook.botUsername}`
+                        : 'Unknown Bot'}
                     </span>
                   </div>
                   <span className="text-xs text-muted-foreground">
@@ -182,7 +193,9 @@ export async function TelegramWebhookCard({ brief = false }: TelegramWebhookCard
         {webhooks.length === 0 ? (
           <div className="text-center py-8">
             <Bot className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <p className="text-muted-foreground">No Telegram bots connected yet</p>
+            <p className="text-muted-foreground">
+              No Telegram bots connected yet
+            </p>
           </div>
         ) : (
           <div className="rounded-md border">
@@ -205,7 +218,9 @@ export async function TelegramWebhookCard({ brief = false }: TelegramWebhookCard
                         <Bot className="h-4 w-4 text-muted-foreground" />
                         <div>
                           <p className="font-medium">
-                            {webhook.botUsername ? `@${webhook.botUsername}` : 'Bot'}
+                            {webhook.botUsername
+                              ? `@${webhook.botUsername}`
+                              : 'Bot'}
                           </p>
                           <p className="text-xs text-muted-foreground">
                             User: {webhook.userId.slice(0, 8)}...
@@ -244,12 +259,14 @@ export async function TelegramWebhookCard({ brief = false }: TelegramWebhookCard
                           </span>
                         </div>
                       ) : (
-                        <span className="text-xs text-muted-foreground">Not configured</span>
+                        <span className="text-xs text-muted-foreground">
+                          Not configured
+                        </span>
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <WebhookManager 
-                        userId={webhook.userId} 
+                      <WebhookManager
+                        userId={webhook.userId}
                         botUsername={webhook.botUsername}
                       />
                     </TableCell>
@@ -264,25 +281,35 @@ export async function TelegramWebhookCard({ brief = false }: TelegramWebhookCard
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm text-green-600">Active Bots</CardTitle>
+                <CardTitle className="text-sm text-green-600">
+                  Active Bots
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-2xl font-bold">{activeCount}</p>
-                <p className="text-xs text-muted-foreground">Receiving messages</p>
+                <p className="text-xs text-muted-foreground">
+                  Receiving messages
+                </p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm text-yellow-600">Inactive Bots</CardTitle>
+                <CardTitle className="text-sm text-yellow-600">
+                  Inactive Bots
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-2xl font-bold">{inactiveCount}</p>
-                <p className="text-xs text-muted-foreground">No recent activity</p>
+                <p className="text-xs text-muted-foreground">
+                  No recent activity
+                </p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm text-red-600">Failed Webhooks</CardTitle>
+                <CardTitle className="text-sm text-red-600">
+                  Failed Webhooks
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-2xl font-bold">{errorCount}</p>
@@ -293,17 +320,20 @@ export async function TelegramWebhookCard({ brief = false }: TelegramWebhookCard
         )}
 
         {/* Show errors if any */}
-        {webhooks.filter(w => w.lastError).length > 0 && (
+        {webhooks.filter((w) => w.lastError).length > 0 && (
           <Alert variant="destructive" className="mt-4">
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription>
               <p className="font-medium mb-2">Webhook Errors:</p>
               <ul className="text-sm space-y-1">
-                {webhooks.filter(w => w.lastError).map((webhook) => (
-                  <li key={webhook.userId}>
-                    <strong>{webhook.botUsername || 'Unknown Bot'}:</strong> {webhook.lastError}
-                  </li>
-                ))}
+                {webhooks
+                  .filter((w) => w.lastError)
+                  .map((webhook) => (
+                    <li key={webhook.userId}>
+                      <strong>{webhook.botUsername || 'Unknown Bot'}:</strong>{' '}
+                      {webhook.lastError}
+                    </li>
+                  ))}
               </ul>
             </AlertDescription>
           </Alert>

@@ -37,13 +37,7 @@ export function ToolWithCode({ part, isReadonly }: ToolWithCodeProps) {
       case 'tool-searchMemory':
         return <MemorySearchResult output={String(partAny.output)} />;
       case 'tool-updateSuggestions':
-        return (
-          <GenerateSuggestions
-            onSuggestionsGenerated={(count) => {
-              console.log(`Сгенерировано ${count} предложений Авроры`);
-            }}
-          />
-        );
+        return <GenerateSuggestions onSuggestionsGenerated={(_count) => {}} />;
       default:
         return null;
     }

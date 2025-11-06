@@ -38,14 +38,15 @@ export function McpModules() {
       const data = await getMcpModules();
       setModules(data);
       // авто-перезагрузка пока есть pending
-      if (data.some(m => m.status === 'pending')) {
-        if (reloadTimer.current) clearTimeout(reloadTimer.current);
+      if (data.some((m) => m.status === 'pending')) {
+        if (reloadTimer.current) {
+          clearTimeout(reloadTimer.current);
+        }
         reloadTimer.current = setTimeout(() => {
           loadModules();
         }, 4000);
       }
-    } catch (error) {
-      console.log('toast', { type: 'error', description: 'Ошибка при загрузке модулей' });
+    } catch (_error) {
     } finally {
       setIsLoading(false);
     }
@@ -60,14 +61,11 @@ export function McpModules() {
     try {
       const result = await addMcpModule({ status: 'idle' }, formData);
       if (result.status === 'success') {
-        console.log('toast', { type: 'success', description: result.message });
         setIsOpen(false);
         loadModules();
       } else {
-        console.log('toast', { type: 'error', description: result.message });
       }
-    } catch (error) {
-      console.log('toast', { type: 'error', description: 'Ошибка при добавлении модуля' });
+    } catch (_error) {
     } finally {
       setIsSubmitting(false);
     }

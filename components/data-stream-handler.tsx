@@ -36,7 +36,9 @@ export default function DataStreamHandler({ id }: { id: string }) {
 
   useEffect(() => {
     const dataStream = (chatHelpers as any)?.data as any[] | undefined;
-    if (!dataStream?.length) return;
+    if (!dataStream?.length) {
+      return;
+    }
 
     const newDeltas = dataStream.slice(lastProcessedIndex.current + 1);
     lastProcessedIndex.current = dataStream.length - 1;
@@ -48,17 +50,14 @@ export default function DataStreamHandler({ id }: { id: string }) {
       // Тосты прогресса инструментов
       if (delta.type === 'tool-progress') {
         const { tool, stage, message } = delta.content || {};
-        const text = `${tool ?? 'tool'}: ${message ?? stage}`;
-        console.log('toast', { type: 'success', description: text });
+        const _text = `${tool ?? 'tool'}: ${message ?? stage}`;
       }
 
       // Тосты статуса URL анализа
       if (delta.type === 'url_analysis_status') {
         const { status, message } = delta.content || {};
-        console.log('toast', { type: 'success', description: `URL анализ: ${status} — ${message}` });
       }
       if (delta.type === 'url_analysis_error') {
-        console.log('toast', { type: 'error', description: `URL анализ: ошибка — ${delta.content?.error}` });
       }
 
       const artifactDefinition = artifactDefinitions.find(

@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { auth } from '@/app/(auth)/auth';
 import { getInboxContacts } from '@/lib/db/queries';
 
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     const session = await auth();
 

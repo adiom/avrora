@@ -97,7 +97,7 @@ module.exports = {
       max_memory_restart: '500M',
 
       env: {
-        NODE_ENV: 'production'
+        NODE_ENV: 'production',
       },
 
       env_file: '.env.production',
@@ -127,7 +127,7 @@ module.exports = {
 
       env: {
         NODE_ENV: 'production',
-        PYTHONUNBUFFERED: '1' // For real-time logs
+        PYTHONUNBUFFERED: '1', // For real-time logs
       },
 
       env_file: '.env.production',
@@ -143,7 +143,7 @@ module.exports = {
 
       // Disable if Python service not needed
       // enabled: false
-    }
+    },
   ],
 
   deploy: {
@@ -165,19 +165,19 @@ module.exports = {
         'pnpm build',
         'pm2 reload deploy/ecosystem.config.js --env production',
         'pm2 save',
-        'pm2 startup' // Ensure PM2 starts on reboot
+        'pm2 startup', // Ensure PM2 starts on reboot
       ].join(' && '),
 
       'pre-setup': [
         'mkdir -p logs',
         'mkdir -p /var/www/avrora/shared',
-        'mkdir -p /var/www/avrora/releases'
+        'mkdir -p /var/www/avrora/releases',
       ].join(' && '),
 
       env: {
         NODE_ENV: 'production',
-        PORT: 3000
-      }
+        PORT: 3000,
+      },
     },
 
     // Staging environment
@@ -198,19 +198,19 @@ module.exports = {
         'pnpm db:migrate',
         'pnpm build',
         'pm2 reload deploy/ecosystem.config.js --env staging',
-        'pm2 save'
+        'pm2 save',
       ].join(' && '),
 
       'pre-setup': [
         'mkdir -p logs',
         'mkdir -p /var/www/avrora-staging/shared',
-        'mkdir -p /var/www/avrora-staging/releases'
+        'mkdir -p /var/www/avrora-staging/releases',
       ].join(' && '),
 
       env: {
         NODE_ENV: 'staging',
-        PORT: 3001
-      }
-    }
-  }
+        PORT: 3001,
+      },
+    },
+  },
 };

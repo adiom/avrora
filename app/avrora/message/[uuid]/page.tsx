@@ -1,7 +1,11 @@
 import { notFound } from 'next/navigation';
 import { getMessageWithAnalytics, getRoomsForMessage } from '@/lib/db/queries';
 import { MessagePortalWrapper } from './client-wrapper';
-import type { MessageAuthor, MessageContent, MessageMeta } from '@/lib/types/messages';
+import type {
+  MessageAuthor,
+  MessageContent,
+  MessageMeta,
+} from '@/lib/types/messages';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
@@ -14,7 +18,7 @@ interface PageProps {
 export default async function MessagePage({ params }: PageProps) {
   const { uuid } = await params;
   const session = await auth();
-  
+
   // Один оптимизированный запрос
   const messageData = await getMessageWithAnalytics({ id: uuid });
 
@@ -52,15 +56,17 @@ export default async function MessagePage({ params }: PageProps) {
   const meta: MessageMeta = {
     timestamp: message.createdAt,
     chatId: message.chatId,
-    analytics: analytics ? {
-      usage: {
-        inputTokens: analytics.inputTokens,
-        outputTokens: analytics.outputTokens,
-        totalTokens: analytics.totalTokens,
-      },
-      modelId: analytics.modelId,
-    } : undefined,
-    rooms: messageRooms.map(r => ({
+    analytics: analytics
+      ? {
+          usage: {
+            inputTokens: analytics.inputTokens,
+            outputTokens: analytics.outputTokens,
+            totalTokens: analytics.totalTokens,
+          },
+          modelId: analytics.modelId,
+        }
+      : undefined,
+    rooms: messageRooms.map((r) => ({
       id: r.room.id,
       name: r.room.name,
       addedAt: r.addedAt,
@@ -78,17 +84,17 @@ export default async function MessagePage({ params }: PageProps) {
         </Button>
         {message.chatId && (
           <Button variant="ghost" asChild>
-            <Link href={`/chat/${message.chatId}`}>
-              Открыть чат
-            </Link>
+            <Link href={`/chat/${message.chatId}`}>Открыть чат</Link>
           </Button>
         )}
         {messageRooms.length > 0 && (
           <div className="flex gap-2 ml-auto">
-            <span className="text-sm text-muted-foreground self-center">В комнатах:</span>
-            {messageRooms.slice(0, 3).map(r => (
+            <span className="text-sm text-muted-foreground self-center">
+              В комнатах:
+            </span>
+            {messageRooms.slice(0, 3).map((r) => (
               <Button key={r.room.id} variant="outline" size="sm" asChild>
-                <Link href={`/rooms/${r.room.id}`}>
+                <Link href={`/areas/${r.room.id}`}>
                   {r.room.icon} {r.room.name}
                 </Link>
               </Button>

@@ -31,10 +31,9 @@ import {
   type Chat,
   type Document,
   stream,
-  room,
-  roomItem,
-  type Room,
-  type RoomItem,
+  area,
+  areaItem,
+  type Area,
   inboxContact,
   inboxMessage,
   type InboxContact,
@@ -50,11 +49,11 @@ import {
 import type { McpModule, BillingInfo } from '../types/profile';
 import type { MessageAnalyticsData } from '../types/analytics';
 import type {
-  RoomSummary,
-  RoomItemDetails,
-  RoomMeta,
-  RoomResourceType,
-} from '../types/room';
+  AreaSummary,
+  AreaItemDetails,
+  AreaMeta,
+  AreaResourceType,
+} from '../types/area';
 import type { ArtifactKind } from '@/components/artifact';
 import type { VisibilityType } from '@/components/visibility-selector';
 import { ChatSDKError } from '../errors';
@@ -90,7 +89,7 @@ function ensureDbConnected() {
   }
 }
 
-export async function getUser(email: string): Promise<Array<User>> {
+export async function getUser(email: string): Promise<User[]> {
   ensureDbConnected();
   try {
     return await db?.select().from(user).where(eq(user.email, email));
@@ -153,13 +152,13 @@ export async function saveChat({
   userId,
   title,
   visibility,
-  roomId,
+  areaId,
 }: {
   id: string;
   userId: string;
   title: string;
   visibility: VisibilityType;
-  roomId?: string | null;
+  areaId?: string | null;
 }) {
   try {
     await db.transaction(async (tx) => {
@@ -169,19 +168,19 @@ export async function saveChat({
         userId,
         title,
         visibility,
-        roomId: roomId || null,
+        areaId: areaId || null,
       });
 
-      if (!roomId) {
+      if (!areaId) {
         return;
       }
 
       const [folder] = await tx
         .select({
-          id: room.id,
+          id: area.id,
         })
-        .from(room)
-        .where(and(eq(room.id, roomId), eq(room.userId, userId)))
+        .from(area)
+        .where(and(eq(area.id, areaId), eq(area.userId, userId)))
         .limit(1);
 
       if (!folder) {
@@ -191,18 +190,18 @@ export async function saveChat({
       const insertedItems = await tx
         .insert(roomItem)
         .values({
-          roomId: roomId,
+          areaId: areaId,
           resourceId: id,
           resourceType: 'chat',
         })
         .onConflictDoNothing()
-        .returning({ id: roomItem.id });
+        .returning({ id: areaItem.id });
 
       if (insertedItems.length > 0) {
         await tx
-          .update(room)
+          .update(area)
           .set({ updatedAt: new Date() })
-          .where(eq(room.id, roomId));
+          .where(eq(area.id, areaId));
       }
     });
   } catch (error) {
@@ -239,8 +238,8 @@ export async function killChatById({ id }: { id: string }) {
     return chatsDeleted;
   } catch (_error) {
     throw new ChatSDKError(
-      "bad_request:database",
-      "Failed to delete chat by id"
+      'bad_request:database',
+      'Failed to delete chat by id',
     );
   }
 }
@@ -275,22 +274,21 @@ export async function getChatsByUserId({
           )
           .orderBy(desc(chat.createdAt))
           .limit(extendedLimit);
-      } else {
-        // Обычная логика для других пользователей
-        return db
-          .select()
-          .from(chat)
-          .where(
-            whereCondition
-              ? and(whereCondition, eq(chat.userId, id), eq(chat.hidden, false))
-              : and(eq(chat.userId, id), eq(chat.hidden, false)),
-          )
-          .orderBy(desc(chat.createdAt))
-          .limit(extendedLimit);
       }
+      // Обычная логика для других пользователей
+      return db
+        .select()
+        .from(chat)
+        .where(
+          whereCondition
+            ? and(whereCondition, eq(chat.userId, id), eq(chat.hidden, false))
+            : and(eq(chat.userId, id), eq(chat.hidden, false)),
+        )
+        .orderBy(desc(chat.createdAt))
+        .limit(extendedLimit);
     };
 
-    let filteredChats: Array<Chat> = [];
+    let filteredChats: Chat[] = [];
 
     if (startingAfter) {
       const [selectedChat] = await db
@@ -345,7 +343,7 @@ export async function getChatById({ id }: { id: string }) {
 export async function saveMessages({
   messages,
 }: {
-  messages: Array<DBMessage>;
+  messages: DBMessage[];
 }) {
   try {
     // Проверяем существующие сообщения по ID
@@ -362,13 +360,8 @@ export async function saveMessages({
     const newMessages = messages.filter((m) => !existingIdSet.has(m.id));
 
     if (newMessages.length === 0) {
-      console.log('All messages already exist, skipping save');
       return;
     }
-
-    console.log(
-      `Saving ${newMessages.length} new messages out of ${messages.length} total`,
-    );
     return await db.insert(message).values(newMessages);
   } catch (error) {
     console.error('Failed to save messages in database', error);
@@ -561,7 +554,7 @@ export async function deleteDocumentsByIdAfterTimestamp({
 export async function saveSuggestions({
   suggestions,
 }: {
-  suggestions: Array<Suggestion>;
+  suggestions: Suggestion[];
 }) {
   try {
     return await db.insert(suggestion).values(suggestions);
@@ -604,7 +597,7 @@ export async function getMessageById({ id }: { id: string }) {
 export async function getMessageWithAnalytics({ id }: { id: string }) {
   try {
     ensureDbConnected();
-    
+
     const result = await db
       .select({
         message: message,
@@ -776,7 +769,7 @@ export async function getPublicChats({
         .orderBy(desc(chat.createdAt))
         .limit(extendedLimit);
 
-    let filteredChats: Array<Chat> = [];
+    let filteredChats: Chat[] = [];
 
     if (startingAfter) {
       const [selectedChat] = await db
@@ -851,7 +844,7 @@ export async function getAllVisibleChats({
         .orderBy(desc(chat.createdAt))
         .limit(extendedLimit);
 
-    let filteredChats: Array<Chat> = [];
+    let filteredChats: Chat[] = [];
 
     if (startingAfter) {
       const [selectedChat] = await db
@@ -893,7 +886,7 @@ export async function getAllVisibleChats({
   }
 }
 
-export async function createRoom({
+export async function createArea({
   userId,
   name,
   description,
@@ -905,11 +898,11 @@ export async function createRoom({
   description?: string;
   icon?: string;
   color?: string;
-}): Promise<Room> {
+}): Promise<Area> {
   ensureDbConnected();
   try {
     const [createdRoom] = await db
-      .insert(room)
+      .insert(area)
       .values({
         userId,
         name,
@@ -926,23 +919,23 @@ export async function createRoom({
   }
 }
 
-export async function updateRoom({
-  roomId,
+export async function updateArea({
+  areaId,
   userId,
   name,
   description,
   icon,
   color,
 }: {
-  roomId: string;
+  areaId: string;
   userId: string;
   name?: string;
   description?: string | null;
   icon?: string | null;
   color?: string | null;
-}): Promise<Room | null> {
+}): Promise<Area | null> {
   try {
-    const patch: Partial<Room> = {
+    const patch: Partial<Area> = {
       updatedAt: new Date(),
     };
 
@@ -968,9 +961,9 @@ export async function updateRoom({
     );
 
     const [folder] = await db
-      .update(room)
+      .update(area)
       .set(cleanPatch)
-      .where(and(eq(room.id, roomId), eq(room.userId, userId)))
+      .where(and(eq(area.id, areaId), eq(area.userId, userId)))
       .returning();
 
     return folder ?? null;
@@ -980,18 +973,18 @@ export async function updateRoom({
   }
 }
 
-export async function deleteRoom({
-  roomId,
+export async function deleteArea({
+  areaId,
   userId,
 }: {
-  roomId: string;
+  areaId: string;
   userId: string;
 }): Promise<boolean> {
   try {
     const [deletedFolder] = await db
-      .delete(room)
-      .where(and(eq(room.id, roomId), eq(room.userId, userId)))
-      .returning({ id: room.id });
+      .delete(area)
+      .where(and(eq(area.id, areaId), eq(area.userId, userId)))
+      .returning({ id: area.id });
 
     return Boolean(deletedFolder);
   } catch (error) {
@@ -1000,27 +993,27 @@ export async function deleteRoom({
   }
 }
 
-export async function listRooms({
+export async function listAreas({
   userId,
 }: {
   userId: string;
-}): Promise<Array<RoomSummary>> {
+}): Promise<AreaSummary[]> {
   try {
     const rows = await db
       .select({
-        folder: room,
-        itemsCount: count(roomItem.id),
+        folder: area,
+        itemsCount: count(areaItem.id),
       })
-      .from(room)
-      .leftJoin(roomItem, eq(roomItem.roomId, room.id))
-      .where(eq(room.userId, userId))
-      .groupBy(room.id);
+      .from(area)
+      .leftJoin(areaItem, eq(areaItem.areaId, area.id))
+      .where(eq(area.userId, userId))
+      .groupBy(area.id);
 
     return rows.map(({ folder, itemsCount }) => {
       const numericCount = itemsCount === null ? 0 : Number(itemsCount);
 
       return {
-        room: folder,
+        area: folder,
         itemsCount: numericCount,
       };
     });
@@ -1036,7 +1029,7 @@ export async function listRooms({
 async function ensureResourceOwnership(
   tx: typeof db,
   params: {
-    resourceType: RoomResourceType | 'inbox_message' | 'message';
+    resourceType: AreaResourceType | 'inbox_message' | 'message';
     resourceId: string;
     userId: string;
   },
@@ -1066,16 +1059,18 @@ async function ensureResourceOwnership(
   if (resourceType === 'message') {
     // Проверяем владельца через чат
     const [messageRow] = await tx
-      .select({ 
+      .select({
         id: message.id,
-        chatId: message.chatId 
+        chatId: message.chatId,
       })
       .from(message)
       .where(eq(message.id, resourceId))
       .limit(1);
-    
-    if (!messageRow) return false;
-    
+
+    if (!messageRow) {
+      return false;
+    }
+
     const [chatRow] = await tx
       .select({ id: chat.id, ownerId: chat.userId })
       .from(chat)
@@ -1090,22 +1085,22 @@ async function ensureResourceOwnership(
 }
 
 export async function addItemToRoom({
-  roomId,
+  areaId,
   userId,
   resourceId,
   resourceType,
 }: {
-  roomId: string;
+  areaId: string;
   userId: string;
   resourceId: string;
-  resourceType: RoomResourceType | 'inbox_message' | 'message';
+  resourceType: AreaResourceType | 'inbox_message' | 'message';
 }): Promise<RoomItem | null> {
   try {
     return await db?.transaction(async (tx) => {
       const [folder] = await tx
-        .select({ id: room.id })
-        .from(room)
-        .where(and(eq(room.id, roomId), eq(room.userId, userId)))
+        .select({ id: area.id })
+        .from(area)
+        .where(and(eq(area.id, areaId), eq(area.userId, userId)))
         .limit(1);
 
       if (!folder) {
@@ -1125,7 +1120,7 @@ export async function addItemToRoom({
       const [item] = await tx
         .insert(roomItem)
         .values({
-          roomId,
+          areaId,
           resourceId,
           resourceType,
         })
@@ -1137,12 +1132,12 @@ export async function addItemToRoom({
       if (!finalItem) {
         const [existingItem] = await tx
           .select()
-          .from(roomItem)
+          .from(areaItem)
           .where(
             and(
-              eq(roomItem.roomId, roomId),
-              eq(roomItem.resourceId, resourceId),
-              eq(roomItem.resourceType, resourceType),
+              eq(areaItem.areaId, areaId),
+              eq(areaItem.resourceId, resourceId),
+              eq(areaItem.resourceType, resourceType),
             ),
           )
           .limit(1);
@@ -1151,9 +1146,9 @@ export async function addItemToRoom({
       }
 
       await tx
-        .update(room)
+        .update(area)
         .set({ updatedAt: new Date() })
-        .where(eq(room.id, roomId));
+        .where(eq(area.id, areaId));
 
       return finalItem;
     });
@@ -1166,19 +1161,19 @@ export async function addItemToRoom({
 /**
  * Добавить сообщение в комнату
  */
-export async function addMessageToRoom({
+export async function addMessageToArea({
   messageId,
-  roomId,
+  areaId,
   userId,
   summary,
 }: {
   messageId: string;
-  roomId: string;
+  areaId: string;
   userId: string;
   summary?: string;
 }): Promise<RoomItem | null> {
   return addItemToRoom({
-    roomId,
+    areaId,
     userId,
     resourceId: messageId,
     resourceType: 'message',
@@ -1188,29 +1183,29 @@ export async function addMessageToRoom({
 /**
  * Получить все комнаты где используется сообщение
  */
-export async function getRoomsForMessage({
+export async function getAreasForMessage({
   messageId,
   userId,
 }: {
   messageId: string;
   userId: string;
-}): Promise<Array<{ room: Room; addedAt: Date }>> {
+}): Promise<Array<{ area: Area; addedAt: Date }>> {
   try {
     const rooms = await db
       .select({
-        room: room,
-        addedAt: roomItem.addedAt,
+        area: area,
+        addedAt: areaItem.addedAt,
       })
-      .from(roomItem)
-      .innerJoin(room, eq(roomItem.roomId, room.id))
+      .from(areaItem)
+      .innerJoin(area, eq(areaItem.areaId, area.id))
       .where(
         and(
-          eq(roomItem.resourceType, 'message'),
-          eq(roomItem.resourceId, messageId),
-          eq(room.userId, userId)
-        )
+          eq(areaItem.resourceType, 'message'),
+          eq(areaItem.resourceId, messageId),
+          eq(area.userId, userId),
+        ),
       )
-      .orderBy(desc(roomItem.addedAt));
+      .orderBy(desc(areaItem.addedAt));
 
     return rooms;
   } catch (error) {
@@ -1231,8 +1226,8 @@ export async function removeItemFromRoom({
     return await db?.transaction(async (tx) => {
       const [item] = await tx
         .select()
-        .from(roomItem)
-        .where(eq(roomItem.id, itemId))
+        .from(areaItem)
+        .where(eq(areaItem.id, itemId))
         .limit(1);
 
       if (!item) {
@@ -1240,21 +1235,21 @@ export async function removeItemFromRoom({
       }
 
       const [folder] = await tx
-        .select({ id: room.id })
-        .from(room)
-        .where(and(eq(room.id, item.roomId), eq(room.userId, userId)))
+        .select({ id: area.id })
+        .from(area)
+        .where(and(eq(area.id, item.areaId), eq(area.userId, userId)))
         .limit(1);
 
       if (!folder) {
         return false;
       }
 
-      await tx.delete(roomItem).where(eq(roomItem.id, itemId));
+      await tx.delete(roomItem).where(eq(areaItem.id, itemId));
 
       await tx
-        .update(room)
+        .update(area)
         .set({ updatedAt: new Date() })
-        .where(eq(room.id, folder.id));
+        .where(eq(area.id, folder.id));
 
       return true;
     });
@@ -1264,23 +1259,23 @@ export async function removeItemFromRoom({
   }
 }
 
-export async function getRoomMeta({
-  roomId,
+export async function getAreaMeta({
+  areaId,
   userId,
 }: {
-  roomId: string;
+  areaId: string;
   userId: string;
-}): Promise<RoomMeta | null> {
+}): Promise<AreaMeta | null> {
   try {
     const [folder] = await db
       .select({
-        id: room.id,
-        name: room.name,
-        icon: room.icon,
-        color: room.color,
+        id: area.id,
+        name: area.name,
+        icon: area.icon,
+        color: area.color,
       })
-      .from(room)
-      .where(and(eq(room.id, roomId), eq(room.userId, userId)))
+      .from(area)
+      .where(and(eq(area.id, areaId), eq(area.userId, userId)))
       .limit(1);
 
     if (!folder) {
@@ -1292,14 +1287,14 @@ export async function getRoomMeta({
       name: folder.name,
       icon: folder.icon ?? null,
       color: folder.color ?? null,
-    } satisfies RoomMeta;
+    } satisfies AreaMeta;
   } catch (error) {
     console.error('Не удалось получить метаданные проектной папки', error);
     throw error;
   }
 }
 
-export async function getRoomIdForChat({
+export async function getAreaIdForChat({
   chatId,
   userId,
 }: {
@@ -1308,42 +1303,42 @@ export async function getRoomIdForChat({
 }): Promise<string | null> {
   try {
     const [item] = await db
-      .select({ roomId: roomItem.roomId })
-      .from(roomItem)
-      .innerJoin(room, eq(roomItem.roomId, room.id))
+      .select({ areaId: areaItem.areaId })
+      .from(areaItem)
+      .innerJoin(area, eq(areaItem.areaId, area.id))
       .where(
         and(
-          eq(roomItem.resourceType, 'chat'),
-          eq(roomItem.resourceId, chatId),
-          eq(room.userId, userId),
+          eq(areaItem.resourceType, 'chat'),
+          eq(areaItem.resourceId, chatId),
+          eq(area.userId, userId),
         ),
       )
-      .orderBy(desc(roomItem.addedAt))
+      .orderBy(desc(areaItem.addedAt))
       .limit(1);
 
-    return item?.roomId ?? null;
+    return item?.areaId ?? null;
   } catch (error) {
     console.error('Не удалось получить проектную папку для чата', error);
     throw error;
   }
 }
 
-export async function getRoomContext({
-  roomId,
+export async function getAreaContext({
+  areaId,
   userId,
 }: {
-  roomId: string;
+  areaId: string;
   userId: string;
 }): Promise<{
-  room: Room;
-  chats: Array<Pick<Chat, 'id' | 'title' | 'createdAt' | 'visibility'>>;
-  documents: Array<Pick<Document, 'id' | 'title' | 'createdAt' | 'kind'>>;
+  area: Area;
+  chats: Pick<Chat, 'id' | 'title' | 'createdAt' | 'visibility'>[];
+  documents: Pick<Document, 'id' | 'title' | 'createdAt' | 'kind'>[];
 } | null> {
   try {
     const [roomData] = await db
       .select()
-      .from(room)
-      .where(and(eq(room.id, roomId), eq(room.userId, userId)))
+      .from(area)
+      .where(and(eq(area.id, areaId), eq(area.userId, userId)))
       .limit(1);
 
     if (!roomData) {
@@ -1352,9 +1347,9 @@ export async function getRoomContext({
 
     const items = await db
       .select()
-      .from(roomItem)
-      .where(eq(roomItem.roomId, roomId))
-      .orderBy(asc(roomItem.addedAt));
+      .from(areaItem)
+      .where(eq(areaItem.areaId, areaId))
+      .orderBy(asc(areaItem.addedAt));
 
     const chatIds = items
       .filter((item) => item.resourceType === 'chat')
@@ -1390,7 +1385,7 @@ export async function getRoomContext({
     ]);
 
     return {
-      room: roomData,
+      area: areaData,
       chats,
       documents,
     };
@@ -1400,21 +1395,21 @@ export async function getRoomContext({
   }
 }
 
-export async function getRoomWithItems({
-  roomId,
+export async function getAreaWithItems({
+  areaId,
   userId,
 }: {
-  roomId: string;
+  areaId: string;
   userId: string;
 }): Promise<{
-  folder: Room;
-  items: Array<RoomItemDetails>;
+  folder: Area;
+  items: AreaItemDetails[];
 } | null> {
   try {
     const [folder] = await db
       .select()
-      .from(room)
-      .where(and(eq(room.id, roomId), eq(room.userId, userId)))
+      .from(area)
+      .where(and(eq(area.id, areaId), eq(area.userId, userId)))
       .limit(1);
 
     if (!folder) {
@@ -1423,9 +1418,9 @@ export async function getRoomWithItems({
 
     const items = await db
       .select()
-      .from(roomItem)
-      .where(eq(roomItem.roomId, roomId))
-      .orderBy(asc(roomItem.addedAt));
+      .from(areaItem)
+      .where(eq(areaItem.areaId, areaId))
+      .orderBy(asc(areaItem.addedAt));
 
     if (items.length === 0) {
       return { folder, items: [] };
@@ -1496,7 +1491,7 @@ export async function getRoomWithItems({
         });
     }
 
-    const detailedItems: Array<RoomItemDetails> = items.map((item) => ({
+    const detailedItems: AreaItemDetails[] = items.map((item) => ({
       ...item,
       chat:
         item.resourceType === 'chat'
@@ -1553,7 +1548,10 @@ export async function getRecentChatsForUser({
         // Извлекаем текст из первой текстовой части
         let lastMessageText: string | undefined;
         if (lastMessage?.parts) {
-          const parts = lastMessage.parts as Array<{ type: string; text?: string }>;
+          const parts = lastMessage.parts as Array<{
+            type: string;
+            text?: string;
+          }>;
           const textPart = parts.find((part) => part.type === 'text');
           lastMessageText = textPart?.text;
         }
@@ -1624,7 +1622,7 @@ export async function getPublicDocuments({
         .orderBy(desc(document.createdAt))
         .limit(extendedLimit);
 
-    let filteredDocuments: Array<Document> = [];
+    let filteredDocuments: Document[] = [];
 
     if (startingAfter) {
       const [selectedDocument] = await db
@@ -1746,7 +1744,7 @@ export async function getAllVisibleDocuments({
         .orderBy(desc(document.createdAt))
         .limit(extendedLimit);
 
-    let filteredDocuments: Array<Document> = [];
+    let filteredDocuments: Document[] = [];
 
     if (startingAfter) {
       const [selectedDocument] = await db
@@ -1828,8 +1826,12 @@ export async function updateUserProfile({
 }) {
   try {
     const updateData: { name?: string; email?: string } = {};
-    if (name !== undefined) updateData.name = name;
-    if (email !== undefined) updateData.email = email;
+    if (name !== undefined) {
+      updateData.name = name;
+    }
+    if (email !== undefined) {
+      updateData.email = email;
+    }
 
     return await db
       .update(user)
@@ -2535,7 +2537,9 @@ export async function updateInterestAfterExploration(
   const db = drizzle(client);
 
   const interest = await getInterestById(interestId);
-  if (!interest) return;
+  if (!interest) {
+    return;
+  }
 
   const newInterestLevel = Math.max(
     1,

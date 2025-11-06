@@ -17,23 +17,50 @@ Available operations:
 - analyze_structure: Get overview of project structure`,
 
   parameters: z.object({
-    operation: z.enum(['read_file', 'list_directory', 'search_content', 'analyze_structure'])
+    operation: z
+      .enum([
+        'read_file',
+        'list_directory',
+        'search_content',
+        'analyze_structure',
+      ])
       .describe('Operation to perform on the codebase'),
 
-    path: z.string().optional()
-      .describe('File or directory path (relative to project root). Required for read_file and list_directory'),
+    path: z
+      .string()
+      .optional()
+      .describe(
+        'File or directory path (relative to project root). Required for read_file and list_directory',
+      ),
 
-    searchPattern: z.string().optional()
-      .describe('Search pattern (regex or plain text). Required for search_content'),
+    searchPattern: z
+      .string()
+      .optional()
+      .describe(
+        'Search pattern (regex or plain text). Required for search_content',
+      ),
 
-    searchPath: z.string().optional()
-      .describe('Directory to search in (default: entire project). Used with search_content'),
+    searchPath: z
+      .string()
+      .optional()
+      .describe(
+        'Directory to search in (default: entire project). Used with search_content',
+      ),
 
-    recursive: z.boolean().optional().default(true)
+    recursive: z
+      .boolean()
+      .optional()
+      .default(true)
       .describe('Whether to search recursively in subdirectories'),
   }),
 
-  execute: async ({ operation, path, searchPattern, searchPath, recursive }) => {
+  execute: async ({
+    operation,
+    path,
+    searchPattern,
+    searchPath,
+    recursive,
+  }) => {
     const projectRoot = process.cwd();
 
     try {
@@ -47,8 +74,8 @@ Available operations:
           }
 
           // Import fs dynamically to avoid module issues
-          const fs = await import('fs/promises');
-          const pathModule = await import('path');
+          const fs = await import('node:fs/promises');
+          const pathModule = await import('node:path');
 
           const fullPath = pathModule.join(projectRoot, path);
 
@@ -81,8 +108,8 @@ Available operations:
             };
           }
 
-          const fs = await import('fs/promises');
-          const pathModule = await import('path');
+          const fs = await import('node:fs/promises');
+          const pathModule = await import('node:path');
 
           const fullPath = pathModule.join(projectRoot, path);
           const resolvedPath = pathModule.resolve(fullPath);
@@ -94,15 +121,15 @@ Available operations:
             };
           }
 
-          const entries = await fs.readdir(resolvedPath, { withFileTypes: true });
+          const entries = await fs.readdir(resolvedPath, {
+            withFileTypes: true,
+          });
 
-          const files = entries
-            .filter(e => e.isFile())
-            .map(e => e.name);
+          const files = entries.filter((e) => e.isFile()).map((e) => e.name);
 
           const directories = entries
-            .filter(e => e.isDirectory())
-            .map(e => e.name);
+            .filter((e) => e.isDirectory())
+            .map((e) => e.name);
 
           return {
             success: true,
@@ -118,12 +145,13 @@ Available operations:
           if (!searchPattern) {
             return {
               success: false,
-              error: 'searchPattern parameter is required for search_content operation',
+              error:
+                'searchPattern parameter is required for search_content operation',
             };
           }
 
-          const fs = await import('fs/promises');
-          const pathModule = await import('path');
+          const fs = await import('node:fs/promises');
+          const pathModule = await import('node:path');
 
           const searchDir = searchPath
             ? pathModule.join(projectRoot, searchPath)
@@ -143,23 +171,26 @@ Available operations:
               const fullPath = pathModule.join(dir, entry.name);
 
               // Skip node_modules, .git, .next, etc.
-              if (entry.name === 'node_modules' ||
-                  entry.name === '.git' ||
-                  entry.name === '.next' ||
-                  entry.name === 'dist' ||
-                  entry.name === 'build') {
+              if (
+                entry.name === 'node_modules' ||
+                entry.name === '.git' ||
+                entry.name === '.next' ||
+                entry.name === 'dist' ||
+                entry.name === 'build'
+              ) {
                 continue;
               }
 
               if (entry.isDirectory() && recursive) {
                 await searchInDirectory(fullPath);
-              } else if (entry.isFile() &&
-                         (entry.name.endsWith('.ts') ||
-                          entry.name.endsWith('.tsx') ||
-                          entry.name.endsWith('.js') ||
-                          entry.name.endsWith('.jsx') ||
-                          entry.name.endsWith('.md'))) {
-
+              } else if (
+                entry.isFile() &&
+                (entry.name.endsWith('.ts') ||
+                  entry.name.endsWith('.tsx') ||
+                  entry.name.endsWith('.js') ||
+                  entry.name.endsWith('.jsx') ||
+                  entry.name.endsWith('.md'))
+              ) {
                 try {
                   const content = await fs.readFile(fullPath, 'utf-8');
                   const lines = content.split('\n');
@@ -169,13 +200,13 @@ Available operations:
                   lines.forEach((line, index) => {
                     if (regex.test(line)) {
                       results.push({
-                        file: fullPath.replace(projectRoot + '/', ''),
+                        file: fullPath.replace(`${projectRoot}/`, ''),
                         line: index + 1,
                         content: line.trim(),
                       });
                     }
                   });
-                } catch (err) {
+                } catch (_err) {
                   // Skip files that can't be read
                 }
               }
@@ -207,7 +238,14 @@ Available operations:
                 {
                   name: 'app/',
                   description: 'Next.js App Router pages and API routes',
-                  subdirs: ['(auth)', '(chat)', '(telegram)', 'profile', 'avrora', 'areas'],
+                  subdirs: [
+                    '(auth)',
+                    '(chat)',
+                    '(telegram)',
+                    'profile',
+                    'avrora',
+                    'areas',
+                  ],
                 },
                 {
                   name: 'lib/',
@@ -226,11 +264,26 @@ Available operations:
               ],
 
               keyFiles: [
-                { path: 'lib/db/schema.ts', purpose: 'Database schema (Drizzle ORM)' },
-                { path: 'lib/ai/providers.ts', purpose: 'AI model provider configuration' },
-                { path: 'lib/ai/prompts/core.ts', purpose: 'Avrora personality and prompts' },
-                { path: 'lib/ai/tools/', purpose: 'AI tools (memory, content, etc.)' },
-                { path: 'middleware.ts', purpose: 'Authentication and routing' },
+                {
+                  path: 'lib/db/schema.ts',
+                  purpose: 'Database schema (Drizzle ORM)',
+                },
+                {
+                  path: 'lib/ai/providers.ts',
+                  purpose: 'AI model provider configuration',
+                },
+                {
+                  path: 'lib/ai/prompts/core.ts',
+                  purpose: 'Avrora personality and prompts',
+                },
+                {
+                  path: 'lib/ai/tools/',
+                  purpose: 'AI tools (memory, content, etc.)',
+                },
+                {
+                  path: 'middleware.ts',
+                  purpose: 'Authentication and routing',
+                },
               ],
 
               techStack: [
@@ -256,7 +309,8 @@ Available operations:
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error occurred',
+        error:
+          error instanceof Error ? error.message : 'Unknown error occurred',
       };
     }
   },

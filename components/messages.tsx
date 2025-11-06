@@ -88,7 +88,9 @@ function MessageWrapper({
     <motion.div
       animate={{ opacity: 1 }}
       className={cn('group/message w-full', {
-        'min-h-96': (message.role === 'assistant' || message.role === 'tool') && requiresScrollPadding,
+        'min-h-96':
+          (message.role === 'assistant' || message.role === 'tool') &&
+          requiresScrollPadding,
       })}
       data-role={message.role}
       data-testid={`message-${message.role}`}
@@ -113,11 +115,7 @@ function MessageWrapper({
               message={message}
               setMessages={setMessages}
               vote={vote}
-              onSaveToRoom={() => {
-                // Эта функция будет передаваться из родительского компонента,
-                // у которого есть доступ к функционалу создания комнаты
-                console.log('Creating room with message:', message);
-              }}
+              onSaveToRoom={() => {}}
             />
           ) : null
         }
@@ -176,14 +174,16 @@ function PureMessages({
   useEffect(() => {
     if (messages.length > 0) {
       // Проверяем, есть ли новые сообщения, которых нет в allMessages
-      const allMessageIds = new Set(allMessages.map(m => m.id));
-      const newMessages = messages.filter(m => !allMessageIds.has(m.id));
-      
+      const allMessageIds = new Set(allMessages.map((m) => m.id));
+      const newMessages = messages.filter((m) => !allMessageIds.has(m.id));
+
       if (newMessages.length > 0) {
         // Добавляем новые сообщения в конец, избегая дубликатов
         setAllMessages((prev) => {
-          const existingIds = new Set(prev.map(m => m.id));
-          const uniqueNewMessages = newMessages.filter(m => !existingIds.has(m.id));
+          const existingIds = new Set(prev.map((m) => m.id));
+          const uniqueNewMessages = newMessages.filter(
+            (m) => !existingIds.has(m.id),
+          );
           return [...prev, ...uniqueNewMessages];
         });
       }
@@ -224,27 +224,30 @@ function PureMessages({
 
           {allMessages.length === 0 && !isLoadingMore && <Greeting />}
 
-          {allMessages.slice().reverse().map((message, index) => {
-            const isLoading =
-              status === 'streaming' && allMessages.length - 1 === index;
-            const requiresScrollPadding =
-              hasSentMessage && index === allMessages.length - 1;
-            const vote = votes?.find((v) => v.messageId === message.id);
+          {allMessages
+            .slice()
+            .reverse()
+            .map((message, index) => {
+              const isLoading =
+                status === 'streaming' && allMessages.length - 1 === index;
+              const requiresScrollPadding =
+                hasSentMessage && index === allMessages.length - 1;
+              const vote = votes?.find((v) => v.messageId === message.id);
 
-            return (
-              <MessageWrapper
-                key={message.id}
-                chatId={chatId}
-                message={message}
-                isLoading={isLoading}
-                isReadonly={isReadonly}
-                requiresScrollPadding={requiresScrollPadding}
-                vote={vote}
-                setMessages={setMessages}
-                regenerate={regenerate}
-              />
-            );
-          })}
+              return (
+                <MessageWrapper
+                  key={message.id}
+                  chatId={chatId}
+                  message={message}
+                  isLoading={isLoading}
+                  isReadonly={isReadonly}
+                  requiresScrollPadding={requiresScrollPadding}
+                  vote={vote}
+                  setMessages={setMessages}
+                  regenerate={regenerate}
+                />
+              );
+            })}
 
           <AnimatePresence mode="wait">
             {status === 'submitted' && <ThinkingMessage key="thinking" />}

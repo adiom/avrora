@@ -14,9 +14,7 @@ export const updateSuggestionsTool = tool({
   }),
   execute: async ({ reason }) => {
     try {
-      console.log('🤖 Avrora обновляет предложения...');
       if (reason) {
-        console.log(`📝 Причина: ${reason}`);
       }
 
       // Генерируем предложения на основе интересов
@@ -32,8 +30,6 @@ export const updateSuggestionsTool = tool({
 
       // Создаем новый набор предложений
       const newSuggestions = await createSuggestionSet(suggestions);
-
-      console.log(`✅ Обновлено ${newSuggestions.length} предложений`);
 
       return {
         success: true,

@@ -47,12 +47,16 @@ export function MessageAnalytics({ messageId }: MessageAnalyticsProps) {
   }
 
   const formatDuration = (ms: number) => {
-    if (ms < 1000) return `${ms}мс`;
+    if (ms < 1000) {
+      return `${ms}мс`;
+    }
     return `${(ms / 1000).toFixed(1)}с`;
   };
 
   const formatTokens = (tokens: number) => {
-    if (tokens < 1000) return tokens.toString();
+    if (tokens < 1000) {
+      return tokens.toString();
+    }
     return `${(tokens / 1000).toFixed(1)}k`;
   };
 
@@ -296,7 +300,7 @@ export function MessageAnalytics({ messageId }: MessageAnalyticsProps) {
                 </span>
               </div>
               <div className="space-y-1 max-h-32 overflow-y-auto">
-                {analytics.reasoningSteps.map((step, index) => (
+                {analytics.reasoningSteps.map((step, _index) => (
                   <div
                     key={`reasoning-${step.step}-${step.timestamp}`}
                     className="text-xs"

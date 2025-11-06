@@ -16,7 +16,7 @@ export async function GET() {
     }
 
     return Response.json({
-      configured: user.telegramBotConfigured || false,
+      configured: user.telegramBotConfigured,
       botUsername: user.telegramBotUsername || null,
     });
   } catch (error) {

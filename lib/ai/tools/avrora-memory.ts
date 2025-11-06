@@ -48,12 +48,6 @@ export const addToMemory = ({ userId }: { userId?: string }) =>
     }),
     execute: async ({ category, content, importance, tags, context }) => {
       try {
-        console.log('🧠 addToMemory called:', {
-          category,
-          importance,
-          contentLength: content.length,
-        });
-
         // Генерация embedding
         const { embedding, model } = await generateEmbedding(content);
 
@@ -68,8 +62,6 @@ export const addToMemory = ({ userId }: { userId?: string }) =>
           embeddingModel: model,
           userId,
         });
-
-        console.log('✅ Memory saved:', memory.id);
 
         return `✅ Воспоминание сохранено!
         
@@ -113,8 +105,6 @@ export const addToAvroraMemory = () =>
     }),
     execute: async ({ category, content, importance, tags, context }) => {
       try {
-        console.log('🧠 addToAvroraMemory called:', { category, importance });
-
         // Пытаемся сгенерировать embedding
         let embedding: number[] | null = null;
         let embeddingModel: string | null = null;
@@ -123,7 +113,6 @@ export const addToAvroraMemory = () =>
           const embeddingResult = await generateEmbedding(content);
           embedding = embeddingResult.embedding;
           embeddingModel = embeddingResult.model;
-          console.log('✅ Embedding generated successfully');
         } catch (embeddingError) {
           console.warn(
             '⚠️ Embedding API недоступен, сохраняем как заметку:',
@@ -144,8 +133,6 @@ export const addToAvroraMemory = () =>
             userId: null, // Собственная память Avrora
           });
 
-          console.log('✅ Avrora memory saved with embedding:', memory.id);
-
           return `✅ Воспоминание сохранено в мою собственную память с векторным поиском!
 
 ID: ${memory.id}
@@ -156,20 +143,18 @@ ID: ${memory.id}
 Комментарий Авроры:
 ${generateComment(category, content, importance)}
 `;
-        } else {
-          // Fallback: сохраняем как заметку без embedding
-          const note = await saveNote({
-            category,
-            content,
-            importance,
-            tags: tags || [],
-            context: context || {},
-            userId: null, // Собственная память Avrora
-          });
+        }
+        // Fallback: сохраняем как заметку без embedding
+        const note = await saveNote({
+          category,
+          content,
+          importance,
+          tags: tags || [],
+          context: context || {},
+          userId: null, // Собственная память Avrora
+        });
 
-          console.log('✅ Avrora note saved (fallback):', note.id);
-
-          return `✅ Воспоминание сохранено в мою собственную память с заметкой (векторный поиск недоступен)!
+        return `✅ Воспоминание сохранено в мою собственную память с заметкой (векторный поиск недоступен)!
 
 ID: ${note.id}
 Категория: ${category}
@@ -179,7 +164,6 @@ ID: ${note.id}
 Комментарий Авроры:
 ${generateComment(category, content, importance)}
 `;
-        }
       } catch (error) {
         console.error('❌ Error saving Avrora memory:', error);
         return `❌ Не удалось сохранить в мою память. Ошибка: ${error}`;
@@ -224,8 +208,6 @@ export const searchMemory = ({ userId }: { userId: string }) =>
     }),
     execute: async ({ query, limit, category, minSimilarity }) => {
       try {
-        console.log('🔍 searchMemory called:', { query, limit, category });
-
         // Генерация embedding для запроса
         const { embedding } = await generateEmbedding(query);
 
@@ -253,8 +235,6 @@ ${r.tags && r.tags.length > 0 ? `Теги: ${r.tags.join(', ')}` : ''}
 ---`,
           )
           .join('\n');
-
-        console.log(`✅ Found ${results.length} memories for user`);
 
         return `Нашла ${results.length} похожих воспоминаний о пользователе:
 ${formatted}
@@ -305,12 +285,6 @@ export const searchAvroraMemory = () =>
     }),
     execute: async ({ query, limit, category, minSimilarity }) => {
       try {
-        console.log('🔍 searchAvroraMemory called:', {
-          query,
-          limit,
-          category,
-        });
-
         // Генерация embedding для запроса
         const { embedding } = await generateEmbedding(query);
 
@@ -339,10 +313,6 @@ ${r.tags && r.tags.length > 0 ? `Теги: ${r.tags.join(', ')}` : ''}
           )
           .join('\n');
 
-        console.log(
-          `✅ Found ${results.length} memories in Avrora's personal memory`,
-        );
-
         return `Нашла ${results.length} похожих воспоминаний в своей личной памяти:
 ${formatted}
 
@@ -356,21 +326,21 @@ ${formatted}
 
 function generateComment(
   category: string,
-  content: string,
-  importance: number,
+  _content: string,
+  _importance: number,
 ): string {
   switch (category) {
     case 'insight':
-      return `Интересный инсайт. Похоже, это может помочь в будущих размышлениях.`;
+      return 'Интересный инсайт. Похоже, это может помочь в будущих размышлениях.';
     case 'pattern':
-      return `Замечен новый паттерн. Стоит наблюдать, как он проявляется.`;
+      return 'Замечен новый паттерн. Стоит наблюдать, как он проявляется.';
     case 'knowledge':
-      return `Полезное знание добавлено в мою базу.`;
+      return 'Полезное знание добавлено в мою базу.';
     case 'decision':
-      return `Решение зафиксировано. Я смогу учесть это в будущих действиях.`;
+      return 'Решение зафиксировано. Я смогу учесть это в будущих действиях.';
     case 'reflection':
-      return `Интересная размышление. Я сохраню это для последующего анализа.`;
+      return 'Интересная размышление. Я сохраню это для последующего анализа.';
     default:
-      return `Воспоминание сохранено.`;
+      return 'Воспоминание сохранено.';
   }
 }

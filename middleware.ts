@@ -112,16 +112,15 @@ export async function middleware(request: NextRequest) {
     secureCookie: !isDevelopmentEnvironment,
   });
 
-
   // Проверяем, не находимся ли мы уже на странице входа или регистрации
   const isAuthPage = ['/login'].includes(pathname);
 
   // Перенаправляем неавторизованных пользователей на страницу входа,
   // только если они еще не на странице входа
 
-  if (!token && !isAuthPage) {
-    const redirectUrl = encodeURIComponent(pathname);
-    return NextResponse.redirect(new URL(`/login`, request.url));
+  if (!(token || isAuthPage)) {
+    const _redirectUrl = encodeURIComponent(pathname);
+    return NextResponse.redirect(new URL('/login', request.url));
   }
 
   // Запрещаем доступ к страницам входа и регистрации для авторизованных пользователей

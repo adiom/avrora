@@ -31,22 +31,22 @@ import type { FinalModelData } from '../types';
 export async function handlePostRequest(
   request: Request,
   session: Session,
-  streamContext: any
+  streamContext: any,
 ) {
   const startTime = Date.now();
   let requestBody: PostRequestBody;
 
   try {
     const body = await request.text();
-    
+
     if (!body.trim()) {
       throw new Error('Empty request body');
     }
-    
+
     const json = JSON.parse(body);
     try {
       requestBody = postRequestBodySchema.parse(json);
-    } catch (e) {
+    } catch (_e) {
       // Fallback для v5 формата
       requestBody = adaptV5Body(json);
     }
@@ -55,36 +55,48 @@ export async function handlePostRequest(
     return new Response('Invalid request body', { status: 400 });
   }
 
-  const { id, message, selectedChatModel, selectedVisibilityType, roomId } = requestBody;
+  const { id, message, selectedChatModel, selectedVisibilityType, roomId } =
+    requestBody;
   const userType: UserType = session.user.type;
 
   // Параллельные вызовы к БД для уменьшения задержки
-  const [messageCount, chat, previousMessages, userData, roomContext] = await Promise.all([
-    getMessageCountByUserId({ id: session.user.id, differenceInHours: 24 }),
-    getChatById({ id }),
-    getMessagesByChatId({ id }),
-    getUserById(session.user.id),
-    roomId ? getRoomContext({ roomId, userId: session.user.id }) : null,
-  ]);
+  const [messageCount, chat, previousMessages, userData, roomContext] =
+    await Promise.all([
+      getMessageCountByUserId({ id: session.user.id, differenceInHours: 24 }),
+      getChatById({ id }),
+      getMessagesByChatId({ id }),
+      getUserById(session.user.id),
+      roomId ? getRoomContext({ roomId, userId: session.user.id }) : null,
+    ]);
 
   // Проверка лимитов
   const userEntitlements = entitlementsByUserType[userType];
   const messageCountNum = typeof messageCount === 'number' ? messageCount : 0;
-  
-  if (userEntitlements && messageCountNum > userEntitlements.maxMessagesPerDay) {
+
+  if (
+    userEntitlements &&
+    messageCountNum > userEntitlements.maxMessagesPerDay
+  ) {
     console.error('❌ Rate limit exceeded:', {
       messageCount,
       maxMessages: userEntitlements.maxMessagesPerDay,
     });
     return new Response(
       'You have exceeded your maximum number of messages for the day! Please try again later.',
-      { status: 429 }
+      { status: 429 },
     );
   }
 
   // Создаем/обновляем чат
   try {
-    await ensureChatExists({ id, session, chat, message, selectedVisibilityType, roomId });
+    await ensureChatExists({
+      id,
+      session,
+      chat,
+      message,
+      selectedVisibilityType,
+      roomId,
+    });
   } catch (error) {
     console.error('❌ Error ensuring chat exists:', error);
     return new Response('Forbidden', { status: 403 });
@@ -92,7 +104,10 @@ export async function handlePostRequest(
 
   // Обработка сообщений
   const cleanedPreviousMessages = processMessages(previousMessages);
-  const uiMessages: UIMessage[] = prepareUIMessages(cleanedPreviousMessages, message);
+  const uiMessages: UIMessage[] = prepareUIMessages(
+    cleanedPreviousMessages,
+    message,
+  );
 
   // Сохраняем пользовательское сообщение
   await saveUserMessage(message, id);
@@ -102,7 +117,12 @@ export async function handlePostRequest(
   await createStreamId({ streamId, chatId: id });
 
   const { longitude, latitude, city, country } = geolocation(request);
-  const requestHints: PromptContext['requestHints'] = { longitude, latitude, city, country };
+  const requestHints: PromptContext['requestHints'] = {
+    longitude,
+    latitude,
+    city,
+    country,
+  };
 
   const systemPrompt = buildSystemPrompt({
     type: 'web',
@@ -147,7 +167,11 @@ export async function handlePostRequest(
   });
 
   // Возвращаем стриминг ответ
-  return createStreamingResponse(result, uiMessages, streamContext, streamId, 
+  return createStreamingResponse(
+    result,
+    uiMessages,
+    streamContext,
+    streamId,
     (analyticsData: any) => {
       finalModelData = analyticsData;
     },
@@ -163,15 +187,16 @@ export async function handlePostRequest(
           streamingLatency,
           firstTokenTime,
           startTime,
-          streamEndTime
+          streamEndTime,
         });
-        
+
         await saveMessageAnalytics({
           messageId: responseMessage.id,
-          analytics: analyticsData
+          analytics: analyticsData,
         });
       }
-    });
+    },
+  );
 }
 
 // Вспомогательные функции
@@ -184,12 +209,10 @@ function adaptV5Body(json: any): PostRequestBody {
       ? json.id
       : generateUUID();
   const messages = Array.isArray(json?.messages) ? json.messages : [];
-  const lastUser = messages.length
-    ? messages[messages.length - 1]
-    : undefined;
+  const lastUser = messages.length ? messages[messages.length - 1] : undefined;
 
   if (!lastUser || lastUser.role !== 'user') {
-    throw new Error("Invalid v5 body format");
+    throw new Error('Invalid v5 body format');
   }
 
   const adapted = {
@@ -214,21 +237,31 @@ function adaptV5Body(json: any): PostRequestBody {
   return postRequestBodySchema.parse(adapted);
 }
 
-async function ensureChatExists({ id, session, chat, message, selectedVisibilityType, roomId }: any) {
+async function ensureChatExists({
+  id,
+  session,
+  chat,
+  message,
+  selectedVisibilityType,
+  roomId,
+}: any) {
   // Ensure user exists in database
   const userData = await getUserById(session.user.id);
   if (!userData) {
-    await db.insert(user).values({
-      id: session.user.id,
-      email: session.user.email || `user-${session.user.id}@unknown`,
-    }).onConflictDoNothing();
+    await db
+      .insert(user)
+      .values({
+        id: session.user.id,
+        email: session.user.email || `user-${session.user.id}@unknown`,
+      })
+      .onConflictDoNothing();
   }
 
   if (!chat) {
     const title = await generateTitleFromUserMessage({
       message: { ...message, content: '' } as any,
     });
-    
+
     await saveChat({
       id,
       userId: session.user.id,
@@ -243,18 +276,23 @@ async function ensureChatExists({ id, session, chat, message, selectedVisibility
 
 async function saveUserMessage(message: any, chatId: string) {
   await saveMessages({
-    messages: [{
-      id: message.id,
-      chatId,
-      role: 'user',
-      parts: message.parts,
-      createdAt: new Date(),
-      attachments: message.attachments || [],
-    }],
+    messages: [
+      {
+        id: message.id,
+        chatId,
+        role: 'user',
+        parts: message.parts,
+        createdAt: new Date(),
+        attachments: message.attachments || [],
+      },
+    ],
   });
 }
 
-function prepareUIMessages(previousMessages: any[], currentMessage: any): UIMessage[] {
+function prepareUIMessages(
+  previousMessages: any[],
+  currentMessage: any,
+): UIMessage[] {
   return [
     ...previousMessages.map((msg) => {
       // Check if the message already has the expected structure to avoid double processing
@@ -262,7 +300,7 @@ function prepareUIMessages(previousMessages: any[], currentMessage: any): UIMess
         // If parts don't exist, use the legacy structure
         return msg;
       }
-      
+
       return {
         id: msg.id,
         role: msg.role as 'user' | 'assistant' | 'system',
@@ -331,7 +369,7 @@ function createStreamingResponse(
   streamContext: any,
   streamId: string,
   onModelData: (data: any) => void,
-  onFinish: (responseMessage: any) => Promise<void>
+  onFinish: (responseMessage: any) => Promise<void>,
 ) {
   if (streamContext) {
     return new Response(
@@ -363,7 +401,9 @@ function createStreamingResponse(
           },
           onFinish: async ({ messages, responseMessage }) => {
             // Сохраняем новые сообщения ассистента
-            const newMessages = messages.filter((m: any) => m.role === 'assistant');
+            const newMessages = messages.filter(
+              (m: any) => m.role === 'assistant',
+            );
             if (newMessages.length > 0) {
               await saveMessages({
                 messages: newMessages.map((m: any) => {
@@ -385,7 +425,7 @@ function createStreamingResponse(
                 }),
               });
             }
-            
+
             await onFinish(responseMessage);
           },
         });
@@ -393,62 +433,61 @@ function createStreamingResponse(
           throw new Error('Response body is missing');
         }
         return response.body;
-      })
+      }),
     );
-  } else {
-    // Fallback: обычный стриминг без resumable streams
-    return result.toUIMessageStreamResponse({
-      originalMessages: uiMessages,
-      generateMessageId: generateUUID,
-      messageMetadata: ({ part }) => {
-        if (part.type === 'finish') {
-          const finalModelData = {
-            usage: part.totalUsage,
-            text: part.text,
-            reasoning: part.reasoning,
-            sources: part.sources || [],
-            files: part.files || [],
-            toolCalls: part.toolCalls || [],
-            toolResults: part.toolResults || [],
-            finishReason: part.finishReason,
-            response: part.response,
-            warnings: part.warnings || [],
-            providerMetadata: part.providerMetadata || {},
-            modelId: getLanguageModelId('chat-model'),
-            resolvedModelId: getLanguageModelId('chat-model'),
-          };
-
-          onModelData(finalModelData);
-        }
-        return null; // Не возвращаем метаданные в UI
-      },
-      onFinish: async ({ messages, responseMessage }) => {
-        // Сохраняем новые сообщения ассистента
-        const newMessages = messages.filter((m: any) => m.role === 'assistant');
-        if (newMessages.length > 0) {
-          await saveMessages({
-            messages: newMessages.map((m: any) => {
-              const legacyMessage = convertV5MessageToV4(m);
-              const attachments = Array.isArray(m.attachments)
-                ? m.attachments
-                : Array.isArray((legacyMessage as any).attachments)
-                  ? (legacyMessage as any).attachments
-                  : [];
-
-              return {
-                id: legacyMessage.id,
-                chatId: '', // нужен реальный chatId
-                role: legacyMessage.role,
-                parts: legacyMessage.parts,
-                createdAt: new Date(),
-                attachments,
-              };
-            }),
-          });
-        }
-        
-        await onFinish(responseMessage);
-      },
-    });
   }
+  // Fallback: обычный стриминг без resumable streams
+  return result.toUIMessageStreamResponse({
+    originalMessages: uiMessages,
+    generateMessageId: generateUUID,
+    messageMetadata: ({ part }) => {
+      if (part.type === 'finish') {
+        const finalModelData = {
+          usage: part.totalUsage,
+          text: part.text,
+          reasoning: part.reasoning,
+          sources: part.sources || [],
+          files: part.files || [],
+          toolCalls: part.toolCalls || [],
+          toolResults: part.toolResults || [],
+          finishReason: part.finishReason,
+          response: part.response,
+          warnings: part.warnings || [],
+          providerMetadata: part.providerMetadata || {},
+          modelId: getLanguageModelId('chat-model'),
+          resolvedModelId: getLanguageModelId('chat-model'),
+        };
+
+        onModelData(finalModelData);
+      }
+      return null; // Не возвращаем метаданные в UI
+    },
+    onFinish: async ({ messages, responseMessage }) => {
+      // Сохраняем новые сообщения ассистента
+      const newMessages = messages.filter((m: any) => m.role === 'assistant');
+      if (newMessages.length > 0) {
+        await saveMessages({
+          messages: newMessages.map((m: any) => {
+            const legacyMessage = convertV5MessageToV4(m);
+            const attachments = Array.isArray(m.attachments)
+              ? m.attachments
+              : Array.isArray((legacyMessage as any).attachments)
+                ? (legacyMessage as any).attachments
+                : [];
+
+            return {
+              id: legacyMessage.id,
+              chatId: '', // нужен реальный chatId
+              role: legacyMessage.role,
+              parts: legacyMessage.parts,
+              createdAt: new Date(),
+              attachments,
+            };
+          }),
+        });
+      }
+
+      await onFinish(responseMessage);
+    },
+  });
 }

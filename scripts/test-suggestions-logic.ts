@@ -21,8 +21,6 @@ function getClient() {
 
 async function testSuggestionsLogic() {
   try {
-    console.log('🧪 Тестирование логики генерации предложений...');
-
     const db = drizzle(getClient());
 
     // Получаем интересы из БД
@@ -31,17 +29,9 @@ async function testSuggestionsLogic() {
       .from(avroraInterests)
       .orderBy(desc(avroraInterests.interestLevel))
       .limit(20);
-
-    console.log(`📊 Найдено ${interests.length} интересов:`);
-    interests.forEach((interest, index) => {
-      console.log(
-        `  ${index + 1}. ${interest.topic} (${interest.category}, уровень: ${interest.interestLevel})`,
-      );
-    });
+    interests.forEach((_interest, _index) => {});
 
     if (interests.length === 0) {
-      console.log('❌ Нет интересов в базе данных');
-      console.log('💡 Запустите: pnpm avrora:interests:init');
       return;
     }
 
@@ -56,20 +46,17 @@ async function testSuggestionsLogic() {
       },
       {} as Record<string, typeof interests>,
     );
-
-    console.log('\n📂 Группировка по категориям:');
     Object.entries(interestsByCategory).forEach(
-      ([category, categoryInterests]) => {
-        const topInterests = categoryInterests
+      ([_category, categoryInterests]) => {
+        const _topInterests = categoryInterests
           .slice(0, 3)
           .map((i) => `${i.topic} (${i.interestLevel})`)
           .join(', ');
-        console.log(`  ${category}: ${topInterests}`);
       },
     );
 
     // Создаем контекст
-    const context = Object.entries(interestsByCategory)
+    const _context = Object.entries(interestsByCategory)
       .map(([category, categoryInterests]) => {
         const topInterests = categoryInterests
           .slice(0, 3)
@@ -78,12 +65,6 @@ async function testSuggestionsLogic() {
         return `${category}: ${topInterests}`;
       })
       .join('\n');
-
-    console.log('\n📝 Контекст для AI:');
-    console.log(context);
-
-    console.log('\n✅ Логика работает корректно!');
-    console.log('💡 Для полного тестирования нужен OPENROUTER_API_KEY');
   } catch (error) {
     console.error('❌ Ошибка тестирования:', error);
   } finally {

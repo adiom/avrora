@@ -26,7 +26,7 @@ export interface ConfigData {
  * Проверить подключение к PostgreSQL
  */
 export async function checkPostgresConnection(
-  prevState: SetupActionState,
+  _prevState: SetupActionState,
   formData: FormData,
 ): Promise<SetupActionState> {
   const postgresUrl = formData.get('postgresUrl') as string;
@@ -46,12 +46,11 @@ export async function checkPostgresConnection(
         status: 'success',
         message: 'Подключение к базе данных успешно!',
       };
-    } else {
-      return {
-        status: 'error',
-        message: 'Не удается подключиться к базе данных. Проверьте URL.',
-      };
     }
+    return {
+      status: 'error',
+      message: 'Не удается подключиться к базе данных. Проверьте URL.',
+    };
   } catch (error) {
     console.error('PostgreSQL connection check failed:', error);
     return {
@@ -88,7 +87,7 @@ async function clearDatabaseWithUrl(url: string): Promise<void> {
       'AvroraSuggestion',
       'Stream',
       'RoomItem',
-      'Room',
+      'Area',
       'Chat',
       'TelegramLinkToken',
       'MagicToken',
@@ -101,18 +100,13 @@ async function clearDatabaseWithUrl(url: string): Promise<void> {
     for (const table of tables) {
       try {
         await testDb.execute(`TRUNCATE TABLE "${table}" CASCADE`);
-      } catch (error) {
-        // Игнорируем ошибки для несуществующих таблиц
-        console.log(`Table ${table} not found or already empty`);
-      }
+      } catch (_error) {}
     }
 
     // Дополнительно очищаем SystemConfig отдельно
     try {
       await testDb.execute(`DELETE FROM "SystemConfig"`);
-    } catch (error) {
-      console.log('SystemConfig table not found or already empty');
-    }
+    } catch (_error) {}
 
     await testClient.end();
   } catch (error) {
@@ -125,7 +119,7 @@ async function clearDatabaseWithUrl(url: string): Promise<void> {
  * Сохранить конфигурацию системы
  */
 export async function saveConfiguration(
-  prevState: SetupActionState,
+  _prevState: SetupActionState,
   formData: FormData,
 ): Promise<SetupActionState> {
   try {
@@ -196,9 +190,7 @@ export async function saveConfiguration(
       const clearDb = drizzle(clearClient);
       await clearDb.execute(`DELETE FROM "SystemConfig"`);
       await clearClient.end();
-    } catch (error) {
-      console.log('SystemConfig table not found or already empty');
-    }
+    } catch (_error) {}
 
     // Конфигурация теперь хранится в .env.local
     // Здесь только выполняем миграции БД
@@ -224,7 +216,7 @@ export async function saveConfiguration(
  * Запустить миграции базы данных
  */
 export async function runMigrations(
-  prevState: SetupActionState,
+  _prevState: SetupActionState,
 ): Promise<SetupActionState> {
   try {
     const postgresUrl = process.env.POSTGRES_URL;
@@ -284,11 +276,14 @@ export async function completeSetup(): Promise<SetupActionState> {
  * Сбросить (очистить) БД и заново применить миграции
  */
 export async function resetDatabase(
-  prevState: SetupActionState,
+  _prevState: SetupActionState,
   formData: FormData,
 ): Promise<SetupActionState> {
   try {
-    const postgresUrl = (formData.get('postgresUrl') as string) || process.env.NEXT_PUBLIC_POSTGRES_URL || process.env.POSTGRES_URL;
+    const postgresUrl =
+      (formData.get('postgresUrl') as string) ||
+      process.env.NEXT_PUBLIC_POSTGRES_URL ||
+      process.env.POSTGRES_URL;
     if (!postgresUrl) {
       return { status: 'error', message: 'POSTGRES_URL не задан' };
     }
@@ -299,56 +294,59 @@ export async function resetDatabase(
 
     // Список таблиц public
     const tablesRes = await dbConn.execute(
-      `SELECT tablename FROM pg_tables WHERE schemaname = 'public'`
+      `SELECT tablename FROM pg_tables WHERE schemaname = 'public'`,
     );
-    const tableNames = (tablesRes as any[]).map(r => r.tablename as string);
+    const tableNames = (tablesRes as any[]).map((r) => r.tablename as string);
 
     // Дропаем все таблицы (чистый старт)
     for (const t of tableNames) {
       try {
         await dbConn.execute(`DROP TABLE IF EXISTS "${t}" CASCADE;`);
-      } catch (e) {
-        console.log('drop table skip', t);
-      }
+      } catch (_e) {}
     }
 
     // Дропаем таблицу миграций Drizzle
     try {
-      await dbConn.execute(`DROP TABLE IF EXISTS "__drizzle_migrations" CASCADE;`);
-      console.log('Таблица миграций Drizzle удалена');
-    } catch (e) {
-      console.log('drop drizzle migrations skip');
-    }
+      await dbConn.execute(
+        `DROP TABLE IF EXISTS "__drizzle_migrations" CASCADE;`,
+      );
+    } catch (_e) {}
 
     // (Опционально) дроп последовательности
     const seqRes = await dbConn.execute(
-      `SELECT c.relname as seq FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'S' AND n.nspname = 'public'`
+      `SELECT c.relname as seq FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'S' AND n.nspname = 'public'`,
     );
     for (const r of seqRes as any[]) {
-      try { await dbConn.execute(`DROP SEQUENCE IF EXISTS "${r.seq}" CASCADE;`); } catch {}
+      try {
+        await dbConn.execute(`DROP SEQUENCE IF EXISTS "${r.seq}" CASCADE;`);
+      } catch {}
     }
 
     await client.end();
 
     // Применяем миграции заново
     try {
-      console.log('Начинаем миграции...');
       const migrationClient = postgres(postgresUrl, { max: 1 });
       const migrationDb = drizzle(migrationClient);
-      console.log('Папка миграций:', './lib/db/migrations');
       await migrate(migrationDb, { migrationsFolder: './lib/db/migrations' });
-      console.log('Миграции выполнены успешно');
       await migrationClient.end();
     } catch (e) {
       console.error('Ошибка миграций:', e);
-      return { status: 'error', message: `Миграции после сброса не прошли: ${e instanceof Error ? e.message : 'Неизвестная ошибка'}` };
+      return {
+        status: 'error',
+        message: `Миграции после сброса не прошли: ${e instanceof Error ? e.message : 'Неизвестная ошибка'}`,
+      };
     }
 
     // Обновляем глобальное соединение
     process.env.POSTGRES_URL = postgresUrl;
     updateDatabaseConnection(postgresUrl);
 
-    return { status: 'success', message: 'БД сброшена и миграции применены', step: 'reset' };
+    return {
+      status: 'success',
+      message: 'БД сброшена и миграции применены',
+      step: 'reset',
+    };
   } catch (e) {
     console.error('reset db failed', e);
     return { status: 'error', message: 'Ошибка при сбросе БД' };

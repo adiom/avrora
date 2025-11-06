@@ -36,7 +36,9 @@ export function UserMemoryClient({
   );
 
   const handleDelete = async (memoryId: string) => {
-    if (!confirm('Удалить это воспоминание?')) return;
+    if (!confirm('Удалить это воспоминание?')) {
+      return;
+    }
 
     setLoading(true);
     try {
@@ -223,7 +225,7 @@ export function UserMemoryClient({
 
               {memory.tags && memory.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1 mb-3">
-                  {memory.tags.map((tag, index) => (
+                  {memory.tags.map((tag, _index) => (
                     <span
                       key={tag}
                       className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-full"

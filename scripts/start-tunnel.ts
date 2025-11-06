@@ -10,25 +10,15 @@ const PORT = 3000;
 const SUBDOMAIN = process.env.LOCALTUNNEL_SUBDOMAIN || 'aurora-dev';
 
 async function startTunnel() {
-  console.log('🚇 Starting localtunnel...');
-
   try {
     const tunnel = await localtunnel({
       port: PORT,
       subdomain: SUBDOMAIN,
     });
 
-    const publicUrl = tunnel.url;
-    console.log('✅ Tunnel created!');
-    console.log('📡 Public URL:', publicUrl);
-    console.log('');
-    console.log('Add to your .env.local:');
-    console.log(`NEXT_PUBLIC_APP_URL=${publicUrl}`);
-    console.log('');
-    console.log('Press Ctrl+C to close the tunnel');
+    const _publicUrl = tunnel.url;
 
     tunnel.on('close', () => {
-      console.log('🚪 Tunnel closed');
       process.exit(0);
     });
 
@@ -40,7 +30,6 @@ async function startTunnel() {
 
     // Graceful shutdown
     process.on('SIGINT', () => {
-      console.log('\n🛑 Closing tunnel...');
       tunnel.close();
     });
 

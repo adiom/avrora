@@ -1,7 +1,14 @@
 /**
- * Сервис для генерации embeddings через LM Studio
+ * Сервис для генерации embeddings
  * Используется для векторного поиска в памяти Avrora
+ * Конфигурация моделей управляется через EMBEDDING_REGISTRY
  */
+
+import {
+  EMBEDDING_REGISTRY,
+  DEFAULT_EMBEDDING_MODEL,
+  type EmbeddingModelKey,
+} from './models';
 
 export interface EmbeddingResult {
   embedding: number[];
@@ -11,26 +18,34 @@ export interface EmbeddingResult {
 
 /**
  * Генерация embedding вектора для текста
+ * Использует EMBEDDING_REGISTRY для конфигурации модели
+ *
  * @param text - текст для векторизации
+ * @param modelKey - ключ модели из EMBEDDING_REGISTRY (по умолчанию DEFAULT_EMBEDDING_MODEL)
  * @returns объект с embedding вектором, моделью и размерностью
  */
 export async function generateEmbedding(
   text: string,
+  modelKey: EmbeddingModelKey = DEFAULT_EMBEDDING_MODEL,
 ): Promise<EmbeddingResult> {
-  const apiUrl =
-    process.env.EMBEDDING_API_URL || 'http://192.168.199.11:1234/v1';
-  const model = process.env.EMBEDDING_MODEL || 'nomic-ai/nomic-embed-text-v1.5';
-  const dimensions = Number.parseInt(
-    process.env.EMBEDDING_DIMENSIONS || '768',
-    10,
-  );
+  const config = EMBEDDING_REGISTRY[modelKey];
+
+  if (!config) {
+    throw new Error(
+      `Embedding model "${modelKey}" not found in EMBEDDING_REGISTRY`,
+    );
+  }
+
+  const apiUrl = config.apiUrl;
+  const model = config.providerId;
+  const dimensions = config.dimensions;
   const apiKey = process.env.EMBEDDING_API_KEY;
 
   try {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
-    
+
     if (apiKey) {
       headers.Authorization = `Bearer ${apiKey}`;
     }
@@ -53,13 +68,22 @@ export async function generateEmbedding(
 
     const data = await response.json();
 
-    if (!data.embedding) {
-      throw new Error('Invalid response from embedding API');
+    if (!(data.embedding && Array.isArray(data.embedding))) {
+      throw new Error(
+        'Invalid response from embedding API: missing or invalid embedding array',
+      );
+    }
+
+    // Validate dimensions
+    if (data.embedding.length !== dimensions) {
+      throw new Error(
+        `Embedding dimension mismatch: expected ${dimensions}, got ${data.embedding.length}`,
+      );
     }
 
     return {
-      embedding: data.embedding, // ollama возвращает embedding напрямую
-      model,
+      embedding: data.embedding,
+      model: config.name,
       dimensions,
     };
   } catch (error) {
@@ -71,10 +95,12 @@ export async function generateEmbedding(
 /**
  * Генерация embeddings для нескольких текстов одновременно
  * @param texts - массив текстов
+ * @param modelKey - ключ модели из EMBEDDING_REGISTRY (по умолчанию DEFAULT_EMBEDDING_MODEL)
  * @returns массив embedding результатов
  */
 export async function generateEmbeddings(
   texts: string[],
+  modelKey: EmbeddingModelKey = DEFAULT_EMBEDDING_MODEL,
 ): Promise<EmbeddingResult[]> {
-  return Promise.all(texts.map((text) => generateEmbedding(text)));
+  return Promise.all(texts.map((text) => generateEmbedding(text, modelKey)));
 }

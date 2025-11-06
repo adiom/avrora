@@ -12,10 +12,7 @@ import { auth } from '@/auth'; // Assuming auth is available from '@/auth'
 import { getMessageCountByUserId } from '@/lib/db/queries'; // Import for statistics card
 
 // Mock function for getting active users
-async function getActiveUsersLast24h(userId: string): Promise<number> {
-  // In a real scenario, this would query the database for active users.
-  // For now, return a random number.
-  console.log('Fetching active users for user:', userId);
+async function getActiveUsersLast24h(_userId: string): Promise<number> {
   return Math.floor(Math.random() * 1000);
 }
 

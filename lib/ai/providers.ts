@@ -24,7 +24,9 @@ let openrouter: ReturnType<typeof createOpenRouter> | null = null;
 if (openrouterApiKey) {
   openrouter = createOpenRouter({ apiKey: openrouterApiKey });
 } else {
-  console.warn('[providers] OPENROUTER_API_KEY отсутствует. Модели OpenRouter будут недоступны.');
+  console.warn(
+    '[providers] OPENROUTER_API_KEY отсутствует. Модели OpenRouter будут недоступны.',
+  );
 }
 
 const ollama = createOllama({
@@ -100,16 +102,19 @@ function createLanguageModel(key: LanguageModelKey) {
  * Кастомный провайдер с автоматической генерацией моделей из MODEL_REGISTRY
  */
 export const myProvider = customProvider({
-  languageModels: Object.keys(MODEL_REGISTRY).reduce((acc, key) => {
-    const modelKey = key as LanguageModelKey;
-    const model = createLanguageModel(modelKey);
+  languageModels: Object.keys(MODEL_REGISTRY).reduce(
+    (acc, key) => {
+      const modelKey = key as LanguageModelKey;
+      const model = createLanguageModel(modelKey);
 
-    if (model) {
-      acc[modelKey] = model;
-    }
+      if (model) {
+        acc[modelKey] = model;
+      }
 
-    return acc;
-  }, {} as Record<string, any>),
+      return acc;
+    },
+    {} as Record<string, any>,
+  ),
 });
 
 /**

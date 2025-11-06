@@ -16,7 +16,6 @@ export async function createChatLog(
   chatId: number,
 ): Promise<string> {
   if (!CHAT_LOGS_DIR) {
-    console.log('📝 Chat logging disabled in production');
     return '';
   }
 
@@ -49,7 +48,7 @@ export async function appendToChatLog(
   role: string,
   message: string,
 ): Promise<void> {
-  if (!CHAT_LOGS_DIR || !filePath) {
+  if (!(CHAT_LOGS_DIR && filePath)) {
     return;
   }
 

@@ -14,7 +14,7 @@ import type { Suggestion } from '@/lib/db/schema';
 import { getSuggestions } from '../actions';
 
 interface TextArtifactMetadata {
-  suggestions: Array<Suggestion>;
+  suggestions: Suggestion[];
 }
 
 export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
@@ -145,7 +145,6 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
       description: 'Копировать в буфер обмена',
       onClick: ({ content }) => {
         navigator.clipboard.writeText(content);
-        console.log('Скопировано в буфер обмена!');
       },
     },
   ],

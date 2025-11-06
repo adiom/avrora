@@ -47,7 +47,9 @@ export function MagicLinkForm({ onFocus, onBlur }: MagicLinkFormProps) {
 
   const handleCodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code.trim()) return;
+    if (!code.trim()) {
+      return;
+    }
 
     try {
       const response = await fetch('/api/auth/verify-code-direct', {
@@ -61,13 +63,12 @@ export function MagicLinkForm({ onFocus, onBlur }: MagicLinkFormProps) {
       const data = await response.json();
 
       if (response.ok) {
-        console.log('Успешный вход!');
         await updateSession();
         router.push('/');
       } else {
         console.error(data.error || 'Неверный код');
       }
-    } catch (error) {
+    } catch (_error) {
       console.error('Ошибка верификации кода');
     }
   };

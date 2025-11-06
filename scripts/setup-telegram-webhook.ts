@@ -38,9 +38,6 @@ const TELEGRAM_API_URL = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}`;
 const WEBHOOK_URL = `${APP_URL}/api/direct-bot/webhook`;
 
 async function setWebhook() {
-  console.log('🔧 Установка вебхука Telegram...');
-  console.log(`📍 URL вебхука: ${WEBHOOK_URL}`);
-
   try {
     // Формируем параметры запроса
     const params: Record<string, string> = {
@@ -52,7 +49,6 @@ async function setWebhook() {
     // Добавляем секретный токен, если указан
     if (WEBHOOK_SECRET) {
       params.secret_token = WEBHOOK_SECRET;
-      console.log('🔐 Секретный токен вебхука установлен');
     }
 
     // Устанавливаем вебхук
@@ -67,8 +63,6 @@ async function setWebhook() {
     const data = await response.json();
 
     if (data.ok) {
-      console.log('✅ Вебхук успешно установлен!');
-      console.log(`📝 Описание: ${data.description}`);
     } else {
       console.error('❌ Ошибка установки вебхука:', data.description);
       process.exit(1);
@@ -80,8 +74,6 @@ async function setWebhook() {
 }
 
 async function getWebhookInfo() {
-  console.log('\n📊 Получение информации о вебхуке...');
-
   try {
     const response = await fetch(`${TELEGRAM_API_URL}/getWebhookInfo`, {
       // @ts-ignore
@@ -90,20 +82,6 @@ async function getWebhookInfo() {
     const data = await response.json();
 
     if (data.ok) {
-      console.log('📍 URL:', data.result.url || 'не установлен');
-      console.log('🔗 Pending updates:', data.result.pending_update_count);
-      console.log(
-        '✅ Последняя ошибка:',
-        data.result.last_error_message || 'нет',
-      );
-      console.log(
-        '🕐 Последнее обновление:',
-        data.result.last_synchronization_error_date
-          ? new Date(
-              data.result.last_synchronization_error_date * 1000,
-            ).toLocaleString()
-          : 'нет',
-      );
     } else {
       console.error('❌ Ошибка получения информации:', data.description);
     }
@@ -113,8 +91,6 @@ async function getWebhookInfo() {
 }
 
 async function deleteWebhook() {
-  console.log('🗑️ Удаление вебхука...');
-
   try {
     const response = await fetch(`${TELEGRAM_API_URL}/deleteWebhook`, {
       method: 'POST',
@@ -124,7 +100,6 @@ async function deleteWebhook() {
     const data = await response.json();
 
     if (data.ok) {
-      console.log('✅ Вебхук успешно удалён!');
     } else {
       console.error('❌ Ошибка удаления вебхука:', data.description);
     }

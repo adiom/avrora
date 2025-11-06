@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   try {
     const { email, code } = await request.json();
 
-    if (!email || !code) {
+    if (!(email && code)) {
       return NextResponse.json(
         { error: 'Email и код обязательны' },
         { status: 400 },
@@ -64,16 +64,16 @@ export async function POST(request: NextRequest) {
       .where(eq(user.email, email))
       .limit(1);
 
-    let userId: string;
+    let _userId: string;
 
     if (users.length === 0) {
       const newUsers = await db
         .insert(user)
         .values({ email })
         .returning({ id: user.id });
-      userId = newUsers[0].id;
+      _userId = newUsers[0].id;
     } else {
-      userId = users[0].id;
+      _userId = users[0].id;
     }
 
     // Помечаем токен как использованный

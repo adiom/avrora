@@ -15,8 +15,8 @@ import { generateUUID } from '@/lib/utils';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/utils';
 
-type RoomSummary = {
-  room: {
+type AreaSummary = {
+  area: {
     id: string;
     name: string;
     icon: string | null;
@@ -55,8 +55,8 @@ export function HomePage({
   const [selectedModelId, setSelectedModelId] = useState(initialChatModel);
   const [chatSessionId] = useState(() => generateUUID());
 
-  const { data: roomsResponse } = useSWR<{ rooms: RoomSummary[] }>(
-    '/api/rooms',
+  const { data: areasResponse } = useSWR<{ areas: AreaSummary[] }>(
+    '/api/areas',
     fetcher,
     {
       revalidateOnFocus: false,
@@ -66,9 +66,7 @@ export function HomePage({
   const chat = useChat<UIMessage>({
     transport: new DefaultChatTransport({ api: '/api/chat' }),
     id: chatSessionId,
-    onFinish: async ({ messages }) => {
-      console.log('Чат завершен на главной странице', messages.length);
-    },
+    onFinish: async ({ messages }) => {},
   });
 
   const {
@@ -185,17 +183,20 @@ export function HomePage({
                     id: chat.id,
                     title: chat.title,
                     lastMessage: chat.lastMessage,
-                    timestamp: new Date(chat.createdAt).toLocaleDateString('ru-RU', {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                    }),
+                    timestamp: new Date(chat.createdAt).toLocaleDateString(
+                      'ru-RU',
+                      {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      },
+                    ),
                   }))}
-                  rooms={roomsResponse?.rooms?.map(({ room, itemsCount }) => ({
-                    id: room.id,
-                    name: room.name,
-                    icon: room.icon ?? undefined,
-                    color: room.color ?? undefined,
+                  rooms={areasResponse?.areas?.map(({ area, itemsCount }) => ({
+                    id: area.id,
+                    name: area.name,
+                    icon: area.icon ?? undefined,
+                    color: area.color ?? undefined,
                     chatCount: itemsCount,
                   }))}
                 />

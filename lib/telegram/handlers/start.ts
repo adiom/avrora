@@ -35,20 +35,14 @@ export async function handleStartCommand(
     return;
   }
 
-  console.log(`User ${telegramId} started the bot`);
-
   // Проверяем кешированный статус привязки
   const state = await getUserState(telegramId);
   let isLinked = state.is_linked;
 
   if (isLinked === undefined) {
-    // Проверяем только при первом запуске
-    console.log(`Checking link status for user ${telegramId}`);
     isLinked = await checkUserLinkStatus(telegramId);
     await updateUserState(telegramId, { is_linked: isLinked });
-    console.log(`Link status cached: ${isLinked}`);
   } else {
-    console.log(`Using cached link status: ${isLinked}`);
   }
 
   if (isLinked) {
@@ -78,10 +72,6 @@ export async function handleStartCommand(
         title: `Telegram Chat ${new Date().toLocaleDateString('ru-RU')}`,
         visibility: 'private',
       });
-
-      console.log(
-        `New Avrora chat created on start: ${newAvroraChatId} for user ${user.id}`,
-      );
 
       await updateUserState(telegramId, {
         current_chat_id: newAvroraChatId,

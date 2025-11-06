@@ -34,7 +34,9 @@ export function processMessages(previousMessages: any[]) {
       // Фильтруем части сообщения
       const cleanedParts = msg.parts.filter((part: any) => {
         // Оставляем текстовые части
-        if (typeof part === 'string') return true;
+        if (typeof part === 'string') {
+          return true;
+        }
 
         // Handle legacy tool-call format
         if (part.type === 'tool-call') {
@@ -157,7 +159,8 @@ export function processMessages(previousMessages: any[]) {
         ...msg,
         parts: mappedParts,
       };
-    } else if (msg.role === 'tool') {
+    }
+    if (msg.role === 'tool') {
       // Special handling for 'tool' role messages which come from tool results
       // Convert to tool-result format
       const convertedParts = msg.parts.map((part: any) => {

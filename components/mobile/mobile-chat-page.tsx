@@ -39,29 +39,24 @@ export function MobileChatPage({
   const [input, setInput] = useState('');
 
   // AI SDK v5 useChat hook with /api/chat endpoint
-  const {
-    messages,
-    sendMessage,
-    status,
-    stop,
-    setMessages,
-  } = useChat<UIMessage>({
-    transport: new DefaultChatTransport({ api: '/api/chat' }),
-    id: chatId,
-    onFinish: async ({ messages: finishedMessages }) => {
-      console.log('Chat completed with messages:', finishedMessages.length);
-    },
-    onError: (error) => {
-      console.error('Chat error:', error);
-    },
-  });
+  const { messages, sendMessage, status, stop, setMessages } =
+    useChat<UIMessage>({
+      transport: new DefaultChatTransport({ api: '/api/chat' }),
+      id: chatId,
+      onFinish: async ({ messages: finishedMessages }) => {},
+      onError: (error) => {
+        console.error('Chat error:', error);
+      },
+    });
 
   const isStreaming = status === 'streaming';
 
   // Handle message submission
   const handleSubmit = useCallback(() => {
     const trimmedInput = input.trim();
-    if (!trimmedInput) return;
+    if (!trimmedInput) {
+      return;
+    }
 
     // Create user message with parts format (AI SDK v5)
     const userMessage: UIMessage = {
@@ -99,9 +94,15 @@ export function MobileChatPage({
   );
 
   return (
-    <div className="h-dvh flex flex-col bg-gradient-to-br from-orange-50 to-rose-50 dark:from-slate-900 dark:to-slate-800" data-testid="mobile-chat-page">
+    <div
+      className="h-dvh flex flex-col bg-gradient-to-br from-orange-50 to-rose-50 dark:from-slate-900 dark:to-slate-800"
+      data-testid="mobile-chat-page"
+    >
       {/* Header */}
-      <div className="flex-shrink-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-orange-200/50 dark:border-slate-700 px-3 py-3" data-testid="mobile-chat-header">
+      <div
+        className="flex-shrink-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-orange-200/50 dark:border-slate-700 px-3 py-3"
+        data-testid="mobile-chat-header"
+      >
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"

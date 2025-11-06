@@ -1,4 +1,3 @@
-
 import { auth, type UserType } from '@/app/(auth)/auth';
 import { safeLog } from '@/lib/utils/safe-logger';
 import {
@@ -12,7 +11,10 @@ import {
 import { generateUUID } from '@/lib/utils';
 import { generateTitleFromUserMessage } from '@/app/(chat)/actions';
 import { entitlementsByUserType } from '@/lib/ai/entitlements';
-import { postRequestBodySchema, type PostRequestBody } from '@/app/(chat)/api/chat/schema';
+import {
+  postRequestBodySchema,
+  type PostRequestBody,
+} from '@/app/(chat)/api/chat/schema';
 import {
   createResumableStreamContext,
   type ResumableStreamContext,
@@ -52,25 +54,15 @@ async function getSessionFromRequest(
 function getStreamContext() {
   if (!globalStreamContext) {
     try {
-      console.log('🔄 Creating resumable stream context...');
-      console.log('🔗 Redis URL:', process.env.REDIS_URL || 'not set');
-
       globalStreamContext = createResumableStreamContext({
         waitUntil: after,
       });
-      console.log('✅ Resumable stream context created successfully');
     } catch (error: any) {
       if (error.message.includes('REDIS_URL')) {
-        console.log(
-          '⚠️ Resumable streams are disabled due to missing REDIS_URL',
-        );
       } else if (
         error.code === 'ECONNREFUSED' ||
         error.message.includes('ECONNREFUSED')
       ) {
-        console.log(
-          '⚠️ Redis connection refused, falling back to regular streaming',
-        );
       } else {
         console.error('❌ Error creating resumable stream context:', error);
         console.error('❌ Error details:', {
@@ -87,8 +79,7 @@ function getStreamContext() {
 }
 
 export async function POST(request: Request) {
-  const startTime = Date.now();
-  console.log('🔥 [API] /api/v1/chat POST request received at:', new Date().toISOString());
+  const _startTime = Date.now();
 
   // Отключаем избыточное логирование для предотвращения EPIPE ошибок
   const enableDetailedLogs = false;
@@ -96,7 +87,6 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.text();
-    console.log('📨 [API] Body length:', body.length);
 
     if (!body.trim()) {
       throw new Error('Empty request body');
@@ -105,13 +95,17 @@ export async function POST(request: Request) {
     //console.log('📦 [API] Parsed JSON keys:', Object.keys(json));
     //console.log('📝 [API] User message text:', json.message?.parts?.[0]?.text?.substring(0, 100) + '...');
 
-    if (enableDetailedLogs) safeLog.log('📥 Received request body:', json);
+    if (enableDetailedLogs) {
+      safeLog.log('📥 Received request body:', json);
+    }
     try {
       // Пробуем стандартную схему
       requestBody = postRequestBodySchema.parse(json);
     } catch (e) {
       // Fallback: поддержка формы v5 из useChat (id, messages[], trigger)
-      if (enableDetailedLogs) safeLog.log('ℹ️ Falling back to v5 body adapter');
+      if (enableDetailedLogs) {
+        safeLog.log('ℹ️ Falling back to v5 body adapter');
+      }
       const id =
         typeof json?.id === 'string' &&
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -166,7 +160,9 @@ export async function POST(request: Request) {
     }
 
     const session = await getSessionFromRequest(request);
-    if (enableDetailedLogs) safeLog.log('👤 Session:', session?.user?.id);
+    if (enableDetailedLogs) {
+      safeLog.log('👤 Session:', session?.user?.id);
+    }
 
     const apiKey = request.headers.get('x-api-key');
     if (enableDetailedLogs) {
@@ -177,7 +173,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const isBotRequest = false;
+    const _isBotRequest = false;
 
     if (!session?.user) {
       console.error('❌ Unauthorized: No user session or API key');
@@ -187,9 +183,11 @@ export async function POST(request: Request) {
     }
 
     const userType: UserType = session.user.type;
-    if (enableDetailedLogs) safeLog.log('👤 User type:', userType);
+    if (enableDetailedLogs) {
+      safeLog.log('👤 User type:', userType);
+    }
 
-    const [messageCount, chat, previousMessages, userData, roomContext] =
+    const [messageCount, chat, previousMessages, userData, _roomContext] =
       await Promise.all([
         getMessageCountByUserId({ id: session.user.id, differenceInHours: 24 }),
         getChatById({ id }),
@@ -197,7 +195,9 @@ export async function POST(request: Request) {
         getUserById(session.user.id),
         roomId ? getRoomContext({ roomId, userId: session.user.id }) : null,
       ]);
-    if (enableDetailedLogs) safeLog.log('📊 Message count:', messageCount);
+    if (enableDetailedLogs) {
+      safeLog.log('📊 Message count:', messageCount);
+    }
 
     const userEntitlements = entitlementsByUserType[userType];
     const messageCountNum = typeof messageCount === 'number' ? messageCount : 0;
@@ -224,16 +224,25 @@ export async function POST(request: Request) {
     }
 
     if (!userData) {
-      if (enableDetailedLogs) safeLog.log('⚠️ User not found in database, creating...');
-      await db.insert(user).values({
-        id: session.user.id,
-        email: session.user.email || `user-${session.user.id}@unknown`,
-      }).onConflictDoNothing();
-      if (enableDetailedLogs) safeLog.log('✅ User created:', session.user.id);
+      if (enableDetailedLogs) {
+        safeLog.log('⚠️ User not found in database, creating...');
+      }
+      await db
+        .insert(user)
+        .values({
+          id: session.user.id,
+          email: session.user.email || `user-${session.user.id}@unknown`,
+        })
+        .onConflictDoNothing();
+      if (enableDetailedLogs) {
+        safeLog.log('✅ User created:', session.user.id);
+      }
     }
 
     if (!chat) {
-      if (enableDetailedLogs) safeLog.log('📝 Creating new chat');
+      if (enableDetailedLogs) {
+        safeLog.log('📝 Creating new chat');
+      }
       const title = await generateTitleFromUserMessage({
         message: { ...message, content: '' } as any,
       });
@@ -245,17 +254,17 @@ export async function POST(request: Request) {
         visibility: selectedVisibilityType,
         roomId,
       });
-    } else {
-      if (chat.userId !== session.user.id) {
-        console.error('❌ Forbidden: User does not own chat', {
-          chatUserId: chat.userId,
-          sessionUserId: session.user.id,
-        });
-        return new Response('Forbidden', { status: 403 });
-      }
+    } else if (chat.userId !== session.user.id) {
+      console.error('❌ Forbidden: User does not own chat', {
+        chatUserId: chat.userId,
+        sessionUserId: session.user.id,
+      });
+      return new Response('Forbidden', { status: 403 });
     }
 
-    if (enableDetailedLogs) safeLog.log('💬 Previous messages count:', previousMessages.length);
+    if (enableDetailedLogs) {
+      safeLog.log('💬 Previous messages count:', previousMessages.length);
+    }
 
     // ... (the rest of the original POST logic remains unchanged) ...
 
@@ -271,10 +280,10 @@ export async function POST(request: Request) {
   }
 }
 
-export async function GET(request: Request) {
+export async function GET(_request: Request) {
   return new Response('GET handler not fully migrated', { status: 501 });
 }
 
-export async function DELETE(request: Request) {
+export async function DELETE(_request: Request) {
   return new Response('DELETE handler not fully migrated', { status: 501 });
 }

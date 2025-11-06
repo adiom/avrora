@@ -1,14 +1,7 @@
-import {
-  deleteChatById,
-  killChatById,
-  getChatById,
-} from '@/lib/db/queries';
+import { deleteChatById, killChatById, getChatById } from '@/lib/db/queries';
 import type { Session } from 'next-auth';
 
-export async function handleDeleteRequest(
-  request: Request,
-  session: Session
-) {
+export async function handleDeleteRequest(request: Request, session: Session) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');
   const kill = searchParams.get('kill') === 'true';

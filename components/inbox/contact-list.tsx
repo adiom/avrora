@@ -72,11 +72,14 @@ export function ContactList({
             onClick={() => onSelectContact(contact.id)}
             className={cn(
               'w-full p-4 flex items-center gap-3 hover:bg-gradient-to-r hover:from-muted/30 hover:to-muted/50 transition-all duration-200 border-b border-border/30',
-              selectedContactId === contact.id && 'bg-gradient-to-r from-blue-500/10 to-purple-500/10 border-l-2 border-l-blue-500',
+              selectedContactId === contact.id &&
+                'bg-gradient-to-r from-blue-500/10 to-purple-500/10 border-l-2 border-l-blue-500',
             )}
           >
             <Avatar className="ring-2 ring-blue-500/20 shadow-md">
-              <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white font-semibold">{getInitials(contact)}</AvatarFallback>
+              <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white font-semibold">
+                {getInitials(contact)}
+              </AvatarFallback>
             </Avatar>
 
             <div className="flex-1 min-w-0 text-left">
@@ -85,7 +88,10 @@ export function ContactList({
                   {getContactName(contact)}
                 </p>
                 {contact.unreadCount > 0 && (
-                  <Badge variant="default" className="ml-2 shrink-0 bg-gradient-to-r from-blue-500 to-blue-600 shadow-md">
+                  <Badge
+                    variant="default"
+                    className="ml-2 shrink-0 bg-gradient-to-r from-blue-500 to-blue-600 shadow-md"
+                  >
                     {contact.unreadCount}
                   </Badge>
                 )}

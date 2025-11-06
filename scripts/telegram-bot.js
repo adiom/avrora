@@ -37,7 +37,9 @@ const __generator =
     let _ = {
       label: 0,
       sent: () => {
-        if (t[0] & 1) throw t[1];
+        if (t[0] & 1) {
+          throw t[1];
+        }
         return t[1];
       },
       trys: [],
@@ -63,8 +65,10 @@ const __generator =
       return (v) => step([n, v]);
     }
     function step(op) {
-      if (f) throw new TypeError('Generator is already executing.');
-      while ((g && ((g = 0), op[0] && (_ = 0)), _))
+      if (f) {
+        throw new TypeError('Generator is already executing.');
+      }
+      while ((g && ((g = 0), op[0] && (_ = 0)), _)) {
         try {
           if (
             ((f = 1),
@@ -76,9 +80,12 @@ const __generator =
                     ? y.throw || ((t = y.return) && t.call(y), 0)
                     : y.next) &&
               !(t = t.call(y, op[1])).done)
-          )
+          ) {
             return t;
-          if (((y = 0), t)) op = [op[0] & 2, t.value];
+          }
+          if (((y = 0), t)) {
+            op = [op[0] & 2, t.value];
+          }
           switch (op[0]) {
             case 0:
             case 1:
@@ -118,7 +125,9 @@ const __generator =
                 _.ops.push(op);
                 break;
               }
-              if (t[2]) _.ops.pop();
+              if (t[2]) {
+                _.ops.pop();
+              }
               _.trys.pop();
               continue;
           }
@@ -129,7 +138,10 @@ const __generator =
         } finally {
           f = t = 0;
         }
-      if (op[0] & 5) throw op[1];
+      }
+      if (op[0] & 5) {
+        throw op[1];
+      }
       return { value: op[0] ? op[1] : void 0, done: true };
     }
   });
@@ -150,7 +162,9 @@ const shouldLog = (level) =>
   LOG_LEVELS.indexOf(level) >= LOG_LEVELS.indexOf(envLogLevel);
 const ts = () => new Date().toISOString();
 const log = (level, message, meta) => {
-  if (!shouldLog(level)) return;
+  if (!shouldLog(level)) {
+    return;
+  }
   const line = meta
     ? ''.concat(message, ' | ').concat(JSON.stringify(meta))
     : message;
@@ -165,7 +179,9 @@ const log = (level, message, meta) => {
 };
 function requireEnv(name) {
   const value = process.env[name];
-  if (!value) throw new Error(''.concat(name, ' env var is required'));
+  if (!value) {
+    throw new Error(''.concat(name, ' env var is required'));
+  }
   return value;
 }
 function main() {
@@ -175,7 +191,6 @@ function main() {
     let botToken;
     let bot;
     let shutdown;
-    const _this = this;
     return __generator(this, (_a) => {
       switch (_a.label) {
         case 0:
@@ -190,7 +205,7 @@ function main() {
           bot = new telegraf_1.Telegraf(telegramToken);
           bot.use((0, telegraf_1.session)());
           bot.start((ctx) =>
-            __awaiter(_this, void 0, void 0, function () {
+            __awaiter(this, void 0, void 0, function () {
               let _a;
               return __generator(this, (_b) => {
                 switch (_b.label) {
@@ -223,7 +238,7 @@ function main() {
             }),
           );
           bot.help((ctx) =>
-            __awaiter(_this, void 0, void 0, function () {
+            __awaiter(this, void 0, void 0, function () {
               let _a;
               return __generator(this, (_b) => {
                 switch (_b.label) {
@@ -249,7 +264,7 @@ function main() {
           );
           // New dialog command
           bot.command('new', (ctx) =>
-            __awaiter(_this, void 0, void 0, function () {
+            __awaiter(this, void 0, void 0, function () {
               let chatId;
               let _a;
               return __generator(this, (_b) => {
@@ -276,7 +291,7 @@ function main() {
             }),
           );
           bot.on('text', (ctx) =>
-            __awaiter(_this, void 0, void 0, function () {
+            __awaiter(this, void 0, void 0, function () {
               let tgChatId;
               let sessionChatId;
               let chatId;
@@ -374,7 +389,7 @@ function main() {
           _a.sent();
           log('info', 'Telegram-бот запущен');
           shutdown = (signal) =>
-            __awaiter(_this, void 0, void 0, function () {
+            __awaiter(this, void 0, void 0, function () {
               return __generator(this, (_a) => {
                 switch (_a.label) {
                   case 0:

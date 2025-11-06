@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { category, content, importance, tags, context } = body;
 
-    if (!category || !content || !importance) {
+    if (!(category && content && importance)) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 },

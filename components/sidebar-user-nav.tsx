@@ -93,8 +93,6 @@ export function SidebarUserNav({ user }: { user: User }) {
                 className="w-full cursor-pointer"
                 onClick={() => {
                   if (status === 'loading') {
-                    console.log('toast', { type: 'error', description: 'Проверка статуса авторизации, пожалуйста, попробуйте снова!' });
-
                     return;
                   }
 

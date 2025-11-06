@@ -26,7 +26,7 @@ import { TrashIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Attachment, ChatMessage, AppUsage } from '@/lib/types/index';
 import type { Session } from 'next-auth';
-import type { RoomMeta } from '@/lib/types/room';
+import type { RoomMeta } from '@/lib/types/area';
 import { Artifact } from './artifact';
 import { Messages } from './messages';
 import { MultimodalInputV2 } from './multimodal-input-v2';
@@ -67,7 +67,9 @@ export default function Chat({
   const { mutate } = useSWRConfig();
 
   const [input, setInput] = useState<string>('');
-  const [usage, setUsage] = useState<AppUsage | undefined>(initialLastContext);
+  const [_usage, _setUsage] = useState<AppUsage | undefined>(
+    initialLastContext,
+  );
   const [showCreditCardAlert, setShowCreditCardAlert] = useState(false);
   const [currentModelId, setCurrentModelId] = useState(initialChatModel);
   const currentModelIdRef = useRef(currentModelId);
@@ -99,7 +101,7 @@ export default function Chat({
         console.error('❌ Chat error:', error);
         // TODO: не добавить toast notification
         alert(message);
-      } catch (e) {
+      } catch (_e) {
         console.error('❌ Unhandled chat error:', error);
       }
     },
@@ -139,8 +141,6 @@ export default function Chat({
       roomId: selectedRoomId,
     };
 
-    console.log('📤 Chat sendMessage payload:', requestBody);
-
     const mergedOptions = {
       ...options,
       body: requestBody,
@@ -167,35 +167,35 @@ export default function Chat({
     if (!query || querySentRef.current || messages.length > 0) {
       return;
     }
-    
-    querySentRef.current = true;
-      
-      const parts: any[] = [{ type: 'text', text: query }];
-      
-      // Добавляем attachments если есть
-      if (attachmentsParam) {
-        try {
-          const parsedAttachments = JSON.parse(decodeURIComponent(attachmentsParam));
-          const fileParts = parsedAttachments.map((att: any) => ({
-            type: 'file',
-            url: att.url,
-            mediaType: att.contentType,
-          }));
-          parts.push(...fileParts);
-        } catch (e) {
-          console.error('Failed to parse attachments:', e);
-        }
-      }
-      
-      console.log('📤 Sending initial query message:', query);
-      sendMessage({
-        id: generateUUID(),
-        role: 'user',
-        parts,
-      });
 
-      // Очистка URL
-      window.history.replaceState({}, '', `/chat/${id}`);
+    querySentRef.current = true;
+
+    const parts: any[] = [{ type: 'text', text: query }];
+
+    // Добавляем attachments если есть
+    if (attachmentsParam) {
+      try {
+        const parsedAttachments = JSON.parse(
+          decodeURIComponent(attachmentsParam),
+        );
+        const fileParts = parsedAttachments.map((att: any) => ({
+          type: 'file',
+          url: att.url,
+          mediaType: att.contentType,
+        }));
+        parts.push(...fileParts);
+      } catch (e) {
+        console.error('Failed to parse attachments:', e);
+      }
+    }
+    sendMessage({
+      id: generateUUID(),
+      role: 'user',
+      parts,
+    });
+
+    // Очистка URL
+    window.history.replaceState({}, '', `/chat/${id}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, attachmentsParam, id, messages.length]);
 
@@ -203,7 +203,9 @@ export default function Chat({
   const votes = undefined;
 
   const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const [selectedRoomId, setSelectedRoomId] = useState<string | undefined>(roomId);
+  const [selectedRoomId, setSelectedRoomId] = useState<string | undefined>(
+    roomId,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
   const isArtifactVisible = useArtifactSelector((state) => state.isVisible);
   const router = useRouter();
@@ -211,10 +213,10 @@ export default function Chat({
   const handleRoomChange = async (newRoomId: string | undefined) => {
     setSelectedRoomId(newRoomId);
 
-    // Если выбрана комната, добавляем чат в неё
+    // Если выбрана область, добавляем чат в неё
     if (newRoomId) {
       try {
-        const response = await fetch(`/api/rooms/${newRoomId}/items`, {
+        const response = await fetch(`/api/areas/${newRoomId}/items`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -226,10 +228,10 @@ export default function Chat({
         });
 
         if (!response.ok) {
-          console.error('Не удалось добавить чат в комнату');
+          console.error('Не удалось добавить чат в область');
         }
       } catch (error) {
-        console.error('Ошибка при добавлении чата в комнату:', error);
+        console.error('Ошибка при добавлении чата в область:', error);
       }
     }
   };

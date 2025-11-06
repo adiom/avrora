@@ -1,24 +1,22 @@
 import { getLanguageModelId } from '@/lib/ai/providers';
 
 export function createAnalyticsData(params: any) {
-  const { 
-    responseMessage, 
-    finalModelData, 
-    selectedChatModel, 
-    systemPrompt, 
-    streamingLatency, 
-    firstTokenTime, 
-    startTime, 
-    streamEndTime 
+  const {
+    responseMessage,
+    finalModelData,
+    selectedChatModel,
+    systemPrompt,
+    streamingLatency,
+    firstTokenTime,
+    startTime,
+    streamEndTime,
   } = params;
-  
+
   const modelData = finalModelData || {};
   const usage = modelData.usage || {};
 
   const totalTokens = Number(usage.totalTokens ?? 0);
-  const promptTokens = Number(
-    usage.promptTokens ?? usage.inputTokens ?? 0,
-  );
+  const promptTokens = Number(usage.promptTokens ?? usage.inputTokens ?? 0);
   const completionTokens = Number(
     usage.completionTokens ?? usage.outputTokens ?? 0,
   );
@@ -26,14 +24,12 @@ export function createAnalyticsData(params: any) {
   const cachedInputTokens = Number(usage.cachedInputTokens ?? 0);
 
   // Обрабатываем tool calls
-  const processedToolCalls = (modelData.toolCalls || []).map(
-    (tc: any) => ({
-      toolName: tc.toolName,
-      toolCallId: tc.toolCallId,
-      input: tc.input,
-      timestamp: new Date(),
-    }),
-  );
+  const processedToolCalls = (modelData.toolCalls || []).map((tc: any) => ({
+    toolName: tc.toolName,
+    toolCallId: tc.toolCallId,
+    input: tc.input,
+    timestamp: new Date(),
+  }));
 
   // Обрабатываем reasoning steps
   const reasoningSteps = modelData.reasoning
@@ -47,15 +43,13 @@ export function createAnalyticsData(params: any) {
     : [];
 
   // Обрабатываем sources
-  const processedSources = (modelData.sources || []).map(
-    (source: any) => ({
-      sourceType: source.sourceType || 'url',
-      id: source.id,
-      url: source.url,
-      title: source.title,
-      timestamp: new Date(),
-    }),
-  );
+  const processedSources = (modelData.sources || []).map((source: any) => ({
+    sourceType: source.sourceType || 'url',
+    id: source.id,
+    url: source.url,
+    title: source.title,
+    timestamp: new Date(),
+  }));
 
   return {
     modelId: selectedChatModel,
@@ -70,15 +64,11 @@ export function createAnalyticsData(params: any) {
     contextWindow: {
       maxOutputTokens: 128000,
       usedTokens: totalTokens,
-      utilizationPercent: Math.round(
-        (totalTokens / 128000) * 100,
-      ),
+      utilizationPercent: Math.round((totalTokens / 128000) * 100),
     },
     timing: {
       total: Math.round(streamEndTime - startTime),
-      firstToken: firstTokenTime
-        ? Math.round(firstTokenTime - startTime)
-        : 0,
+      firstToken: firstTokenTime ? Math.round(firstTokenTime - startTime) : 0,
       chunks: streamingLatency,
     },
     toolCalls: processedToolCalls,

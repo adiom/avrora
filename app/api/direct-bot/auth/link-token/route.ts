@@ -6,7 +6,7 @@ import { telegramLinkToken, user } from '@/lib/db/schema';
 import { eq, and, gt, isNull } from 'drizzle-orm';
 import { generateUUID } from '@/lib/utils';
 
-export async function POST(request: NextRequest) {
+export async function POST(_request: NextRequest) {
   try {
     const session = await auth();
     const database = db;

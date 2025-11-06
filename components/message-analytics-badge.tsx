@@ -21,7 +21,9 @@ export function MessageAnalyticsBadge({
 }: MessageAnalyticsBadgeProps) {
   const [open, setOpen] = useState(false);
 
-  if (!analytics) return null;
+  if (!analytics) {
+    return null;
+  }
 
   const contextPercent = analytics.contextWindowUtilizationPercent;
   const hasToolCalls = analytics.toolCalls && analytics.toolCalls.length > 0;
@@ -126,7 +128,8 @@ export function MessageAnalyticsBadge({
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">
-                    Использовано: {analytics.contextWindowUsedTokens.toLocaleString()} /{' '}
+                    Использовано:{' '}
+                    {analytics.contextWindowUsedTokens.toLocaleString()} /{' '}
                     {analytics.contextWindowMaxTokens.toLocaleString()}
                   </span>
                   <span

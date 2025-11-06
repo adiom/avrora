@@ -30,7 +30,6 @@ export async function generateSuggestionsFromInterests(): Promise<
     });
 
     if (interests.length === 0) {
-      console.log('Нет интересов для генерации предложений');
       return [];
     }
 
@@ -87,10 +86,6 @@ ${context}
       schema: SuggestionSchema,
       prompt,
     });
-
-    console.log(
-      `Сгенерировано ${result.object.suggestions.length} предложений на основе интересов Авроры`,
-    );
 
     return result.object.suggestions;
   } catch (error) {

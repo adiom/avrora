@@ -47,7 +47,9 @@ export default function AvroraMemoryPage() {
 
   // Удаление воспоминания
   const handleDelete = async (id: string) => {
-    if (!confirm('Удалить это воспоминание?')) return;
+    if (!confirm('Удалить это воспоминание?')) {
+      return;
+    }
 
     try {
       await fetch(`/api/avrora/memory?id=${id}`, { method: 'DELETE' });

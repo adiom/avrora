@@ -2,7 +2,7 @@ import { tool } from 'ai';
 import { z } from 'zod/v3';
 import { getInboxMessagesByContact } from '@/lib/db/queries';
 
-export const suggestInboxReplyTool = (userId: string) =>
+export const suggestInboxReplyTool = (_userId: string) =>
   tool({
     description:
       'Анализирует переписку с контактом в inbox и предлагает ответ. Используй этот инструмент, когда пользователь просит помочь ответить на сообщение.',

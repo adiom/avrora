@@ -46,8 +46,8 @@ function findPositionsInDoc(doc: Node, searchText: string): Position | null {
 
 export function projectWithPositions(
   doc: Node,
-  suggestions: Array<Suggestion>,
-): Array<UISuggestion> {
+  suggestions: Suggestion[],
+): UISuggestion[] {
   return suggestions.map((suggestion) => {
     const positions = findPositionsInDoc(doc, suggestion.originalText);
 
@@ -141,7 +141,9 @@ export const suggestionsPlugin = new Plugin({
     },
     apply(tr, state) {
       const newDecorations = tr.getMeta(suggestionsPluginKey);
-      if (newDecorations) return newDecorations;
+      if (newDecorations) {
+        return newDecorations;
+      }
 
       return {
         decorations: state.decorations.map(tr.mapping, tr.doc),

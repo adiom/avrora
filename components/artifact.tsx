@@ -77,11 +77,11 @@ function PureArtifact({
   setInput: (input: string) => void;
   status: UseChatHelpers<UIMessage>['status'];
   stop: UseChatHelpers<UIMessage>['stop'];
-  attachments: Array<Attachment>;
-  setAttachments: Dispatch<SetStateAction<Array<Attachment>>>;
-  messages: Array<UIMessage>;
+  attachments: Attachment[];
+  setAttachments: Dispatch<SetStateAction<Attachment[]>>;
+  messages: UIMessage[];
   setMessages: UseChatHelpers<UIMessage>['setMessages'];
-  votes: Array<Vote> | undefined;
+  votes: Vote[] | undefined;
   sendMessage: UseChatHelpers<UIMessage>['sendMessage'];
   handleSubmit?: any;
   regenerate: UseChatHelpers<UIMessage>['regenerate'];
@@ -94,7 +94,7 @@ function PureArtifact({
     data: documents,
     isLoading: isDocumentsFetching,
     mutate: mutateDocuments,
-  } = useSWR<Array<Document>>(
+  } = useSWR<Document[]>(
     artifact.documentId !== 'init' && artifact.status !== 'streaming'
       ? `/api/document?id=${artifact.documentId}`
       : null,
@@ -132,16 +132,20 @@ function PureArtifact({
 
   const handleContentChange = useCallback(
     (updatedContent: string) => {
-      if (!artifact) return;
+      if (!artifact) {
+        return;
+      }
 
-      mutate<Array<Document>>(
+      mutate<Document[]>(
         `/api/document?id=${artifact.documentId}`,
         async (currentDocuments) => {
-          if (!currentDocuments) return undefined;
+          if (!currentDocuments) {
+            return undefined;
+          }
 
           const currentDocument = currentDocuments.at(-1);
 
-          if (!currentDocument || !currentDocument.content) {
+          if (!currentDocument?.content) {
             setIsContentDirty(false);
             return currentDocuments;
           }
@@ -195,13 +199,19 @@ function PureArtifact({
   );
 
   function getDocumentContentById(index: number) {
-    if (!documents) return '';
-    if (!documents[index]) return '';
+    if (!documents) {
+      return '';
+    }
+    if (!documents[index]) {
+      return '';
+    }
     return documents[index].content ?? '';
   }
 
   const handleVersionChange = (type: 'next' | 'prev' | 'toggle' | 'latest') => {
-    if (!documents) return;
+    if (!documents) {
+      return;
+    }
 
     if (type === 'latest') {
       setCurrentVersionIndex(documents.length - 1);
@@ -516,12 +526,21 @@ function PureArtifact({
 }
 
 export const Artifact = memo(PureArtifact, (prevProps, nextProps) => {
-  if (prevProps.status !== nextProps.status) return false;
-  if (!equal(prevProps.votes, nextProps.votes)) return false;
-  if (prevProps.input !== nextProps.input) return false;
-  if (!equal(prevProps.messages, nextProps.messages.length)) return false;
-  if (prevProps.selectedVisibilityType !== nextProps.selectedVisibilityType)
+  if (prevProps.status !== nextProps.status) {
     return false;
+  }
+  if (!equal(prevProps.votes, nextProps.votes)) {
+    return false;
+  }
+  if (prevProps.input !== nextProps.input) {
+    return false;
+  }
+  if (!equal(prevProps.messages, nextProps.messages.length)) {
+    return false;
+  }
+  if (prevProps.selectedVisibilityType !== nextProps.selectedVisibilityType) {
+    return false;
+  }
 
   return true;
 });

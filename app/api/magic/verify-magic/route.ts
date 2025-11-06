@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
       .where(eq(user.email, tokenRecord.email))
       .limit(1);
 
-    let userId: string;
+    let _userId: string;
 
     if (users.length === 0) {
       // Создание нового пользователя
@@ -67,14 +67,9 @@ export async function GET(request: NextRequest) {
         })
         .returning({ id: user.id });
 
-      userId = newUsers[0].id;
-      console.log(
-        'Создан новый пользователь через Magic Link:',
-        tokenRecord.email,
-      );
+      _userId = newUsers[0].id;
     } else {
-      userId = users[0].id;
-      console.log('Авторизация существующего пользователя:', tokenRecord.email);
+      _userId = users[0].id;
     }
 
     // Помечаем токен как использованный

@@ -6,8 +6,8 @@ import Chat from '@/components/chat';
 import {
   getChatById,
   getMessagesByChatIdPaginated,
-  getRoomIdForChat,
-  getRoomMeta,
+  getAreaIdForChat,
+  getAreaMeta,
 } from '@/lib/db/queries';
 import DataStreamHandler from '@/components/data-stream-handler';
 import { DEFAULT_CHAT_MODEL } from '@/lib/ai/models';
@@ -15,7 +15,7 @@ import type { DBMessage } from '@/lib/db/schema';
 // import type { Attachment } from 'ai';
 import type { UIMessage } from '@/lib/types/messages';
 import { convertV4MessageToV5 } from '@/lib/convert-messages';
-import type { RoomMeta } from '@/lib/types/room';
+import type { AreaMeta } from '@/lib/types/area';
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,20 +36,20 @@ export default async function Page({
   if (!isValidUUID(id)) {
     notFound();
   }
-  
+
   const session = await auth();
 
   if (!session) {
     redirect('/api/auth/guest');
   }
-  
+
   let chat = await getChatById({ id });
-  
+
   // Если чат не существует, проверяем, есть ли query параметр
   // Если есть - значит это новый чат с главной страницы
   const resolvedSearchParams = await searchParams;
   const queryParam = resolvedSearchParams?.query;
-  
+
   if (!chat && queryParam) {
     // Новый чат будет создан автоматически через API при первом сообщении
     // Создаем временный объект для рендера страницы
@@ -79,34 +79,34 @@ export default async function Page({
   const ownerId = session.user?.id;
   const isOwner = ownerId === chat.userId;
 
-  const roomIdParam = resolvedSearchParams?.roomId;
-  const rawRoomId = Array.isArray(roomIdParam) ? roomIdParam[0] : roomIdParam;
+  const areaIdParam = resolvedSearchParams?.areaId;
+  const rawAreaId = Array.isArray(areaIdParam) ? areaIdParam[0] : areaIdParam;
 
-  let resolvedRoomId: string | undefined;
+  let resolvedAreaId: string | undefined;
 
-  if (isOwner && rawRoomId) {
-    resolvedRoomId = rawRoomId;
+  if (isOwner && rawAreaId) {
+    resolvedAreaId = rawAreaId;
   } else if (isOwner && ownerId) {
-    const roomIdFromDb = await getRoomIdForChat({
+    const areaIdFromDb = await getAreaIdForChat({
       chatId: id,
       userId: ownerId,
     });
 
-    if (roomIdFromDb) {
-      resolvedRoomId = roomIdFromDb;
+    if (areaIdFromDb) {
+      resolvedAreaId = areaIdFromDb;
     }
   }
 
-  let roomMeta: RoomMeta | undefined;
+  let areaMeta: AreaMeta | undefined;
 
-  if (isOwner && resolvedRoomId && ownerId) {
-    const roomMetaData = await getRoomMeta({
-      roomId: resolvedRoomId,
+  if (isOwner && resolvedAreaId && ownerId) {
+    const areaMetaData = await getAreaMeta({
+      areaId: resolvedAreaId,
       userId: ownerId,
     });
 
-    if (roomMetaData) {
-      roomMeta = roomMetaData;
+    if (areaMetaData) {
+      areaMeta = areaMetaData;
     }
   }
 
@@ -116,7 +116,7 @@ export default async function Page({
     limit: 10,
   });
 
-  function convertToUIMessages(messages: Array<DBMessage>): Array<UIMessage> {
+  function convertToUIMessages(messages: DBMessage[]): UIMessage[] {
     return messages.map((message, index) => {
       // Fallback для старых рядов без parts
       const rawParts = (message as any).parts;
@@ -156,8 +156,8 @@ export default async function Page({
           isReadonly={!isOwner}
           session={session}
           autoResume={true}
-          roomMeta={roomMeta}
-          roomId={resolvedRoomId}
+          areaMeta={areaMeta}
+          areaId={resolvedAreaId}
         />
         <DataStreamHandler id={id} />
       </>
@@ -174,8 +174,8 @@ export default async function Page({
         isReadonly={!isOwner}
         session={session}
         autoResume={true}
-        roomMeta={roomMeta}
-        roomId={resolvedRoomId}
+        areaMeta={areaMeta}
+        areaId={resolvedAreaId}
       />
       <DataStreamHandler id={id} />
     </>

@@ -8,14 +8,17 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { 
-  FileText, 
+import {
+  FileText,
   ArrowRight,
   AlertTriangle,
   CheckCircle,
-  RefreshCw
+  RefreshCw,
 } from 'lucide-react';
-import { getAvroraNotesCount, migrateNotesToEmbeddings } from '@/lib/actions/admin';
+import {
+  getAvroraNotesCount,
+  migrateNotesToEmbeddings,
+} from '@/lib/actions/admin';
 
 interface AvroraNotesCardProps {
   brief?: boolean;
@@ -24,7 +27,7 @@ interface AvroraNotesCardProps {
 export async function AvroraNotesCard({ brief = false }: AvroraNotesCardProps) {
   let notesCount = 0;
   let error = null;
-  
+
   try {
     notesCount = await getAvroraNotesCount();
   } catch (err) {
@@ -60,17 +63,18 @@ export async function AvroraNotesCard({ brief = false }: AvroraNotesCardProps) {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        
+
         {hasNotes ? (
           <div className="space-y-4">
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
-                {notesCount} notes found. These were saved when embedding API was unavailable.
-                You can migrate them to memory with embeddings when API is working.
+                {notesCount} notes found. These were saved when embedding API
+                was unavailable. You can migrate them to memory with embeddings
+                when API is working.
               </AlertDescription>
             </Alert>
-            
+
             <div className="flex items-center justify-between p-4 border rounded-lg">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-muted text-yellow-600">
@@ -89,7 +93,7 @@ export async function AvroraNotesCard({ brief = false }: AvroraNotesCardProps) {
                 <Badge variant="default">Memory</Badge>
               </div>
             </div>
-            
+
             {!brief && (
               <form
                 action={async () => {
@@ -103,19 +107,15 @@ export async function AvroraNotesCard({ brief = false }: AvroraNotesCardProps) {
                 }}
                 className="flex gap-2"
               >
-                <Button 
-                  type="submit" 
+                <Button
+                  type="submit"
                   className="flex items-center gap-2"
                   variant="default"
                 >
                   <RefreshCw className="h-4 w-4" />
                   Migrate to Embeddings
                 </Button>
-                <Button 
-                  type="button"
-                  variant="outline"
-                  disabled
-                >
+                <Button type="button" variant="outline" disabled>
                   Test API First
                 </Button>
               </form>
@@ -132,7 +132,7 @@ export async function AvroraNotesCard({ brief = false }: AvroraNotesCardProps) {
             </div>
           </div>
         )}
-        
+
         {brief && hasNotes && (
           <div className="text-center">
             <p className="text-xs text-muted-foreground">

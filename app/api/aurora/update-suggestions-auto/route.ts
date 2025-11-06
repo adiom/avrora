@@ -27,8 +27,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log('🤖 Avrora обновляет предложения на основе своих интересов...');
-
     // Генерируем предложения на основе интересов
     const suggestions = await generateSuggestionsFromInterests();
 
@@ -41,8 +39,6 @@ export async function POST(request: NextRequest) {
 
     // Создаем новый набор предложений
     const newSuggestions = await createSuggestionSet(suggestions);
-
-    console.log(`✅ Avrora обновила ${newSuggestions.length} предложений`);
 
     return NextResponse.json({
       message: 'Предложения успешно обновлены на основе интересов Авроры',

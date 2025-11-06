@@ -89,11 +89,7 @@ export async function handleUserMessage(
   let chatLogFile = state.chat_log_file;
 
   // Если лога нет, создаем новый чат автоматически
-  if (!chatLogFile || !(await chatLogExists(chatLogFile))) {
-    console.log(
-      `Чат для пользователя ${telegramId} не найден. Создаю новый чат.`,
-    );
-
+  if (!(chatLogFile && (await chatLogExists(chatLogFile)))) {
     const newAvroraChatId = generateUUID();
     chatLogFile = await createChatLog(telegramId, chatId);
 
@@ -274,8 +270,6 @@ export async function handleUserMessage(
     return;
   }
 
-  console.log(`User ${telegramId} sent message (${messageType}): ${userInput}`);
-
   // Получаем пользователя по Telegram ID для проверки привязки
   const user = await getUserByTelegramId(telegramId);
   if (!user) {
@@ -312,8 +306,6 @@ export async function handleUserMessage(
     // Заменяем слова и убираем двойные переносы строк
     botReply = replaceWords(botReply);
     botReply = botReply.replace(/\n\n/g, '\n');
-
-    console.log('Avrora reply:', botReply);
 
     // Логируем ответ бота
     if (chatLogFile) {

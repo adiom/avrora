@@ -125,7 +125,9 @@ export function InterestsGraph({ interests }: InterestsGraphProps) {
                 const fromNode = nodes.find((n) => n.id === edge.from);
                 const toNode = nodes.find((n) => n.id === edge.to);
 
-                if (!fromNode || !toNode) return null;
+                if (!(fromNode && toNode)) {
+                  return null;
+                }
 
                 const isHighlighted =
                   selectedNode === edge.from ||

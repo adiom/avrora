@@ -229,7 +229,7 @@ export function GenerateSuggestions({
                 <div className="grid gap-1">
                   {status.result.suggestions
                     .slice(0, 3)
-                    .map((suggestion, index) => (
+                    .map((suggestion, _index) => (
                       <div
                         key={`${suggestion.title}-${suggestion.label}`}
                         className="text-xs p-2 bg-muted/50 rounded border-l-2 border-primary/20"

@@ -3,7 +3,11 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MessageBlock } from '@/components/message-block';
-import type { MessageAuthor, MessageContent, MessageMeta } from '@/lib/types/messages';
+import type {
+  MessageAuthor,
+  MessageContent,
+  MessageMeta,
+} from '@/lib/types/messages';
 import {
   Dialog,
   DialogContent,
@@ -27,34 +31,28 @@ export function MessageBlockClient({
   meta,
   userId,
 }: MessageBlockClientProps) {
-  const router = useRouter();
+  const _router = useRouter();
   const [showRoomDialog, setShowRoomDialog] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [_isLoading, _setIsLoading] = useState(false);
 
   const handleAddToRoom = async () => {
     if (!userId) {
-      console.log('[error] Необходимо авторизоваться');
       return;
     }
-    
+
     setShowRoomDialog(true);
     // TODO: Показать список комнат и добавить
   };
 
   const handleMove = async () => {
     if (!userId) {
-      console.log('[error] Необходимо авторизоваться');
       return;
     }
-    
-    // TODO: реализовать перемещение между контекстами
-    console.log('[info] Функция перемещения в разработке');
   };
 
   const handleCopyLink = () => {
     const url = `${window.location.origin}/avrora/message/${uuid}`;
     navigator.clipboard.writeText(url);
-    console.log('[success] Ссылка скопирована');
   };
 
   return (
@@ -86,4 +84,3 @@ export function MessageBlockClient({
     </>
   );
 }
-

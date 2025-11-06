@@ -16,7 +16,10 @@ import { buildArtifactBrief } from '@/lib/ai/brief';
 import type { Session } from 'next-auth';
 import type { UIMessage } from '@/lib/types/messages';
 
-export function createToolsConfig(session: Session, uiMessages: UIMessage[] = []) {
+export function createToolsConfig(
+  session: Session,
+  uiMessages: UIMessage[] = [],
+) {
   return {
     getWeather,
     parseUrl: parseUrl({ session }),
