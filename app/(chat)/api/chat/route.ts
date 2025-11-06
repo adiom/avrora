@@ -26,6 +26,7 @@ import { createDocument } from '@/lib/ai/tools/create-document';
 import { updateDocument } from '@/lib/ai/tools/update-document';
 import { requestSuggestions } from '@/lib/ai/tools/request-suggestions';
 import { getWeather } from '@/lib/ai/tools/get-weather';
+import { createSuperArtifact } from '@/lib/ai/tools/create-super-artifact-simple';
 // import { parseUrl } from '@/lib/ai/tools/parse-url';
 import { isProductionEnvironment } from '@/lib/constants';
 // import { mcpDeepresearch } from '@/lib/ai/tools/mcp-deepresearch';
@@ -726,6 +727,18 @@ export async function POST(request: Request) {
       addToAvroraMemory: addToAvroraMemory(),
       searchMemory: searchMemory({ userId: session.user.id }),
       searchAvroraMemory: searchAvroraMemory(),
+
+      // SuperArtifact tool (новая система артефактов)
+      createSuperArtifact: createSuperArtifact({
+        session,
+        defaultBrief: buildArtifactBrief(
+          uiMessages
+            .slice(-8)
+            .map((m) => ({ role: m.role, parts: m.parts ?? [] })),
+        ),
+      }),
+
+      // Старые артефакты (будут удалены после миграции)
       createDocument: createDocument({
         session,
         defaultBrief: buildArtifactBrief(
@@ -736,6 +749,7 @@ export async function POST(request: Request) {
       }),
       updateDocument: updateDocument({ session }),
       requestSuggestions: requestSuggestions({ session }),
+
       updateSuggestions: updateSuggestionsTool,
       generateInterestsFromMemory,
       //exploreCodebase: exploreCodebaseTool,
@@ -750,11 +764,16 @@ export async function POST(request: Request) {
     const _allToolsList = Object.keys(toolsConfig);
     logModuleSummary();
 
+    // Определяем, является ли модель reasoning-моделью
+    const isReasoningModel = selectedChatModel.includes('reasoning') ||
+                            selectedChatModel.includes('gpt-5');
+
     const result = streamText({
       model: myProvider.languageModel(selectedChatModel),
       system: systemPrompt,
       messages: convertToModelMessages(uiMessages as any),
-      temperature: 0.7, // Добавляем температуру для более естественных ответов
+      // Temperature не поддерживается для reasoning моделей
+      ...(isReasoningModel ? {} : { temperature: 0.7 }),
       // Multi-step calls: модель может вызывать tools и потом суммировать результат
       stopWhen: stepCountIs(5), // Максимум 5 шагов (tool calls + responses)
       onChunk: () => {

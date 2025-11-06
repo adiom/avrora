@@ -88,22 +88,30 @@ export function MessagePortalWrapper({
         break;
       }
       case 'fork': {
-        if (!userId) {
-          notify('error', 'Необходимо авторизоваться');
-          return;
+        // Для публичных сообщений - создать новый чат на основе этого сообщения
+        const messageText = content.text || content.parts?.find((p: any) => p.type === 'text')?.text || '';
+        
+        if (messageText) {
+          // Копируем текст сообщения в буфер
+          navigator.clipboard.writeText(messageText).then(() => {
+            notify('success', 'Текст сообщения скопирован! Создайте новый чат и вставьте его.');
+          }).catch(() => {
+            notify('error', 'Не удалось скопировать текст');
+          });
+          
+          // Через 2 секунды предлагаем перейти к созданию чата
+          setTimeout(() => {
+            if (confirm('Хотите создать новый чат с этим сообщением?')) {
+              // Перенаправляем на главную страницу чатов
+              router.push('/');
+            }
+          }, 2000);
+        } else {
+          notify('info', 'Нечего копировать - сообщение не содержит текста');
         }
-        notify('info', 'Форк сообщения в разработке');
         break;
       }
-      case 'add-to-area': {
-        if (!userId) {
-          notify('error', 'Необходимо авторизоваться');
-          return;
-        }
-        setShowAreaDialog(true);
-        loadAvailableAreas();
-        break;
-      }
+      
       default: {
       }
     }
@@ -123,25 +131,6 @@ export function MessagePortalWrapper({
     }
   };
 
-  const _addToArea = async (areaId: string) => {
-    try {
-      const response = await fetch(`/api/messages/${uuid}/areas`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ areaId }),
-      });
-
-      if (response.ok) {
-        notify('success', 'Добавлено в комнату');
-        setShowAreaDialog(false);
-        router.refresh();
-      } else {
-        notify('error', 'Не удалось добавить в комнату');
-      }
-    } catch (_error) {
-      notify('error', 'Ошибка при добавлении в комнату');
-    }
-  };
 
   return (
     <>
@@ -183,26 +172,7 @@ export function MessagePortalWrapper({
         </DialogContent>
       </Dialog>
 
-      {/* Add to Area Dialog */}
-      <Dialog open={showAreaDialog} onOpenChange={setShowAreaDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Добавить в комнату</DialogTitle>
-            <DialogDescription>
-              Выберите комнату для добавления сообщения
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            {isLoading ? (
-              <p className="text-muted-foreground">Загрузка комнат...</p>
-            ) : (
-              <p className="text-muted-foreground">
-                Список комнат появится здесь
-              </p>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      
     </>
   );
 }

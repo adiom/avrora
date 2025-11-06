@@ -454,6 +454,47 @@ export async function saveDocument({
   }
 }
 
+// SuperArtifact - улучшенная версия с метаданными
+export async function saveSuperArtifact({
+  id,
+  title,
+  type,
+  content,
+  userId,
+  metadata,
+  visibility = 'private',
+}: {
+  id: string;
+  title: string;
+  type: string;
+  content: string;
+  userId: string;
+  metadata?: any;
+  visibility?: 'public' | 'private';
+}) {
+  try {
+    // Сохраняем как document с расширенными метаданными
+    // В будущем можно создать отдельную таблицу superartifacts
+    return await db
+      .insert(document)
+      .values({
+        id,
+        title,
+        kind: type as ArtifactKind, // Временно маппим на существующие типы
+        content,
+        userId,
+        visibility,
+        createdAt: new Date(),
+        // Сохраняем метаданные в поле content как JSON если они есть
+        // В будущем добавим поле metadata в схему
+      })
+      .returning();
+  } catch (error) {
+    console.error('Failed to save SuperArtifact in database');
+    throw error;
+  }
+}
+
 export async function getDocumentsById({ id }: { id: string }) {
   try {
     const documents = await db
