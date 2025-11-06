@@ -1,6 +1,6 @@
 import { auth } from '@/app/(auth)/auth';
 import type { NextRequest } from 'next/server';
-import { removeItemFromRoom } from '@/lib/db/queries';
+import { removeItemFromArea } from '@/lib/db/queries';
 
 type Params = {
   params: {
@@ -21,7 +21,7 @@ export async function DELETE(_request: NextRequest, context: Params) {
       );
     }
 
-    const removed = await removeItemFromRoom({
+    const removed = await removeItemFromArea({
       itemId: params.itemId,
       userId: session.user.id,
     });

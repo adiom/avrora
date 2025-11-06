@@ -10,7 +10,7 @@ import {
   getUserById,
   saveChat,
   saveMessages,
-  getRoomContext,
+  getAreaContext,
   saveMessageAnalytics,
 } from '@/lib/db/queries';
 import { generateUUID } from '@/lib/utils';
@@ -55,18 +55,18 @@ export async function handlePostRequest(
     return new Response('Invalid request body', { status: 400 });
   }
 
-  const { id, message, selectedChatModel, selectedVisibilityType, roomId } =
+  const { id, message, selectedChatModel, selectedVisibilityType, areaId } =
     requestBody;
   const userType: UserType = session.user.type;
 
   // Параллельные вызовы к БД для уменьшения задержки
-  const [messageCount, chat, previousMessages, userData, roomContext] =
+  const [messageCount, chat, previousMessages, userData, areaContext] =
     await Promise.all([
       getMessageCountByUserId({ id: session.user.id, differenceInHours: 24 }),
       getChatById({ id }),
       getMessagesByChatId({ id }),
       getUserById(session.user.id),
-      roomId ? getRoomContext({ roomId, userId: session.user.id }) : null,
+      areaId ? getAreaContext({ areaId, userId: session.user.id }) : null,
     ]);
 
   // Проверка лимитов
@@ -95,7 +95,7 @@ export async function handlePostRequest(
       chat,
       message,
       selectedVisibilityType,
-      roomId,
+      areaId,
     });
   } catch (error) {
     console.error('❌ Error ensuring chat exists:', error);
@@ -129,7 +129,7 @@ export async function handlePostRequest(
     selectedChatModel,
     requestHints,
     userName: userData?.name || undefined,
-    roomContext,
+    areaContext,
     features: {
       artifacts: true,
       memory: true,
@@ -231,7 +231,7 @@ function adaptV5Body(json: any): PostRequestBody {
       json?.selectedVisibilityType === 'private'
         ? json.selectedVisibilityType
         : 'private',
-    roomId: typeof json?.roomId === 'string' ? json.roomId : undefined,
+    areaId: typeof json?.areaId === 'string' ? json.areaId : undefined,
   } satisfies Record<string, unknown>;
 
   return postRequestBodySchema.parse(adapted);
@@ -243,7 +243,7 @@ async function ensureChatExists({
   chat,
   message,
   selectedVisibilityType,
-  roomId,
+  areaId,
 }: any) {
   // Ensure user exists in database
   const userData = await getUserById(session.user.id);
@@ -267,7 +267,7 @@ async function ensureChatExists({
       userId: session.user.id,
       title,
       visibility: selectedVisibilityType,
-      roomId,
+      areaId,
     });
   } else if (chat.userId !== session.user.id) {
     throw new Error('Forbidden: User does not own chat');

@@ -197,13 +197,13 @@ export const systemPrompt = ({
   selectedChatModel,
   requestHints,
   userName,
-  roomContext,
+  areaContext,
 }: {
   selectedChatModel: string;
   requestHints: RequestHints;
   userName?: string;
-  roomContext?: {
-    room: {
+  areaContext?: {
+    area: {
       id: string;
       name: string;
       description?: string | null;
@@ -249,22 +249,22 @@ export const systemPrompt = ({
   }
 
   // Добавляем контекст комнаты
-  if (roomContext) {
-    const roomInfo = `🏠 **СИСТЕМНАЯ РОЛЬ КОМНАТЫ:**
+  if (areaContext) {
+    const areaInfo = `🏠 **СИСТЕМНАЯ РОЛЬ КОМНАТЫ:**
 ${
-  roomContext.room.description
-    ? `Ты находишься в проектной комнате "${roomContext.room.name}"${roomContext.room.icon ? ` ${roomContext.room.icon}` : ''}. 
+  areaContext.area.description
+    ? `Ты находишься в проектной комнате "${areaContext.area.name}"${areaContext.area.icon ? ` ${areaContext.area.icon}` : ''}. 
 
-${roomContext.room.description}
+${areaContext.area.description}
 
 Это твоя системная роль - действуй в соответствии с назначением этой комнаты и помогай пользователю в рамках данного проекта.`
-    : `Ты находишься в проектной комнате "${roomContext.room.name}"${roomContext.room.icon ? ` ${roomContext.room.icon}` : ''}. Помогай пользователю в рамках данного проекта.`
+    : `Ты находишься в проектной комнате "${areaContext.area.name}"${areaContext.area.icon ? ` ${areaContext.area.icon}` : ''}. Помогай пользователю в рамках данного проекта.`
 }
 
 📝 **Другие чаты в этой комнате:**
 ${
-  roomContext.chats.length > 0
-    ? roomContext.chats
+  areaContext.chats.length > 0
+    ? areaContext.chats
         .map(
           (chat) =>
             `- "${chat.title}" (${chat.visibility === 'private' ? 'приватный' : 'публичный'})`,
@@ -275,8 +275,8 @@ ${
 
 📄 **Документы в этой комнате:**
 ${
-  roomContext.documents.length > 0
-    ? roomContext.documents
+  areaContext.documents.length > 0
+    ? areaContext.documents
         .map((doc) => `- "${doc.title}" (${doc.kind})`)
         .join('\n')
     : 'Пока нет документов'
@@ -284,7 +284,7 @@ ${
 
 Используй эту информацию для более контекстных ответов и ссылайся на связанные материалы когда это уместно.`;
 
-    sections.push(roomInfo);
+    sections.push(areaInfo);
   }
 
   // Добавляем текущую дату

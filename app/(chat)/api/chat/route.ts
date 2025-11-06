@@ -17,7 +17,7 @@ import {
   getUserById,
   saveChat,
   saveMessages,
-  getRoomContext,
+  getAreaContext,
   saveMessageAnalytics,
   getUserMcpModules,
 } from '@/lib/db/queries';
@@ -168,7 +168,7 @@ export async function POST(request: Request) {
           json?.selectedVisibilityType === 'private'
             ? json.selectedVisibilityType
             : 'private',
-        roomId: typeof json?.roomId === 'string' ? json.roomId : undefined,
+        areaId: typeof json?.areaId === 'string' ? json.areaId : undefined,
       } satisfies Record<string, unknown>;
 
       requestBody = postRequestBodySchema.parse(adapted);
@@ -179,7 +179,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { id, message, selectedChatModel, selectedVisibilityType, roomId } =
+    const { id, message, selectedChatModel, selectedVisibilityType, areaId } =
       requestBody;
     if (enableDetailedLogs) {
       safeLog.log('🤖 Processing request:', {
@@ -220,13 +220,13 @@ export async function POST(request: Request) {
     }
 
     // Parallelize independent DB calls for lower latency
-    const [messageCount, chat, previousMessages, userData, roomContext] =
+    const [messageCount, chat, previousMessages, userData, areaContext] =
       await Promise.all([
         getMessageCountByUserId({ id: session.user.id, differenceInHours: 24 }),
         getChatById({ id }),
         getMessagesByChatId({ id }),
         getUserById(session.user.id),
-        roomId ? getRoomContext({ roomId, userId: session.user.id }) : null,
+        areaId ? getAreaContext({ areaId, userId: session.user.id }) : null,
       ]);
     if (enableDetailedLogs) {
       safeLog.log('📊 Message count:', messageCount);
@@ -287,7 +287,7 @@ export async function POST(request: Request) {
         userId: session.user.id,
         title,
         visibility: selectedVisibilityType,
-        roomId,
+        areaId,
       });
     } else if (chat.userId !== session.user.id) {
       console.error('❌ Forbidden: User does not own chat', {
@@ -621,7 +621,7 @@ export async function POST(request: Request) {
       selectedChatModel,
       requestHints,
       userName: userData?.name || undefined,
-      roomContext,
+      areaContext,
       features,
     });
 

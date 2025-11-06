@@ -85,12 +85,12 @@ interface MultimodalInputV2Props {
   sendMessage: UseChatHelpers<UIMessage>['sendMessage'];
   className?: string;
   selectedVisibilityType: VisibilityType;
-  roomId?: string;
+  areaId?: string;
   selectedModelId: string;
   setSelectedModelId: (modelId: string) => void;
   session: Session;
   isHomePage?: boolean;
-  onRoomChange?: (roomId: string | undefined) => void;
+  onAreaChange?: (areaId: string | undefined) => void;
 }
 
 export function MultimodalInputV2({
@@ -106,18 +106,18 @@ export function MultimodalInputV2({
   sendMessage,
   className,
   selectedVisibilityType,
-  roomId,
+  areaId,
   selectedModelId,
   setSelectedModelId,
   session,
   isHomePage = false,
-  onRoomChange,
+  onAreaChange,
 }: MultimodalInputV2Props) {
   const router = useRouter();
   const [isDragging, setIsDragging] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
-  const [selectedRoomId, setSelectedRoomId] = useState<string | undefined>(
-    roomId,
+  const [selectedAreaId, setSelectedAreaId] = useState<string | undefined>(
+    areaId,
   );
   const userType = session?.user?.type || 'guest';
   const { availableChatModelIds } = entitlementsByUserType[userType];
@@ -150,13 +150,13 @@ export function MultimodalInputV2({
     [setSelectedModelId],
   );
 
-  const handleRoomSelect = useCallback(
-    (newRoomId: string) => {
-      const finalRoomId = newRoomId === 'none' ? undefined : newRoomId;
-      setSelectedRoomId(finalRoomId);
-      onRoomChange?.(finalRoomId);
+  const handleAreaSelect = useCallback(
+    (newAreaId: string) => {
+      const finalAreaId = newAreaId === 'none' ? undefined : newAreaId;
+      setSelectedAreaId(finalAreaId);
+      onAreaChange?.(finalAreaId);
     },
-    [onRoomChange],
+    [onAreaChange],
   );
 
   const handleDragOver = useCallback((e: DragEvent) => {
@@ -323,9 +323,9 @@ export function MultimodalInputV2({
             urlParams.set('attachments', JSON.stringify(allAttachments));
           }
 
-          // Добавляем roomId если выбран
-          if (selectedRoomId) {
-            urlParams.set('roomId', selectedRoomId);
+          // Добавляем areaId если выбран
+          if (selectedAreaId) {
+            urlParams.set('areaId', selectedAreaId);
           }
 
           router.push(`/chat/${newChatId}?${urlParams.toString()}`);
@@ -348,7 +348,7 @@ export function MultimodalInputV2({
         sendMessage(uiMessage, {
           body: {
             selectedChatModel: selectedModelId,
-            roomId: selectedRoomId,
+            areaId: selectedAreaId,
           },
         });
       } catch (error) {
@@ -361,7 +361,7 @@ export function MultimodalInputV2({
       sendMessage,
       isHomePage,
       router,
-      selectedRoomId,
+      selectedAreaId,
     ],
   );
 
@@ -528,8 +528,8 @@ export function MultimodalInputV2({
                     {/* Area Selector */}
                     <div className="flex items-center">
                       <Select
-                        value={selectedRoomId ?? 'none'}
-                        onValueChange={handleRoomSelect}
+                        value={selectedAreaId ?? 'none'}
+                        onValueChange={handleAreaSelect}
                       >
                         <SelectTrigger className="bg-white/60 dark:bg-slate-700 border-orange-200/50 dark:border-slate-600 text-slate-800 dark:text-white hover:bg-orange-50/50 dark:hover:bg-slate-600 text-xs rounded-full px-3 h-8 min-w-[120px] transition-all duration-300">
                           <div className="flex items-center gap-2">

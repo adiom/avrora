@@ -130,7 +130,7 @@ export function MessageThread({
             timestamp={message.createdAt}
             generatedByAvrora={message.generatedByAvrora}
             showSaveButton={true}
-            onSaveToRoom={() => {}}
+            onSaveToArea={() => {}}
           />
         ))}
         <div ref={messagesEndRef} />

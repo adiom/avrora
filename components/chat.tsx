@@ -26,7 +26,7 @@ import { TrashIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Attachment, ChatMessage, AppUsage } from '@/lib/types/index';
 import type { Session } from 'next-auth';
-import type { RoomMeta } from '@/lib/types/area';
+import type { AreaMeta } from '@/lib/types/area';
 import { Artifact } from './artifact';
 import { Messages } from './messages';
 import { MultimodalInputV2 } from './multimodal-input-v2';
@@ -43,8 +43,8 @@ export default function Chat({
   autoResume,
   initialLastContext,
   session,
-  roomMeta,
-  roomId,
+  areaMeta,
+  areaId,
   hideHeader = false,
 }: {
   id: string;
@@ -55,8 +55,8 @@ export default function Chat({
   autoResume: boolean;
   initialLastContext?: AppUsage;
   session: Session;
-  roomMeta?: RoomMeta | null;
-  roomId?: string;
+  areaMeta?: AreaMeta | null;
+  areaId?: string;
   hideHeader?: boolean;
 }) {
   const { visibilityType } = useChatVisibility({
@@ -116,7 +116,7 @@ export default function Chat({
     regenerate,
   } = chat as UseChatHelpers<ChatMessage>;
 
-  // Обертка для sendMessage с передачей roomId
+  // Обертка для sendMessage с передачей areaId
   const sendMessage: UseChatHelpers<ChatMessage>['sendMessage'] = async (
     message,
     options,
@@ -138,7 +138,7 @@ export default function Chat({
       selectedChatModel:
         (options?.body as any)?.selectedChatModel || currentModelIdRef.current,
       selectedVisibilityType: visibilityType,
-      roomId: selectedRoomId,
+      areaId: selectedAreaId,
     };
 
     const mergedOptions = {
@@ -203,20 +203,20 @@ export default function Chat({
   const votes = undefined;
 
   const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const [selectedRoomId, setSelectedRoomId] = useState<string | undefined>(
-    roomId,
+  const [selectedAreaId, setSelectedAreaId] = useState<string | undefined>(
+    areaId,
   );
   const [isDeleting, setIsDeleting] = useState(false);
   const isArtifactVisible = useArtifactSelector((state) => state.isVisible);
   const router = useRouter();
 
-  const handleRoomChange = async (newRoomId: string | undefined) => {
-    setSelectedRoomId(newRoomId);
+  const handleAreaChange = async (newAreaId: string | undefined) => {
+    setSelectedAreaId(newAreaId);
 
     // Если выбрана область, добавляем чат в неё
-    if (newRoomId) {
+    if (newAreaId) {
       try {
-        const response = await fetch(`/api/areas/${newRoomId}/items`, {
+        const response = await fetch(`/api/areas/${newAreaId}/items`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -336,13 +336,13 @@ export default function Chat({
               setMessages={setMessages}
               status={status}
               stop={stop}
-              roomId={selectedRoomId}
+              areaId={selectedAreaId}
               selectedModelId={currentModelId}
               setSelectedModelId={(modelId: string) => {
                 setCurrentModelId(modelId);
               }}
               session={session}
-              onRoomChange={handleRoomChange}
+              onAreaChange={handleAreaChange}
             />
           </div>
         )}

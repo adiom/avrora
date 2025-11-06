@@ -29,7 +29,7 @@ inbox-bot/
 │       ├── send/            # Send message via user's bot
 │       ├── suggest-reply/   # AI-generated reply suggestions
 │       ├── import-chat/     # Import Telegram chat to Avrora
-│       └── save-to-room/    # Save message to room
+│       └── save-to-area/    # Save message to area
 ├── inbox/
 │   └── page.tsx         # Main inbox UI
 └── README.md            # This file
@@ -128,10 +128,10 @@ inbox-bot/
 - **Purpose**: Import inbox conversation into Avrora chat
 - **Authentication**: NextAuth session required
 
-#### Save to Room
-- **Path**: `/api/inbox-bot/crm/save-to-room`
+#### Save to Area
+- **Path**: `/api/inbox-bot/crm/save-to-area`
 - **Method**: POST
-- **Purpose**: Link inbox message to a room
+- **Purpose**: Link inbox message to a area
 - **Authentication**: NextAuth session required
 
 ## Database Schema

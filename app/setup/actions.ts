@@ -86,7 +86,7 @@ async function clearDatabaseWithUrl(url: string): Promise<void> {
       'Suggestion',
       'AvroraSuggestion',
       'Stream',
-      'RoomItem',
+      'AreaItem',
       'Area',
       'Chat',
       'TelegramLinkToken',

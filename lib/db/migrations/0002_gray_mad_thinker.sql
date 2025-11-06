@@ -1,7 +1,7 @@
 -- Custom SQL migration file, put your code below! --
 
--- Step 1: Rename Room table to Area and modify structure
-ALTER TABLE "Room" RENAME TO "Area";
+-- Step 1: Rename Area table to Area and modify structure
+ALTER TABLE "Area" RENAME TO "Area";
 ALTER TABLE "Area" ADD COLUMN "type" varchar NOT NULL DEFAULT 'personal';
 ALTER TABLE "Area" ADD COLUMN "maxParticipants" integer NOT NULL DEFAULT 5;
 ALTER TABLE "Area" ADD COLUMN "avroraSettings" json;
@@ -15,9 +15,9 @@ CREATE TABLE IF NOT EXISTS "AreaParticipant" (
 	"joinedAt" timestamp DEFAULT now() NOT NULL
 );
 
--- Step 3: Rename RoomItem to AreaItem
-ALTER TABLE "RoomItem" RENAME TO "AreaItem";
-ALTER TABLE "AreaItem" RENAME COLUMN "roomId" TO "areaId";
+-- Step 3: Rename AreaItem to AreaItem
+ALTER TABLE "AreaItem" RENAME TO "AreaItem";
+ALTER TABLE "AreaItem" RENAME COLUMN "areaId" TO "areaId";
 
 -- Step 4: Create new Avrora tables
 
@@ -97,8 +97,8 @@ CREATE TABLE IF NOT EXISTS "AvroraReflectionSession" (
 	"completedAt" timestamp
 );
 
--- Step 5: Update Chat table to use areaId instead of roomId
-ALTER TABLE "Chat" RENAME COLUMN "roomId" TO "areaId";
+-- Step 5: Update Chat table to use areaId instead of areaId
+ALTER TABLE "Chat" RENAME COLUMN "areaId" TO "areaId";
 
 -- Step 6: Add foreign key constraints
 ALTER TABLE "AreaParticipant" ADD CONSTRAINT "AreaParticipant_areaId_Area_id_fk" FOREIGN KEY ("areaId") REFERENCES "Area"("id") ON DELETE cascade ON UPDATE no action;

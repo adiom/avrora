@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS "AvroraNotes" (
 	"userId" uuid
 );
 --> statement-breakpoint
-ALTER TABLE "Chat" ADD COLUMN IF NOT EXISTS "roomId" uuid;--> statement-breakpoint
+ALTER TABLE "Chat" ADD COLUMN IF NOT EXISTS "areaId" uuid;--> statement-breakpoint
 DO $$ BEGIN
  ALTER TABLE "AvroraNotes" ADD CONSTRAINT "AvroraNotes_userId_User_id_fk" FOREIGN KEY ("userId") REFERENCES "public"."User"("id") ON DELETE no action ON UPDATE no action;
 EXCEPTION
@@ -17,7 +17,7 @@ EXCEPTION
 END $$;
 --> statement-breakpoint
 DO $$ BEGIN
- ALTER TABLE "Chat" ADD CONSTRAINT "Chat_roomId_Room_id_fk" FOREIGN KEY ("roomId") REFERENCES "public"."Room"("id") ON DELETE set null ON UPDATE no action;
+ ALTER TABLE "Chat" ADD CONSTRAINT "Chat_areaId_Area_id_fk" FOREIGN KEY ("areaId") REFERENCES "public"."Area"("id") ON DELETE set null ON UPDATE no action;
 EXCEPTION
  WHEN duplicate_object THEN null;
 END $$;

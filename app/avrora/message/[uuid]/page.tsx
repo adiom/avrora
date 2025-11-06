@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getMessageWithAnalytics, getRoomsForMessage } from '@/lib/db/queries';
+import { getMessageWithAnalytics, getAreasForMessage } from '@/lib/db/queries';
 import { MessagePortalWrapper } from './client-wrapper';
 import type {
   MessageAuthor,
@@ -30,15 +30,15 @@ export default async function MessagePage({ params }: PageProps) {
   const analytics = messageData.analytics;
 
   // Получаем комнаты где используется сообщение (если авторизован)
-  let messageRooms: Array<{ room: any; addedAt: Date }> = [];
+  let messageAreas: Array<{ area: any; addedAt: Date }> = [];
   if (session?.user?.id) {
     try {
-      messageRooms = await getRoomsForMessage({
+      messageAreas = await getAreasForMessage({
         messageId: uuid,
         userId: session.user.id,
       });
     } catch (error) {
-      console.error('Failed to get rooms for message:', error);
+      console.error('Failed to get areas for message:', error);
     }
   }
 
@@ -66,9 +66,9 @@ export default async function MessagePage({ params }: PageProps) {
           modelId: analytics.modelId,
         }
       : undefined,
-    rooms: messageRooms.map((r) => ({
-      id: r.room.id,
-      name: r.room.name,
+    areas: messageAreas.map((r) => ({
+      id: r.area.id,
+      name: r.area.name,
       addedAt: r.addedAt,
     })),
   };
@@ -87,15 +87,15 @@ export default async function MessagePage({ params }: PageProps) {
             <Link href={`/chat/${message.chatId}`}>Открыть чат</Link>
           </Button>
         )}
-        {messageRooms.length > 0 && (
+        {messageAreas.length > 0 && (
           <div className="flex gap-2 ml-auto">
             <span className="text-sm text-muted-foreground self-center">
               В комнатах:
             </span>
-            {messageRooms.slice(0, 3).map((r) => (
-              <Button key={r.room.id} variant="outline" size="sm" asChild>
-                <Link href={`/areas/${r.room.id}`}>
-                  {r.room.icon} {r.room.name}
+            {messageAreas.slice(0, 3).map((r) => (
+              <Button key={r.area.id} variant="outline" size="sm" asChild>
+                <Link href={`/areas/${r.area.id}`}>
+                  {r.area.icon} {r.area.name}
                 </Link>
               </Button>
             ))}

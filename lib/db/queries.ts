@@ -188,7 +188,7 @@ export async function saveChat({
       }
 
       const insertedItems = await tx
-        .insert(roomItem)
+        .insert(areaItem)
         .values({
           areaId: areaId,
           resourceId: id,
@@ -901,7 +901,7 @@ export async function createArea({
 }): Promise<Area> {
   ensureDbConnected();
   try {
-    const [createdRoom] = await db
+    const [createdArea] = await db
       .insert(area)
       .values({
         userId,
@@ -912,7 +912,7 @@ export async function createArea({
       })
       .returning();
 
-    return createdRoom;
+    return createdArea;
   } catch (error) {
     console.error('Не удалось создать комнату в базе данных', error);
     throw error;
@@ -1084,7 +1084,7 @@ async function ensureResourceOwnership(
   return true;
 }
 
-export async function addItemToRoom({
+export async function addItemToArea({
   areaId,
   userId,
   resourceId,
@@ -1094,7 +1094,7 @@ export async function addItemToRoom({
   userId: string;
   resourceId: string;
   resourceType: AreaResourceType | 'inbox_message' | 'message';
-}): Promise<RoomItem | null> {
+}): Promise<AreaItem | null> {
   try {
     return await db?.transaction(async (tx) => {
       const [folder] = await tx
@@ -1118,7 +1118,7 @@ export async function addItemToRoom({
       }
 
       const [item] = await tx
-        .insert(roomItem)
+        .insert(areaItem)
         .values({
           areaId,
           resourceId,
@@ -1171,8 +1171,8 @@ export async function addMessageToArea({
   areaId: string;
   userId: string;
   summary?: string;
-}): Promise<RoomItem | null> {
-  return addItemToRoom({
+}): Promise<AreaItem | null> {
+  return addItemToArea({
     areaId,
     userId,
     resourceId: messageId,
@@ -1191,7 +1191,7 @@ export async function getAreasForMessage({
   userId: string;
 }): Promise<Array<{ area: Area; addedAt: Date }>> {
   try {
-    const rooms = await db
+    const areas = await db
       .select({
         area: area,
         addedAt: areaItem.addedAt,
@@ -1207,14 +1207,14 @@ export async function getAreasForMessage({
       )
       .orderBy(desc(areaItem.addedAt));
 
-    return rooms;
+    return areas;
   } catch (error) {
-    console.error('Failed to get rooms for message', error);
+    console.error('Failed to get areas for message', error);
     throw error;
   }
 }
 
-export async function removeItemFromRoom({
+export async function removeItemFromArea({
   itemId,
   userId,
 }: {
@@ -1244,7 +1244,7 @@ export async function removeItemFromRoom({
         return false;
       }
 
-      await tx.delete(roomItem).where(eq(areaItem.id, itemId));
+      await tx.delete(areaItem).where(eq(areaItem.id, itemId));
 
       await tx
         .update(area)
@@ -1335,13 +1335,13 @@ export async function getAreaContext({
   documents: Pick<Document, 'id' | 'title' | 'createdAt' | 'kind'>[];
 } | null> {
   try {
-    const [roomData] = await db
+    const [areaData] = await db
       .select()
       .from(area)
       .where(and(eq(area.id, areaId), eq(area.userId, userId)))
       .limit(1);
 
-    if (!roomData) {
+    if (!areaData) {
       return null;
     }
 

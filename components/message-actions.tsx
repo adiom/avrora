@@ -28,14 +28,14 @@ export function PureMessageActions({
   message,
   vote,
   isLoading,
-  onSaveToRoom,
+  onSaveToArea,
   setMessages,
 }: {
   chatId: string;
   message: UIMessage;
   vote: Vote | undefined;
   isLoading: boolean;
-  onSaveToRoom?: () => void;
+  onSaveToArea?: () => void;
   setMessages?: UseChatHelpers<UIMessage>['setMessages'];
 }) {
   // const { mutate } = useSWRConfig(); // Голосование отключено
@@ -185,19 +185,19 @@ export function PureMessageActions({
           <TooltipContent>Share</TooltipContent>
         </Tooltip>
 
-        {/* Create Room action */}
-        {onSaveToRoom && (
+        {/* Create Area action */}
+        {onSaveToArea && (
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
                 className="py-1 px-2 h-fit text-muted-foreground"
                 variant="outline"
-                onClick={onSaveToRoom}
+                onClick={onSaveToArea}
               >
                 <HomeIcon size={16} />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Create Room</TooltipContent>
+            <TooltipContent>Create Area</TooltipContent>
           </Tooltip>
         )}
 

@@ -29,8 +29,8 @@ interface HomePageProps {
   session: Session;
   initialChatModel: string;
   initialVisibilityType: VisibilityType;
-  roomMeta?: any;
-  roomId?: string;
+  areaMeta?: any;
+  areaId?: string;
   recentChats?: Array<{
     id: string;
     title: string;
@@ -44,8 +44,8 @@ export function HomePage({
   session,
   initialChatModel,
   initialVisibilityType,
-  roomMeta,
-  roomId,
+  areaMeta,
+  areaId,
   recentChats = [],
 }: HomePageProps) {
   const [input, setInput] = useState<string>('');
@@ -101,7 +101,7 @@ export function HomePage({
       },
       selectedChatModel: selectedModelId,
       selectedVisibilityType: initialVisibilityType,
-      roomId,
+      areaId,
     };
 
     const mergedOptions = {
@@ -129,7 +129,7 @@ export function HomePage({
           setMessages={setMessages}
           sendMessage={sendMessage}
           selectedVisibilityType={initialVisibilityType}
-          roomId={roomId}
+          areaId={areaId}
           selectedModelId={selectedModelId}
           setSelectedModelId={setSelectedModelId}
           session={session}
@@ -192,7 +192,7 @@ export function HomePage({
                       },
                     ),
                   }))}
-                  rooms={areasResponse?.areas?.map(({ area, itemsCount }) => ({
+                  areas={areasResponse?.areas?.map(({ area, itemsCount }) => ({
                     id: area.id,
                     name: area.name,
                     icon: area.icon ?? undefined,

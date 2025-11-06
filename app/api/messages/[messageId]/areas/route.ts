@@ -1,12 +1,12 @@
 import { auth } from '@/app/(auth)/auth';
 import {
-  addMessageToRoom,
-  getRoomsForMessage,
-  listRooms,
+  addMessageToArea,
+  getAreasForMessage,
+  listAreas,
 } from '@/lib/db/queries';
 import { NextResponse } from 'next/server';
 
-// GET /api/messages/[messageId]/rooms - получить обласы где используется сообщение
+// GET /api/messages/[messageId]/areas - получить обласы где используется сообщение
 export async function GET(
   _request: Request,
   { params }: { params: { messageId: string } },
@@ -21,14 +21,14 @@ export async function GET(
       );
     }
 
-    const rooms = await getRoomsForMessage({
+    const areas = await getAreasForMessage({
       messageId: params.messageId,
       userId: session.user.id,
     });
 
-    return NextResponse.json(rooms);
+    return NextResponse.json(areas);
   } catch (error) {
-    console.error('Error getting rooms for message:', error);
+    console.error('Error getting areas for message:', error);
     return NextResponse.json(
       { error: 'Не удалось получить список облас' },
       { status: 500 },
@@ -36,7 +36,7 @@ export async function GET(
   }
 }
 
-// POST /api/messages/[messageId]/rooms - добавить сообщение в обласу
+// POST /api/messages/[messageId]/areas - добавить сообщение в обласу
 export async function POST(
   request: Request,
   { params }: { params: { messageId: string } },
@@ -51,18 +51,18 @@ export async function POST(
       );
     }
 
-    const { roomId, summary } = await request.json();
+    const { areaId, summary } = await request.json();
 
-    if (!roomId) {
+    if (!areaId) {
       return NextResponse.json(
-        { error: 'Необходимо указать roomId' },
+        { error: 'Необходимо указать areaId' },
         { status: 400 },
       );
     }
 
-    const result = await addMessageToRoom({
+    const result = await addMessageToArea({
       messageId: params.messageId,
-      roomId,
+      areaId,
       userId: session.user.id,
       summary,
     });
@@ -84,8 +84,8 @@ export async function POST(
   }
 }
 
-// GET /api/messages/[messageId]/available-rooms - получить доступные обласы для добавления
-export async function getAvailableRooms(
+// GET /api/messages/[messageId]/available-areas - получить доступные обласы для добавления
+export async function getAvailableAreas(
   _request: Request,
   { params }: { params: { messageId: string } },
 ) {
@@ -100,24 +100,24 @@ export async function getAvailableRooms(
     }
 
     // Получаем все обласы пользователя
-    const allRooms = await listRooms({ userId: session.user.id });
+    const allAreas = await listAreas({ userId: session.user.id });
 
     // Получаем обласы где уже есть это сообщение
-    const messageRooms = await getRoomsForMessage({
+    const messageAreas = await getAreasForMessage({
       messageId: params.messageId,
       userId: session.user.id,
     });
 
-    const messageRoomIds = new Set(messageRooms.map((r) => r.room.id));
+    const messageAreaIds = new Set(messageAreas.map((r) => r.area.id));
 
     // Фильтруем - показываем только те, где еще нет этого сообщения
-    const availableRooms = allRooms.filter(
-      (r) => !messageRoomIds.has(r.room.id),
+    const availableAreas = allAreas.filter(
+      (r) => !messageAreaIds.has(r.area.id),
     );
 
-    return NextResponse.json(availableRooms);
+    return NextResponse.json(availableAreas);
   } catch (error) {
-    console.error('Error getting available rooms:', error);
+    console.error('Error getting available areas:', error);
     return NextResponse.json(
       { error: 'Не удалось получить список доступных облас' },
       { status: 500 },

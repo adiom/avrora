@@ -45,10 +45,10 @@ export interface AvroraMessageProps {
   };
   /** Показывать ли аватар */
   showAvatar?: boolean;
-  /** Показывать ли кнопку сохранения в room */
+  /** Показывать ли кнопку сохранения в area */
   showSaveButton?: boolean;
-  /** Callback для сохранения в room */
-  onSaveToRoom?: () => void;
+  /** Callback для сохранения в area */
+  onSaveToArea?: () => void;
   /** Дополнительные действия (кнопки) */
   actions?: ReactNode;
   /** Дополнительный className */
@@ -80,7 +80,7 @@ export function AvroraMessage({
   sender,
   showAvatar = false,
   showSaveButton = false,
-  onSaveToRoom,
+  onSaveToArea,
   actions,
   className,
   variant = 'contained',
@@ -385,14 +385,14 @@ export function AvroraMessage({
         {actions && <div className="mt-2">{actions}</div>}
       </div>
 
-      {/* Кнопка сохранения в room (для обратной совместимости) */}
-      {showSaveButton && !isUser && onSaveToRoom && (
+      {/* Кнопка сохранения в area (для обратной совместимости) */}
+      {showSaveButton && !isUser && onSaveToArea && (
         <Button
           variant="ghost"
           size="icon"
           className="opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8 ml-2"
-          onClick={onSaveToRoom}
-          title="Сохранить в room"
+          onClick={onSaveToArea}
+          title="Сохранить в area"
         >
           <Bookmark className="w-4 h-4" />
         </Button>

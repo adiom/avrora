@@ -41,7 +41,7 @@ export function MessageLoader({ uuid, chatId }: MessageLoaderProps) {
     notFound();
   }
 
-  const handleAddToRoom = async () => {
+  const handleAddToArea = async () => {
     try {
       const response = await fetch('/api/areas', {
         method: 'POST',
@@ -108,7 +108,7 @@ export function MessageLoader({ uuid, chatId }: MessageLoaderProps) {
       content={content}
       uuid={uuid}
       meta={meta}
-      onAddToRoom={handleAddToRoom}
+      onAddToArea={handleAddToArea}
       onMove={handleMove}
     />
   );

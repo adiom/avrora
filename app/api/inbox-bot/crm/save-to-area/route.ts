@@ -1,12 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { auth } from '@/app/(auth)/auth';
 import { db } from '@/lib/db/queries';
-import { roomItem, inboxMessage } from '@/lib/db/schema';
+import { areaItem, inboxMessage } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 
-interface SaveToRoomBody {
+interface SaveToAreaBody {
   messageId: string;
-  roomId: string;
+  areaId: string;
   summary?: string;
 }
 
@@ -24,11 +24,11 @@ export async function POST(request: NextRequest) {
       return new Response('Database is not configured', { status: 500 });
     }
 
-    const body: SaveToRoomBody = await request.json();
-    const { messageId, roomId, summary } = body;
+    const body: SaveToAreaBody = await request.json();
+    const { messageId, areaId, summary } = body;
 
-    if (!(messageId && roomId)) {
-      return new Response('messageId and roomId are required', { status: 400 });
+    if (!(messageId && areaId)) {
+      return new Response('messageId and areaId are required', { status: 400 });
     }
 
     // Проверяем существование сообщения
@@ -42,11 +42,11 @@ export async function POST(request: NextRequest) {
       return new Response('Message not found', { status: 404 });
     }
 
-    // Добавляем в room
+    // Добавляем в area
     const [newItem] = await database
-      .insert(roomItem)
+      .insert(areaItem)
       .values({
-        roomId,
+        areaId,
         resourceType: 'inbox_message',
         resourceId: messageId,
         summary: summary || message.text.slice(0, 200),

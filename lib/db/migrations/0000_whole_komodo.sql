@@ -146,7 +146,7 @@ CREATE TABLE IF NOT EXISTS "RedisConfig" (
 	CONSTRAINT "RedisConfig_key_unique" UNIQUE("key")
 );
 --> statement-breakpoint
-CREATE TABLE IF NOT EXISTS "Room" (
+CREATE TABLE IF NOT EXISTS "Area" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"userId" uuid NOT NULL,
 	"name" varchar(128) NOT NULL,
@@ -157,9 +157,9 @@ CREATE TABLE IF NOT EXISTS "Room" (
 	"updatedAt" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE IF NOT EXISTS "RoomItem" (
+CREATE TABLE IF NOT EXISTS "AreaItem" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"roomId" uuid NOT NULL,
+	"areaId" uuid NOT NULL,
 	"resourceType" varchar NOT NULL,
 	"resourceId" varchar(64) NOT NULL,
 	"addedAt" timestamp DEFAULT now() NOT NULL,
@@ -292,13 +292,13 @@ EXCEPTION
 END $$;
 --> statement-breakpoint
 DO $$ BEGIN
- ALTER TABLE "Room" ADD CONSTRAINT "Room_userId_User_id_fk" FOREIGN KEY ("userId") REFERENCES "public"."User"("id") ON DELETE cascade ON UPDATE no action;
+ ALTER TABLE "Area" ADD CONSTRAINT "Area_userId_User_id_fk" FOREIGN KEY ("userId") REFERENCES "public"."User"("id") ON DELETE cascade ON UPDATE no action;
 EXCEPTION
  WHEN duplicate_object THEN null;
 END $$;
 --> statement-breakpoint
 DO $$ BEGIN
- ALTER TABLE "RoomItem" ADD CONSTRAINT "RoomItem_roomId_Room_id_fk" FOREIGN KEY ("roomId") REFERENCES "public"."Room"("id") ON DELETE cascade ON UPDATE no action;
+ ALTER TABLE "AreaItem" ADD CONSTRAINT "AreaItem_areaId_Area_id_fk" FOREIGN KEY ("areaId") REFERENCES "public"."Area"("id") ON DELETE cascade ON UPDATE no action;
 EXCEPTION
  WHEN duplicate_object THEN null;
 END $$;
@@ -352,5 +352,5 @@ EXCEPTION
 END $$;
 --> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "inbox_contact_user_telegram_unique" ON "InboxContact" USING btree ("userId","telegramId");--> statement-breakpoint
-CREATE UNIQUE INDEX IF NOT EXISTS "room_item_resource_unique" ON "RoomItem" USING btree ("roomId","resourceType","resourceId");--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "area_item_resource_unique" ON "AreaItem" USING btree ("areaId","resourceType","resourceId");--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "unique_active_user_id" ON "TelegramLinkToken" USING btree ("userId") WHERE "TelegramLinkToken"."usedAt" is null;

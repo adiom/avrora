@@ -63,7 +63,7 @@ export interface MessageMeta {
     modelId?: string;
   };
   customDomain?: string;
-  rooms?: Array<{
+  areas?: Array<{
     id: string;
     name: string;
     addedAt: Date;

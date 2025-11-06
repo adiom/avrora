@@ -20,7 +20,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Inbox CRM system for managing Telegram messages from users' own bots
 - Real-time chat with streaming responses
 - Document artifact system for code/text generation
-- Room-based chat organization
+- Area-based chat organization
 - Vector embeddings for AI memory
 
 ## Commands
@@ -91,7 +91,7 @@ The application uses **Route Groups** for logical feature organization:
 
 - `(chat)/` - Main chat interface and related APIs
   - Pages: `/` (home), `/chat/[id]`
-  - API: `/api/chat`, `/api/document`, `/api/suggestions`, `/api/rooms`
+  - API: `/api/chat`, `/api/document`, `/api/suggestions`, `/api/areas`
 
 - `(telegram)/` - Telegram integration (NEW in refactor)
   - Pages: `/telegram/inbox` (Inbox CRM UI)
@@ -104,7 +104,7 @@ The application uses **Route Groups** for logical feature organization:
 **Top-level Pages:**
 - `/profile` - User profile and settings
 - `/admin/*` - Admin dashboard
-- `/rooms/[id]` - Room organization
+- `/areas/[id]` - Area organization
 - `/messages` - Redirects to `/telegram/inbox` (backward compatibility)
 
 ### AI Provider System
@@ -138,7 +138,7 @@ Key tables in [lib/db/schema.ts](lib/db/schema.ts):
 
 **Core Tables:**
 - `User`: User accounts with Telegram linking, billing plans, bot configuration for inbox
-- `Chat`: Chat sessions (can belong to `Room`, has `isAvroraReflection` flag)
+- `Chat`: Chat sessions (can belong to `Area`, has `isAvroraReflection` flag)
 - `Message_v2`: New message format with `parts` and `attachments` (replaces deprecated `Message`)
 - `Vote_v2`: Message upvote/downvote tracking
 
@@ -152,9 +152,9 @@ Key tables in [lib/db/schema.ts](lib/db/schema.ts):
 - `InboxContact`: Telegram contacts for user's bot (unique per user+telegramId)
 - `InboxMessage`: Messages from user's bot (incoming/outgoing, Avrora can generate replies)
 
-**Rooms & Organization:**
-- `Room`: User-created spaces for organizing chats/documents
-- `RoomItem`: Links resources (chat, document, artifact, inbox_message) to rooms
+**Areas & Organization:**
+- `Area`: User-created spaces for organizing chats/documents
+- `AreaItem`: Links resources (chat, document, artifact, inbox_message) to areas
 
 **Analytics:**
 - `MessageAnalytics`: Detailed token usage, timing, tool calls, reasoning steps per message
@@ -216,7 +216,7 @@ Tools are registered in [lib/ai/tools/](lib/ai/tools/):
 - `/(telegram)/api/inbox/configure-bot` - Setup webhook for user's bot
 - `/(telegram)/api/inbox/bot-status` - Check bot configuration status
 - `/(telegram)/api/inbox/import-chat` - Import Telegram chat history
-- `/(telegram)/api/inbox/save-to-room` - Save inbox message to room
+- `/(telegram)/api/inbox/save-to-area` - Save inbox message to area
 
 **Note:** Old API paths (`/api/telegram/*`, `/api/inbox/*`) remain available for backward compatibility via re-exports.
 
@@ -286,12 +286,12 @@ Key environment variables:
 - `BLOB_READ_WRITE_TOKEN`: Vercel Blob storage
 - `AUDIO_SERVICE_URL`: Python audio transcription service
 
-### Room Context
+### Area Context
 
-Rooms provide context injection:
-- `getRoomContext()` in queries fetches room metadata + linked items
-- Room items can be: chat, document, artifact, inbox_message, message
-- Room context injected into chat system prompt
+Areas provide context injection:
+- `getAreaContext()` in queries fetches area metadata + linked items
+- Area items can be: chat, document, artifact, inbox_message, message
+- Area context injected into chat system prompt
 - Enables multi-resource conversations
 
 ### Analytics & Token Tracking

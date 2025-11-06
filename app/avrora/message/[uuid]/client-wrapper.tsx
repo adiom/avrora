@@ -37,7 +37,7 @@ export function MessagePortalWrapper({
 }: MessagePortalWrapperProps) {
   const router = useRouter();
   const [showShareDialog, setShowShareDialog] = useState(false);
-  const [showRoomDialog, setShowRoomDialog] = useState(false);
+  const [showAreaDialog, setShowAreaDialog] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
 
@@ -100,8 +100,8 @@ export function MessagePortalWrapper({
           notify('error', 'Необходимо авторизоваться');
           return;
         }
-        setShowRoomDialog(true);
-        loadAvailableRooms();
+        setShowAreaDialog(true);
+        loadAvailableAreas();
         break;
       }
       default: {
@@ -109,12 +109,12 @@ export function MessagePortalWrapper({
     }
   };
 
-  const loadAvailableRooms = async () => {
+  const loadAvailableAreas = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch(`/api/messages/${uuid}/available-rooms`);
+      const response = await fetch(`/api/messages/${uuid}/available-areas`);
       if (response.ok) {
-        const _rooms = await response.json();
+        const _areas = await response.json();
       }
     } catch (_error) {
       notify('error', 'Не удалось загрузить список комнат');
@@ -123,17 +123,17 @@ export function MessagePortalWrapper({
     }
   };
 
-  const _addToRoom = async (roomId: string) => {
+  const _addToArea = async (areaId: string) => {
     try {
-      const response = await fetch(`/api/messages/${uuid}/rooms`, {
+      const response = await fetch(`/api/messages/${uuid}/areas`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomId }),
+        body: JSON.stringify({ areaId }),
       });
 
       if (response.ok) {
         notify('success', 'Добавлено в комнату');
-        setShowRoomDialog(false);
+        setShowAreaDialog(false);
         router.refresh();
       } else {
         notify('error', 'Не удалось добавить в комнату');
@@ -184,7 +184,7 @@ export function MessagePortalWrapper({
       </Dialog>
 
       {/* Add to Area Dialog */}
-      <Dialog open={showRoomDialog} onOpenChange={setShowRoomDialog}>
+      <Dialog open={showAreaDialog} onOpenChange={setShowAreaDialog}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Добавить в комнату</DialogTitle>

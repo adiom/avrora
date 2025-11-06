@@ -1,111 +1,94 @@
-'use client';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useWindowSize } from 'usehooks-ts';
+"use client";
 
-import { ModelSelector } from '@/components/model-selector';
-import { SidebarToggle } from '@/components/sidebar-toggle';
-import { Button } from '@/components/ui/button';
-import { PlusIcon } from './icons';
-// import { useSidebar } from './ui/sidebar';
-import { memo } from 'react';
-import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
-import type { VisibilityType } from './visibility-selector';
-import type { Session } from 'next-auth';
-import type { RoomMeta } from '@/lib/types/area';
-import { FolderIcon } from 'lucide-react';
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { memo } from "react";
+import { useWindowSize } from "usehooks-ts";
+import { SidebarToggle } from "@/components/sidebar-toggle";
+import { Button } from "@/components/ui/button";
+import { PlusIcon, VercelIcon } from "./icons";
+import { useSidebar } from "./ui/sidebar";
+import { VisibilitySelector, type VisibilityType } from "./visibility-selector";
 
 function PureChatHeader({
   chatId,
-  selectedModelId,
   selectedVisibilityType,
   isReadonly,
-  session,
-  room,
-  onModelChange,
+  areaId,
+  chatType,
 }: {
   chatId: string;
-  selectedModelId: string;
   selectedVisibilityType: VisibilityType;
   isReadonly: boolean;
-  session: Session;
-  room?: RoomMeta | null;
-  onModelChange?: (modelId: string) => void;
+  areaId?: string | null;
+  chatType?: string;
 }) {
   const router = useRouter();
-  // const { open } = useSidebar();
-  const open = false; // Всегда скрыт без SidebarProvider
+  const { open } = useSidebar();
 
   const { width: windowWidth } = useWindowSize();
 
   return (
-    <header className="flex sticky top-0 bg-background/80 backdrop-blur-md py-3 items-center px-4 md:px-6 gap-4 border-b border-border/30">
+    <header className="sticky top-0 flex items-center gap-2 bg-background px-2 py-1.5 md:px-2">
       <SidebarToggle />
 
-      {room ? (
-        <Link
-          href={`/rooms/${room.id}`}
-          className="flex min-w-0 items-center gap-3 rounded-xl border border-orange-200/60 bg-gradient-to-r from-orange-50 to-rose-50 px-4 py-2 text-sm text-orange-800 transition-all duration-300 hover:from-orange-100 hover:to-rose-100 hover:shadow-lg hover:shadow-orange-200/50 dark:from-slate-800 dark:to-slate-700 dark:border-slate-600 dark:text-orange-200 dark:hover:from-slate-700 dark:hover:to-slate-600"
-          title={room.name}
-        >
-          <span
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-orange-200/50 bg-white/80 text-base shadow-sm"
-            style={room.color ? { backgroundColor: room.color } : undefined}
-          >
-            {room.icon ? (
-              <span className="leading-none">{room.icon}</span>
-            ) : (
-              <FolderIcon className="h-4 w-4 text-orange-600" />
-            )}
-          </span>
-          <span className="max-w-[160px] truncate font-semibold">
-            {room.name}
-          </span>
-        </Link>
-      ) : null}
-
       {(!open || windowWidth < 768) && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              className="order-2 md:order-1 h-9 px-4 ml-auto md:ml-0 bg-gradient-to-r from-orange-400 via-pink-400 to-violet-400 hover:from-orange-500 hover:via-pink-500 hover:to-violet-500 text-white shadow-lg hover:shadow-xl transition-all duration-300"
-              onClick={() => {
-                router.push('/');
-                router.refresh();
-              }}
-            >
-              <PlusIcon />
-              <span className="md:sr-only">Сознание</span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Сознание</TooltipContent>
-        </Tooltip>
+        <Button
+          className="order-2 ml-auto h-8 px-2 md:order-1 md:ml-0 md:h-fit md:px-2"
+          onClick={() => {
+            router.push("/");
+            router.refresh();
+          }}
+          variant="outline"
+        >
+          <PlusIcon />
+          <span className="md:sr-only">New Chat</span>
+        </Button>
       )}
 
       {!isReadonly && (
-        <ModelSelector
-          session={session}
-          selectedModelId={selectedModelId}
-          setSelectedModelId={onModelChange ?? (() => undefined)}
+        <VisibilitySelector
+          chatId={chatId}
           className="order-1 md:order-2"
+          selectedVisibilityType={selectedVisibilityType}
         />
+      )}
+
+      {chatType === "group" && areaId ? (
+        <Button
+          asChild
+          className="order-3 ml-auto flex h-fit px-2"
+          variant="outline"
+        >
+          <Link href={`/area/${areaId}`}>
+            View Area           
+          </Link>
+        </Button>
+      ) : (
+        <Button
+          asChild
+          className="order-3 hidden bg-zinc-900 px-2 text-zinc-50 hover:bg-zinc-800 md:ml-auto md:flex md:h-fit dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+        >
+          <Link
+            href={"https://vercel.com/templates/next.js/nextjs-ai-chatbot"}
+            rel="noreferrer"
+            target="_noblank"
+          >
+            <VercelIcon size={16} />
+            Deploy with Vercel
+          </Link>
+        </Button>
       )}
     </header>
   );
 }
 
 export const ChatHeader = memo(PureChatHeader, (prevProps, nextProps) => {
-  const sameRoom =
-    prevProps.room?.id === nextProps.room?.id &&
-    prevProps.room?.name === nextProps.room?.name &&
-    prevProps.room?.icon === nextProps.room?.icon &&
-    prevProps.room?.color === nextProps.room?.color;
-
   return (
-    prevProps.selectedModelId === nextProps.selectedModelId &&
+    prevProps.chatId === nextProps.chatId &&
     prevProps.selectedVisibilityType === nextProps.selectedVisibilityType &&
     prevProps.isReadonly === nextProps.isReadonly &&
-    prevProps.onModelChange === nextProps.onModelChange &&
-    sameRoom
+    prevProps.areaId === nextProps.areaId &&
+    prevProps.chatType === nextProps.chatType
   );
 });

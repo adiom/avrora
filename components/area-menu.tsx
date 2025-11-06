@@ -7,7 +7,7 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { fetcher } from '@/lib/utils';
-import type { RoomSummary, RoomResourceType } from '@/lib/types/area';
+import type { AreaSummary, AreaResourceType } from '@/lib/types/area';
 import {
   Dialog,
   DialogContent,
@@ -22,20 +22,20 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 type AreasResponse = {
-  areas: RoomSummary[];
+  areas: AreaSummary[];
 };
 
-type RoomMenuProps = {
+type AreaMenuProps = {
   readonly resourceId: string;
-  readonly resourceType: RoomResourceType;
+  readonly resourceType: AreaResourceType;
   readonly onAssigned?: () => void;
 };
 
-export function RoomMenu({
+export function AreaMenu({
   resourceId,
   resourceType,
   onAssigned,
-}: RoomMenuProps) {
+}: AreaMenuProps) {
   const { data, mutate, isLoading } = useSWR<AreasResponse>(
     '/api/areas',
     fetcher,

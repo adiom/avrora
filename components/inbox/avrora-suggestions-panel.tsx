@@ -7,7 +7,7 @@ import { Sparkles, ChevronRight, Folder, Tag, X } from 'lucide-react';
 
 interface AvroraSuggestion {
   id: string;
-  type: 'create-room' | 'tag-conversation' | 'export-chat';
+  type: 'create-area' | 'tag-conversation' | 'export-chat';
   title: string;
   description: string;
   action: () => void;
@@ -27,9 +27,9 @@ export function AvroraSuggestionsPanel({
   const [suggestions] = useState<AvroraSuggestion[]>([
     {
       id: '1',
-      type: 'create-room',
-      title: 'Создать room из диалога',
-      description: `Сохраните важные моменты переписки с ${contactName} в отдельный room для быстрого доступа`,
+      type: 'create-area',
+      title: 'Создать area из диалога',
+      description: `Сохраните важные моменты переписки с ${contactName} в отдельный area для быстрого доступа`,
       action: () => ,
     },
     {
@@ -43,7 +43,7 @@ export function AvroraSuggestionsPanel({
 
   const getIcon = (type: AvroraSuggestion['type']) => {
     switch (type) {
-      case 'create-room':
+      case 'create-area':
         return <Folder className="w-4 h-4" />;
       case 'tag-conversation':
         return <Tag className="w-4 h-4" />;

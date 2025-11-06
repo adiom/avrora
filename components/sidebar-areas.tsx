@@ -12,15 +12,15 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { fetcher } from '@/lib/utils';
-import type { RoomSummary } from '@/lib/types/area';
+import type { AreaSummary } from '@/lib/types/area';
 import { FolderIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 type AreasResponse = {
-  areas: RoomSummary[];
+  areas: AreaSummary[];
 };
 
-export function SidebarRooms() {
+export function SidebarAreas() {
   const { setOpenMobile } = useSidebar();
   const { data, isLoading } = useSWR<AreasResponse>('/api/areas', fetcher, {
     revalidateOnFocus: false,

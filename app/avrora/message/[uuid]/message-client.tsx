@@ -26,7 +26,7 @@ export function MessageClient({
       content={content}
       uuid={uuid}
       meta={meta}
-      onAddToRoom={() => {}}
+      onAddToArea={() => {}}
       onMove={() => {}}
     />
   );

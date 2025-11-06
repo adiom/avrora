@@ -43,7 +43,7 @@ app/                    # Next.js App Router
   messages/            # Inbox CRM UI
   profile/             # User profile and memory
   avrora/              # Avrora admin pages (logs, interests, memory)
-  rooms/               # Chat rooms feature
+  areas/               # Chat areas feature
 
 components/            # React components (PascalCase)
   ui/                  # shadcn/ui components

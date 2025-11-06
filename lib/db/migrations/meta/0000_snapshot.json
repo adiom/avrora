@@ -984,8 +984,8 @@
         }
       }
     },
-    "public.Room": {
-      "name": "Room",
+    "public.Area": {
+      "name": "Area",
       "schema": "",
       "columns": {
         "id": {
@@ -1042,9 +1042,9 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "Room_userId_User_id_fk": {
-          "name": "Room_userId_User_id_fk",
-          "tableFrom": "Room",
+        "Area_userId_User_id_fk": {
+          "name": "Area_userId_User_id_fk",
+          "tableFrom": "Area",
           "tableTo": "User",
           "columnsFrom": [
             "userId"
@@ -1059,8 +1059,8 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {}
     },
-    "public.RoomItem": {
-      "name": "RoomItem",
+    "public.AreaItem": {
+      "name": "AreaItem",
       "schema": "",
       "columns": {
         "id": {
@@ -1070,8 +1070,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "roomId": {
-          "name": "roomId",
+        "areaId": {
+          "name": "areaId",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -1103,11 +1103,11 @@
         }
       },
       "indexes": {
-        "room_item_resource_unique": {
-          "name": "room_item_resource_unique",
+        "area_item_resource_unique": {
+          "name": "area_item_resource_unique",
           "columns": [
             {
-              "expression": "roomId",
+              "expression": "areaId",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1132,12 +1132,12 @@
         }
       },
       "foreignKeys": {
-        "RoomItem_roomId_Room_id_fk": {
-          "name": "RoomItem_roomId_Room_id_fk",
-          "tableFrom": "RoomItem",
-          "tableTo": "Room",
+        "AreaItem_areaId_Area_id_fk": {
+          "name": "AreaItem_areaId_Area_id_fk",
+          "tableFrom": "AreaItem",
+          "tableTo": "Area",
           "columnsFrom": [
-            "roomId"
+            "areaId"
           ],
           "columnsTo": [
             "id"

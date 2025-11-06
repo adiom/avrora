@@ -37,8 +37,8 @@ export interface PromptContext {
   userName?: string;
 
   // Контекст комнаты
-  roomContext?: {
-    room: {
+  areaContext?: {
+    area: {
       id: string;
       name: string;
       description?: string | null;
@@ -70,7 +70,7 @@ export function buildSystemPrompt(context: PromptContext = {}): string {
     selectedChatModel,
     requestHints,
     userName,
-    roomContext,
+    areaContext,
   } = context;
 
   const sections: string[] = [];
@@ -142,22 +142,22 @@ export function buildSystemPrompt(context: PromptContext = {}): string {
   }
 
   // 6. Контекст комнаты (только для web)
-  if (roomContext && type === 'web') {
-    const roomInfo = `🏠 **СИСТЕМНАЯ РОЛЬ КОМНАТЫ:**
+  if (areaContext && type === 'web') {
+    const areaInfo = `🏠 **СИСТЕМНАЯ РОЛЬ КОМНАТЫ:**
 ${
-  roomContext.room.description
-    ? `Ты находишься в проектной комнате "${roomContext.room.name}"${roomContext.room.icon ? ` ${roomContext.room.icon}` : ''}. 
+  areaContext.area.description
+    ? `Ты находишься в проектной комнате "${areaContext.area.name}"${areaContext.area.icon ? ` ${areaContext.area.icon}` : ''}. 
 
-${roomContext.room.description}
+${areaContext.area.description}
 
 Это твоя системная роль - действуй в соответствии с назначением этой комнаты и помогай пользователю в рамках данного проекта.`
-    : `Ты находишься в проектной комнате "${roomContext.room.name}"${roomContext.room.icon ? ` ${roomContext.room.icon}` : ''}. Помогай пользователю в рамках данного проекта.`
+    : `Ты находишься в проектной комнате "${areaContext.area.name}"${areaContext.area.icon ? ` ${areaContext.area.icon}` : ''}. Помогай пользователю в рамках данного проекта.`
 }
 
 📝 **Другие чаты в этой комнате:**
 ${
-  roomContext.chats.length > 0
-    ? roomContext.chats
+  areaContext.chats.length > 0
+    ? areaContext.chats
         .map(
           (chat) =>
             `- "${chat.title}" (${chat.visibility === 'private' ? 'приватный' : 'публичный'})`,
@@ -168,8 +168,8 @@ ${
 
 📄 **Документы в этой комнате:**
 ${
-  roomContext.documents.length > 0
-    ? roomContext.documents
+  areaContext.documents.length > 0
+    ? areaContext.documents
         .map((doc) => `- "${doc.title}" (${doc.kind})`)
         .join('\n')
     : 'Пока нет документов'
@@ -177,7 +177,7 @@ ${
 
 Используй эту информацию для более контекстных ответов и ссылайся на связанные материалы когда это уместно.`;
 
-    sections.push(roomInfo);
+    sections.push(areaInfo);
   }
 
   // 7. Текущая дата
@@ -248,14 +248,14 @@ export function systemPrompt(options: {
   selectedChatModel: string;
   requestHints: PromptContext['requestHints'];
   userName?: string;
-  roomContext?: PromptContext['roomContext'];
+  areaContext?: PromptContext['areaContext'];
 }): string {
   return buildSystemPrompt({
     type: 'web',
     selectedChatModel: options.selectedChatModel,
     requestHints: options.requestHints,
     userName: options.userName,
-    roomContext: options.roomContext,
+    areaContext: options.areaContext,
     features: {
       artifacts: true,
       memory: true,

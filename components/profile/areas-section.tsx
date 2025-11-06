@@ -38,7 +38,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { fetcher, cn } from '@/lib/utils';
-import type { RoomSummary } from '@/lib/types/area';
+import type { AreaSummary } from '@/lib/types/area';
 import {
   MoreHorizontalIcon,
   PencilEditIcon,
@@ -51,27 +51,27 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-type RoomsResponse = {
-  rooms: RoomSummary[];
+type AreasResponse = {
+  areas: AreaSummary[];
 };
 
-type RoomsSectionProps = {
-  readonly initialRooms: RoomSummary[];
+type AreasSectionProps = {
+  readonly initialAreas: AreaSummary[];
 };
 
 const DEFAULT_COLOR = '#4f46ef';
 
-export function RoomsSection({ initialRooms }: RoomsSectionProps) {
-  const { data, mutate, isLoading } = useSWR<RoomsResponse>(
-    '/api/rooms',
+export function AreasSection({ initialAreas }: AreasSectionProps) {
+  const { data, mutate, isLoading } = useSWR<AreasResponse>(
+    '/api/areas',
     fetcher,
     {
-      fallbackData: { rooms: initialRooms },
+      fallbackData: { areas: initialAreas },
       revalidateOnFocus: false,
     },
   );
 
-  const rooms = data?.rooms ?? [];
+  const areas = data?.areas ?? [];
 
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
@@ -89,7 +89,7 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
     color: DEFAULT_COLOR,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [roomToDelete, setFolderToDelete] = useState<{
+  const [areaToDelete, setFolderToDelete] = useState<{
     id: string;
     name: string;
   } | null>(null);
@@ -116,7 +116,7 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
 
       setIsSubmitting(true);
       try {
-        const response = await fetch('/api/rooms', {
+        const response = await fetch('/api/areas', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -146,13 +146,13 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
     [createState, isSubmitting, mutate, resetCreateState],
   );
 
-  const openEditDialog = useCallback((room: RoomSummary) => {
+  const openEditDialog = useCallback((area: AreaSummary) => {
     setEditState({
-      id: room.room.id,
-      name: room.room.name,
-      description: room.room.description ?? '',
-      icon: room.room.icon ?? '',
-      color: room.room.color ?? DEFAULT_COLOR,
+      id: area.area.id,
+      name: area.area.name,
+      description: area.area.description ?? '',
+      icon: area.area.icon ?? '',
+      color: area.area.color ?? DEFAULT_COLOR,
     });
     setEditDialogOpen(true);
   }, []);
@@ -166,7 +166,7 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
 
       setIsSubmitting(true);
       try {
-        const response = await fetch(`/api/rooms/${editState.id}`, {
+        const response = await fetch(`/api/areas/${editState.id}`, {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
@@ -196,12 +196,12 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
   );
 
   const handleDelete = useCallback(async () => {
-    if (!roomToDelete?.id) {
+    if (!areaToDelete?.id) {
       return;
     }
 
     try {
-      const response = await fetch(`/api/rooms/${roomToDelete.id}`, {
+      const response = await fetch(`/api/areas/${areaToDelete.id}`, {
         method: 'DELETE',
       });
 
@@ -216,23 +216,23 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
     } finally {
       setFolderToDelete(null);
     }
-  }, [roomToDelete, mutate]);
+  }, [areaToDelete, mutate]);
 
-  const emptyState = rooms.length === 0;
+  const emptyState = areas.length === 0;
 
   const sortedFolders = useMemo(() => {
-    return [...rooms]
-      .filter((item) => item?.room)
+    return [...areas]
+      .filter((item) => item?.area)
       .sort((a, b) => {
         const aDate = new Date(
-          a?.room?.updatedAt ?? a?.room?.createdAt ?? 0,
+          a?.area?.updatedAt ?? a?.area?.createdAt ?? 0,
         ).getTime();
         const bDate = new Date(
-          b?.room?.updatedAt ?? b?.room?.createdAt ?? 0,
+          b?.area?.updatedAt ?? b?.area?.createdAt ?? 0,
         ).getTime();
         return bDate - aDate;
       });
-  }, [rooms]);
+  }, [areas]);
 
   return (
     <Card>
@@ -258,9 +258,9 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
                 </DialogHeader>
                 <div className="space-y-3">
                   <div className="space-y-2">
-                    <Label htmlFor="project-room-name">Название</Label>
+                    <Label htmlFor="project-area-name">Название</Label>
                     <Input
-                      id="project-room-name"
+                      id="project-area-name"
                       value={createState.name}
                       onChange={(event) =>
                         setCreateState((prev) => ({
@@ -274,11 +274,11 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="project-room-description">
+                    <Label htmlFor="project-area-description">
                       Описание (системная роль комнаты)
                     </Label>
                     <Textarea
-                      id="project-room-description"
+                      id="project-area-description"
                       value={createState.description}
                       onChange={(event) =>
                         setCreateState((prev) => ({
@@ -292,9 +292,9 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-2">
-                      <Label htmlFor="project-room-icon">Иконка</Label>
+                      <Label htmlFor="project-area-icon">Иконка</Label>
                       <Input
-                        id="project-room-icon"
+                        id="project-area-icon"
                         value={createState.icon}
                         onChange={(event) =>
                           setCreateState((prev) => ({
@@ -307,9 +307,9 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="project-room-color">Цвет</Label>
+                      <Label htmlFor="project-area-color">Цвет</Label>
                       <Input
-                        id="project-room-color"
+                        id="project-area-color"
                         type="color"
                         value={createState.color}
                         onChange={(event) =>
@@ -356,7 +356,7 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
           <div className="space-y-3">
             {sortedFolders.map((item, _index) => (
               <div
-                key={item.room.id}
+                key={item.area.id}
                 className="border rounded-lg p-4 flex items-start justify-between gap-4"
               >
                 <div className="flex flex-col gap-2">
@@ -364,29 +364,29 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
                     <div
                       className={cn(
                         'w-2 h-6 rounded-sm',
-                        item.room.color ? '' : 'bg-muted',
+                        item.area.color ? '' : 'bg-muted',
                       )}
                       style={{
-                        backgroundColor: item.room.color ?? undefined,
+                        backgroundColor: item.area.color ?? undefined,
                       }}
                     />
                     <div className="text-lg font-semibold flex items-center gap-2">
-                      {item.room.icon ? <span>{item.room.icon}</span> : null}
-                      <span>{item.room.name}</span>
+                      {item.area.icon ? <span>{item.area.icon}</span> : null}
+                      <span>{item.area.name}</span>
                     </div>
                     <Badge variant="secondary">
                       {item.itemsCount} материалов
                     </Badge>
                   </div>
-                  {item.room.description ? (
+                  {item.area.description ? (
                     <p className="text-sm text-muted-foreground">
-                      {item.room.description}
+                      {item.area.description}
                     </p>
                   ) : null}
                   <span className="text-xs text-muted-foreground">
                     Обновлено{' '}
                     {formatDistanceToNow(
-                      new Date(item.room.updatedAt ?? item.room.createdAt),
+                      new Date(item.area.updatedAt ?? item.area.createdAt),
                       {
                         addSuffix: true,
                         locale: ru,
@@ -396,7 +396,7 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
                 </div>
                 <div className="flex items-center gap-2">
                   <Button asChild variant="outline" size="sm">
-                    <Link href={`/rooms/${item.room.id}`}>Открыть</Link>
+                    <Link href={`/areas/${item.area.id}`}>Открыть</Link>
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -415,8 +415,8 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
                       <DropdownMenuItem
                         onSelect={() =>
                           setFolderToDelete({
-                            id: item.room.id,
-                            name: item.room.name,
+                            id: item.area.id,
+                            name: item.area.name,
                           })
                         }
                         className="cursor-pointer text-destructive focus:bg-destructive/10"
@@ -444,9 +444,9 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
             </DialogHeader>
             <div className="space-y-3">
               <div className="space-y-2">
-                <Label htmlFor="project-room-edit-name">Название</Label>
+                <Label htmlFor="project-area-edit-name">Название</Label>
                 <Input
-                  id="project-room-edit-name"
+                  id="project-area-edit-name"
                   value={editState.name}
                   onChange={(event) =>
                     setEditState((prev) => ({
@@ -459,11 +459,11 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="project-room-edit-description">
+                <Label htmlFor="project-area-edit-description">
                   Описание (системная роль комнаты)
                 </Label>
                 <Textarea
-                  id="project-room-edit-description"
+                  id="project-area-edit-description"
                   value={editState.description}
                   onChange={(event) =>
                     setEditState((prev) => ({
@@ -477,9 +477,9 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <Label htmlFor="project-room-edit-icon">Иконка</Label>
+                  <Label htmlFor="project-area-edit-icon">Иконка</Label>
                   <Input
-                    id="project-room-edit-icon"
+                    id="project-area-edit-icon"
                     value={editState.icon}
                     onChange={(event) =>
                       setEditState((prev) => ({
@@ -491,9 +491,9 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="project-room-edit-color">Цвет</Label>
+                  <Label htmlFor="project-area-edit-color">Цвет</Label>
                   <Input
-                    id="project-room-edit-color"
+                    id="project-area-edit-color"
                     type="color"
                     value={editState.color}
                     onChange={(event) =>
@@ -523,7 +523,7 @@ export function RoomsSection({ initialRooms }: RoomsSectionProps) {
       </Dialog>
 
       <AlertDialog
-        open={Boolean(roomToDelete)}
+        open={Boolean(areaToDelete)}
         onOpenChange={(open) => {
           if (!open) {
             setFolderToDelete(null);

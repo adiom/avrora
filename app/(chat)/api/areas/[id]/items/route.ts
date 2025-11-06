@@ -1,6 +1,6 @@
 import { auth } from '@/app/(auth)/auth';
 import type { NextRequest } from 'next/server';
-import { addItemToRoom } from '@/lib/db/queries';
+import { addItemToArea } from '@/lib/db/queries';
 import { ROOM_RESOURCE_TYPES } from '@/lib/types/area';
 
 type Params = {
@@ -40,8 +40,8 @@ export async function POST(request: NextRequest, context: Params) {
       );
     }
 
-    const item = await addItemToRoom({
-      roomId: params.id,
+    const item = await addItemToArea({
+      areaId: params.id,
       userId: session.user.id,
       resourceId,
       resourceType,

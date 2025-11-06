@@ -222,10 +222,10 @@ export function MessagePortal({
 
               {/* Quick Actions */}
               <div className="flex items-center gap-1">
-                {meta.rooms && meta.rooms.length > 0 && (
+                {meta.areas && meta.areas.length > 0 && (
                   <Badge variant="secondary" className="gap-1">
                     <Layers className="w-3 h-3" />
-                    {meta.rooms.length}
+                    {meta.areas.length}
                   </Badge>
                 )}
 
@@ -437,20 +437,20 @@ export function MessagePortal({
           </CardContent>
 
           {/* Footer with connections */}
-          {isExpanded && meta.rooms && meta.rooms.length > 0 && (
+          {isExpanded && meta.areas && meta.areas.length > 0 && (
             <CardFooter className="border-t">
               <div className="w-full">
                 <div className="text-xs text-muted-foreground mb-2">
                   Используется в комнатах
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {meta.rooms.map((room) => (
+                  {meta.areas.map((area) => (
                     <Badge
-                      key={room.id}
+                      key={area.id}
                       variant="secondary"
                       className="cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700"
                     >
-                      {room.name}
+                      {area.name}
                     </Badge>
                   ))}
                 </div>

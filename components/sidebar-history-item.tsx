@@ -26,7 +26,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { memo } from 'react';
 import { useChatVisibility } from '@/hooks/use-chat-visibility';
-import { RoomMenu } from '@/components/area-menu';
+import { AreaMenu } from '@/components/area-menu';
 import { FolderIcon } from 'lucide-react';
 
 // ID специального пользователя guest для просмотра всех гостевых чатов
@@ -95,7 +95,7 @@ const PureChatItem = ({
             </DropdownMenuSubTrigger>
             <DropdownMenuPortal>
               <DropdownMenuSubContent className="w-64">
-                <RoomMenu
+                <AreaMenu
                   resourceId={chat.id}
                   resourceType="chat"
                   onAssigned={() => setOpenMobile(false)}

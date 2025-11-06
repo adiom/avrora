@@ -28,8 +28,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Room, RoomItem } from '@/lib/db/schema';
-import type { RoomItemDetails } from '@/lib/types/area';
+import type { Area, AreaItem } from '@/lib/db/schema';
+import type { AreaItemDetails } from '@/lib/types/area';
 import { fetcher } from '@/lib/utils';
 import { TrashIcon, PencilEditIcon } from '@/components/icons';
 import {
@@ -40,9 +40,9 @@ import {
 } from 'lucide-react';
 import { generateUUID } from '@/lib/utils';
 
-type RoomResponse = {
-  room: Room;
-  items: RoomItemDetails[];
+type AreaResponse = {
+  area: Area;
+  items: AreaItemDetails[];
 };
 
 type ResourcesResponse = {
@@ -60,17 +60,17 @@ type ResourcesResponse = {
   }>;
 };
 
-type RoomDetailProps = {
-  readonly room: Room;
-  readonly items: RoomItemDetails[];
+type AreaDetailProps = {
+  readonly area: Area;
+  readonly items: AreaItemDetails[];
 };
 
-export function RoomDetail({ room, items }: RoomDetailProps) {
-  const { data, mutate, isLoading } = useSWR<RoomResponse>(
-    `/api/areas/${room.id}`,
+export function AreaDetail({ area, items }: AreaDetailProps) {
+  const { data, mutate, isLoading } = useSWR<AreaResponse>(
+    `/api/areas/${area.id}`,
     fetcher,
     {
-      fallbackData: { room, items },
+      fallbackData: { area, items },
       revalidateOnFocus: false,
     },
   );
@@ -95,14 +95,14 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
       },
     );
 
-  const resolvedRoomId = data?.room.id ?? room.id;
+  const resolvedAreaId = data?.area.id ?? area.id;
 
   const itemsByType = useMemo(() => {
-    const chats: RoomItemDetails[] = [];
-    const documents: RoomItemDetails[] = [];
-    const other: RoomItemDetails[] = [];
+    const chats: AreaItemDetails[] = [];
+    const documents: AreaItemDetails[] = [];
+    const other: AreaItemDetails[] = [];
 
-    (data?.items ?? []).forEach((item: RoomItemDetails) => {
+    (data?.items ?? []).forEach((item: AreaItemDetails) => {
       if (item.resourceType === 'chat') {
         chats.push(item);
       } else if (item.resourceType === 'document') {
@@ -118,22 +118,22 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
   const existingChatIds = useMemo(() => {
     return new Set(
       (data?.items ?? [])
-        .filter((item: RoomItemDetails) => item.resourceType === 'chat')
-        .map((item: RoomItemDetails) => item.resourceId),
+        .filter((item: AreaItemDetails) => item.resourceType === 'chat')
+        .map((item: AreaItemDetails) => item.resourceId),
     );
   }, [data?.items]);
 
   const existingDocumentIds = useMemo(() => {
     return new Set(
       (data?.items ?? [])
-        .filter((item: RoomItemDetails) => item.resourceType === 'document')
-        .map((item: RoomItemDetails) => item.resourceId),
+        .filter((item: AreaItemDetails) => item.resourceType === 'document')
+        .map((item: AreaItemDetails) => item.resourceId),
     );
   }, [data?.items]);
 
-  const handleRemoveItem = async (item: RoomItem) => {
+  const handleRemoveItem = async (item: AreaItem) => {
     try {
-      const response = await fetch(`/api/areas/${room.id}/items/${item.id}`, {
+      const response = await fetch(`/api/areas/${area.id}/items/${item.id}`, {
         method: 'DELETE',
       });
 
@@ -155,7 +155,7 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
     resourceType: 'chat' | 'document',
   ) => {
     try {
-      const response = await fetch(`/api/areas/${room.id}/items`, {
+      const response = await fetch(`/api/areas/${area.id}/items`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -183,13 +183,13 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
 
   const openEditDialog = useCallback(() => {
     setEditState({
-      name: data?.room?.name ?? room.name,
-      description: data?.room?.description ?? room.description ?? '',
-      icon: data?.room?.icon ?? room.icon ?? '',
-      color: data?.room?.color ?? room.color ?? '#4f46ef',
+      name: data?.area?.name ?? area.name,
+      description: data?.area?.description ?? area.description ?? '',
+      icon: data?.area?.icon ?? area.icon ?? '',
+      color: data?.area?.color ?? area.color ?? '#4f46ef',
     });
     setIsEditDialogOpen(true);
-  }, [data?.room, room]);
+  }, [data?.area, area]);
 
   const handleEdit = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
@@ -200,7 +200,7 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
 
       setIsSubmitting(true);
       try {
-        const response = await fetch(`/api/areas/${room.id}`, {
+        const response = await fetch(`/api/areas/${area.id}`, {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
@@ -228,7 +228,7 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
         setIsSubmitting(false);
       }
     },
-    [editState, isSubmitting, mutate, room.id],
+    [editState, isSubmitting, mutate, area.id],
   );
 
   const renderEmptyState = (title: string, description: string) => (
@@ -250,14 +250,14 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
                 </div>
                 <div>
                   <CardTitle className="flex items-center gap-2">
-                    {data?.room.icon && <span>{data.room.icon}</span>}
-                    {data?.room.name}
+                    {data?.area.icon && <span>{data.area.icon}</span>}
+                    {data?.area.name}
                     <Badge variant="secondary">
                       {data?.items?.length ?? 0} материалов
                     </Badge>
                   </CardTitle>
-                  {data?.room.description ? (
-                    <CardDescription>{data.room.description}</CardDescription>
+                  {data?.area.description ? (
+                    <CardDescription>{data.area.description}</CardDescription>
                   ) : (
                     <CardDescription>
                       Добавляйте чаты, документы и другие файлы, чтобы держать
@@ -269,7 +269,7 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
             </div>
             <div className="flex items-center gap-2">
               <Button variant="outline" asChild>
-                <Link href={`/?roomId=${resolvedRoomId}`}>
+                <Link href={`/?areaId=${resolvedAreaId}`}>
                   <PlusIcon className="mr-2 h-4 w-4" />
                   Новый чат в комнате
                 </Link>
@@ -456,7 +456,7 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
                     <Link
                       href={{
                         pathname: `/chat/${chatItem.resourceId}`,
-                        query: { roomId: resolvedRoomId },
+                        query: { areaId: resolvedAreaId },
                       }}
                       className="font-semibold hover:underline"
                     >
@@ -607,9 +607,9 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
             </DialogHeader>
             <div className="space-y-3">
               <div className="space-y-2">
-                <Label htmlFor="room-edit-name">Название</Label>
+                <Label htmlFor="area-edit-name">Название</Label>
                 <Input
-                  id="room-edit-name"
+                  id="area-edit-name"
                   value={editState.name}
                   onChange={(event) =>
                     setEditState((prev) => ({
@@ -622,11 +622,11 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="room-edit-description">
+                <Label htmlFor="area-edit-description">
                   Описание (системная роль комнаты)
                 </Label>
                 <Textarea
-                  id="room-edit-description"
+                  id="area-edit-description"
                   value={editState.description}
                   onChange={(event) =>
                     setEditState((prev) => ({
@@ -640,9 +640,9 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <Label htmlFor="room-edit-icon">Иконка</Label>
+                  <Label htmlFor="area-edit-icon">Иконка</Label>
                   <Input
-                    id="room-edit-icon"
+                    id="area-edit-icon"
                     value={editState.icon}
                     onChange={(event) =>
                       setEditState((prev) => ({
@@ -655,9 +655,9 @@ export function RoomDetail({ room, items }: RoomDetailProps) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="room-edit-color">Цвет</Label>
+                  <Label htmlFor="area-edit-color">Цвет</Label>
                   <Input
-                    id="room-edit-color"
+                    id="area-edit-color"
                     type="color"
                     value={editState.color}
                     onChange={(event) =>

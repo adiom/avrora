@@ -6,7 +6,7 @@ import { ProfileForm } from '@/components/profile/profile-form';
 import { McpModules } from '@/components/profile/mcp-modules';
 import { BillingSection } from '@/components/profile/billing-section';
 import { TelegramLink } from '@/components/profile/telegram-link';
-import { RoomsSection } from '@/components/profile/areas-section';
+import { AreasSection } from '@/components/profile/areas-section';
 
 export default async function ProfilePage() {
   const session = await auth();
@@ -60,7 +60,7 @@ export default async function ProfilePage() {
           <BillingSection />
 
           {/* Области */}
-          <RoomsSection initialRooms={areas} />
+          <AreasSection initialAreas={areas} />
         </div>
       </div>
     </div>

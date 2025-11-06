@@ -32,15 +32,15 @@ export function MessageBlockClient({
   userId,
 }: MessageBlockClientProps) {
   const _router = useRouter();
-  const [showRoomDialog, setShowRoomDialog] = useState(false);
+  const [showAreaDialog, setShowAreaDialog] = useState(false);
   const [_isLoading, _setIsLoading] = useState(false);
 
-  const handleAddToRoom = async () => {
+  const handleAddToArea = async () => {
     if (!userId) {
       return;
     }
 
-    setShowRoomDialog(true);
+    setShowAreaDialog(true);
     // TODO: Показать список комнат и добавить
   };
 
@@ -62,12 +62,12 @@ export function MessageBlockClient({
         content={content}
         uuid={uuid}
         meta={meta}
-        onAddToRoom={handleAddToRoom}
+        onAddToArea={handleAddToArea}
         onMove={handleMove}
         onCopyLink={handleCopyLink}
       />
 
-      <Dialog open={showRoomDialog} onOpenChange={setShowRoomDialog}>
+      <Dialog open={showAreaDialog} onOpenChange={setShowAreaDialog}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Добавить в комнату</DialogTitle>

@@ -115,7 +115,7 @@ function MessageWrapper({
               message={message}
               setMessages={setMessages}
               vote={vote}
-              onSaveToRoom={() => {}}
+              onSaveToArea={() => {}}
             />
           ) : null
         }

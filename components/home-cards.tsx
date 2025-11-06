@@ -13,7 +13,7 @@ interface ChatCard {
   unreadCount?: number;
 }
 
-interface RoomCard {
+interface AreaCard {
   id: string;
   name: string;
   icon?: string;
@@ -23,13 +23,13 @@ interface RoomCard {
 
 interface HomeCardsProps {
   recentChats?: ChatCard[];
-  rooms?: RoomCard[];
+  areas?: AreaCard[];
   className?: string;
 }
 
 export function HomeCards({
   recentChats = [],
-  rooms = [],
+  areas = [],
   className,
 }: HomeCardsProps) {
   // Mock данные для демонстрации - 9 чатов
@@ -95,9 +95,9 @@ export function HomeCards({
           },
         ];
 
-  const mockRooms: RoomCard[] =
-    rooms.length > 0
-      ? rooms
+  const mockAreas: AreaCard[] =
+    areas.length > 0
+      ? areas
       : [
           {
             id: '1',
@@ -188,43 +188,43 @@ export function HomeCards({
       )}
 
       {/* Комнаты */}
-      {mockRooms.length > 0 && (
+      {mockAreas.length > 0 && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4, duration: 0.6 }}
         >
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {mockRooms.map((room, index) => (
+            {mockAreas.map((area, index) => (
               <motion.div
-                key={room.id}
+                key={area.id}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.5 + index * 0.1, duration: 0.5 }}
                 whileHover={{ scale: 1.02, y: -2 }}
                 whileTap={{ scale: 0.98 }}
               >
-                <Link href={`/rooms/${room.id}`} className="block group">
+                <Link href={`/areas/${area.id}`} className="block group">
                   <div className="bg-gradient-to-br from-emerald-50/80 to-teal-50/80 dark:from-slate-800/60 dark:to-slate-700/60 backdrop-blur-sm rounded-2xl p-4 border border-emerald-200/50 dark:border-slate-600/50 hover:border-emerald-300/70 dark:hover:border-slate-500/70 transition-all duration-300 hover:shadow-lg hover:shadow-emerald-200/20 dark:hover:shadow-slate-600/20 relative overflow-hidden">
                     {/* Индикатор комнаты */}
                     <div
                       className="absolute top-2 right-2 w-3 h-3 rounded-full"
-                      style={{ backgroundColor: room.color }}
+                      style={{ backgroundColor: area.color }}
                     />
                     <div className="flex items-center gap-3 mb-3">
                       <div
                         className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-semibold shadow-sm"
-                        style={{ backgroundColor: room.color }}
+                        style={{ backgroundColor: area.color }}
                       >
-                        {room.icon || <Sparkles className="h-5 w-5" />}
+                        {area.icon || <Sparkles className="h-5 w-5" />}
                       </div>
                       <div className="flex-1">
                         <h4 className="font-medium text-foreground group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors duration-300">
-                          {room.name}
+                          {area.name}
                         </h4>
-                        {room.chatCount && (
+                        {area.chatCount && (
                           <p className="text-sm text-muted-foreground">
-                            {room.chatCount} чатов
+                            {area.chatCount} чатов
                           </p>
                         )}
                       </div>

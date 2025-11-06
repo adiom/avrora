@@ -176,20 +176,20 @@ const nextConfig: NextConfig = {
         destination: '/api/inbox-bot/crm/save-to-area',
         permanent: true,
       },
-      // Old rooms API → areas API
+      // Old areas API → areas API
       {
-        source: '/api/rooms/:path*',
+        source: '/api/areas/:path*',
         destination: '/api/areas/:path*',
         permanent: true,
       },
       {
-        source: '/api/messages/:messageId/rooms',
+        source: '/api/messages/:messageId/areas',
         destination: '/api/messages/:messageId/areas',
         permanent: true,
       },
       // UI redirects
       {
-        source: '/rooms/:path*',
+        source: '/areas/:path*',
         destination: '/areas/:path*',
         permanent: true,
       },

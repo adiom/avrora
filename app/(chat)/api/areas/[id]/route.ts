@@ -1,6 +1,6 @@
 import { auth } from '@/app/(auth)/auth';
 import type { NextRequest } from 'next/server';
-import { deleteRoom, getRoomWithItems, updateRoom } from '@/lib/db/queries';
+import { deleteArea, getAreaWithItems, updateArea } from '@/lib/db/queries';
 
 type Params = {
   params: Promise<{
@@ -20,18 +20,18 @@ export async function GET(_request: NextRequest, context: Params) {
       );
     }
 
-    const room = await getRoomWithItems({
-      roomId: params.id,
+    const area = await getAreaWithItems({
+      areaId: params.id,
       userId: session.user.id,
     });
 
-    if (!room) {
+    if (!area) {
       return Response.json({ message: 'Комната не найдена' }, { status: 404 });
     }
 
     return Response.json({
-      room: room.folder,
-      items: room.items,
+      area: area.folder,
+      items: area.items,
     });
   } catch (error) {
     console.error('Не удалось получить обласу', error);
@@ -81,17 +81,17 @@ export async function PATCH(request: NextRequest, context: Params) {
       );
     }
 
-    const room = await updateRoom({
-      roomId: params.id,
+    const area = await updateArea({
+      areaId: params.id,
       userId: session.user.id,
       ...updates,
     });
 
-    if (!room) {
+    if (!area) {
       return Response.json({ message: 'Комната не найдена' }, { status: 404 });
     }
 
-    return Response.json({ room });
+    return Response.json({ area });
   } catch (error) {
     console.error('Не удалось обновить обласу', error);
     return Response.json(
@@ -113,8 +113,8 @@ export async function DELETE(_request: NextRequest, context: Params) {
       );
     }
 
-    const deleted = await deleteRoom({
-      roomId: params.id,
+    const deleted = await deleteArea({
+      areaId: params.id,
       userId: session.user.id,
     });
 

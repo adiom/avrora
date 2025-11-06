@@ -37,7 +37,7 @@ export interface MessageBlockProps {
   content: MessageContent;
   uuid: string;
   meta: MessageMeta;
-  onAddToRoom?: () => void;
+  onAddToArea?: () => void;
   onMove?: () => void;
   onCopyLink?: () => void;
   className?: string;
@@ -48,7 +48,7 @@ export function MessageBlock({
   content,
   uuid,
   meta,
-  onAddToRoom,
+  onAddToArea,
   onMove,
   onCopyLink,
   className,
@@ -260,8 +260,8 @@ export function MessageBlock({
 
       {/* Панель действий */}
       <div className="mt-4 flex gap-2 justify-center">
-        {onAddToRoom && (
-          <Button variant="outline" onClick={onAddToRoom}>
+        {onAddToArea && (
+          <Button variant="outline" onClick={onAddToArea}>
             <FolderPlus className="h-4 w-4 mr-2" />
             Добавить в комнату
           </Button>
