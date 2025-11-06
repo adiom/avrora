@@ -297,6 +297,22 @@ export default function Chat({
     window.addEventListener('superArtifactStatus', handleSuperArtifactStatus as EventListener);
     window.addEventListener('superArtifactError', handleSuperArtifactError as EventListener);
 
+    console.log('[Chat] Event listeners registered');
+
+    // Тест: отправляем событие через 3 секунды
+    setTimeout(() => {
+      const testData = {
+        id: 'test-id',
+        type: 'react',
+        title: 'Test Artifact',
+        content: 'Test content'
+      };
+      console.log('[Chat] Sending test event with data:', testData);
+      window.dispatchEvent(new CustomEvent('openSuperArtifactModal', {
+        detail: testData
+      }));
+    }, 3000);
+
     // Очистка при размонтировании
     return () => {
       window.removeEventListener('openSuperArtifactModal', handleOpenSuperArtifactModal as EventListener);

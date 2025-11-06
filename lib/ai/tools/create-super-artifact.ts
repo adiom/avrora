@@ -208,9 +208,12 @@ export const createSuperArtifact = ({
           { type: 'superartifact-open', content: { id, type, title } },
         ];
         console.log('[SuperArtifact] Events to send:', events);
-        (dataStream as any).write({
-          type: 'data',
-          value: events,
+        // AI SDK v5 format: отправляем каждое событие отдельно
+        events.forEach(event => {
+          (dataStream as any).write({
+            type: 'data',
+            value: [event],
+          });
         });
         console.log('[SuperArtifact] Events sent to dataStream');
       } else {
