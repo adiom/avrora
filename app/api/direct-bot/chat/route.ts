@@ -4,9 +4,10 @@ import { streamText, convertToModelMessages } from 'ai';
 import type { UIMessage } from '@/lib/types/messages';
 import { formatTextForTelegram } from '@/app/(chat)/api/shared/message-utils';
 import { getSessionFromBotRequest } from '@/app/(chat)/api/shared/auth';
-import { saveMessages, getChatById, saveChat } from '@/lib/db/queries';
+import { saveMessages, getChatById, saveChat, getUserById } from '@/lib/db/queries';
 import { convertV5MessageToV4 } from '@/lib/convert-messages';
 import { generateUUID } from '@/lib/utils';
+import { buildSystemPrompt } from '@/lib/ai/prompts';
 
 export const maxDuration = 60;
 
@@ -31,6 +32,9 @@ export async function POST(request: Request) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+
+    // Получить данные пользователя для system prompt
+    const userData = await getUserById(session.user.id);
 
     const json = (await request.json()) as TelegramPostBody;
 
@@ -62,9 +66,22 @@ export async function POST(request: Request) {
     // Преобразуем UI-сообщение в формат модели с поддержкой файлов
     const coreMessages = convertToModelMessages([normalizedMessage]);
 
-    // Используем streamText для поддержки файлов
+    // Строим system prompt для Telegram
+    const systemPrompt = buildSystemPrompt({
+      type: 'telegram',
+      selectedChatModel: selectedChatModel ?? 'chat-model',
+      userName: userData?.name || undefined,
+      features: {
+        memory: false, // Отключаем память для Telegram
+        artifacts: false, // Отключаем артефакты для Telegram
+        parseUrl: true, // Включаем парсинг URL для Telegram
+      },
+    });
+
+    // Используем streamText с system prompt
     const result = streamText({
       model,
+      system: systemPrompt,
       temperature: 0,
       messages: coreMessages,
     });

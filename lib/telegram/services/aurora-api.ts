@@ -33,7 +33,7 @@ export async function sendToAvroraAPI(
   imageUrl?: string,
 ): Promise<{ text: string; status: number }> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL
-    ? `https://${process.env.NEXT_PUBLIC_APP_URL}` // если переменная существует
+    ? `${process.env.NEXT_PUBLIC_APP_URL}` // если переменная существует
     : 'http://localhost:3000'; // если переменной нет
 
   const botToken = process.env.BOT_TOKEN;
@@ -47,7 +47,7 @@ export async function sendToAvroraAPI(
 
   while (retries < MAX_RETRIES) {
     try {
-      const url = `${baseUrl}/api/telegram`;
+      const url = `${baseUrl}/api/direct-bot/chat`;
       const now = new Date();
 
       // Создаем v5 сообщение
@@ -155,11 +155,12 @@ export async function sendToAvroraAPI(
         const delay = RETRY_DELAY * 2 ** retries; // Экспоненциальная задержка
         await new Promise((resolve) => setTimeout(resolve, delay));
       } else {
-        console.error(`Ошибка запроса после ${MAX_RETRIES} попыток:`, error);
+        console.error(
+          `Ошибка запроса после ${retries} попыток:`,
+          lastError
+        );
         throw lastError;
       }
     }
   }
-
-  throw lastError || new Error('Не удалось выполнить запрос');
 }

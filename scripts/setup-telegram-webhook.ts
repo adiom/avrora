@@ -26,11 +26,17 @@ const httpsAgent = new Agent({
 });
 
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL;
+const APP_URL = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL;
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
 
 if (!TELEGRAM_BOT_TOKEN) {
   console.error('❌ TELEGRAM_BOT_TOKEN не установлен в .env.local');
+  process.exit(1);
+}
+
+if (!APP_URL) {
+  console.error('❌ APP_URL не установлен в .env.local');
+  console.error('💡 Добавьте APP_URL=https://ваш-туннель-url.loca.lt');
   process.exit(1);
 }
 
@@ -39,6 +45,8 @@ const WEBHOOK_URL = `${APP_URL}/api/direct-bot/webhook`;
 
 async function setWebhook() {
   try {
+    console.log('🔄 Устанавливаем webhook...');
+    console.log('📍 Webhook URL:', WEBHOOK_URL);
     // Формируем параметры запроса
     const params: Record<string, string> = {
       url: WEBHOOK_URL,
@@ -63,6 +71,7 @@ async function setWebhook() {
     const data = await response.json();
 
     if (data.ok) {
+      console.log('✅ Webhook успешно установлен!');
     } else {
       console.error('❌ Ошибка установки вебхука:', data.description);
       process.exit(1);
@@ -121,4 +130,7 @@ async function main() {
   }
 }
 
-main();
+main().catch((error) => {
+  console.error('❌ Ошибка выполнения:', error);
+  process.exit(1);
+});
