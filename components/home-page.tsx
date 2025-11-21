@@ -67,10 +67,15 @@ export function HomePage({
 
     setShowHomeCards(false);
 
+    const messageId =
+      'id' in message && typeof message.id === 'string' && message.id
+        ? message.id
+        : generateUUID();
+
     const requestBody = {
       id: chatSessionId,
       message: {
-        id: message.id || generateUUID(),
+        id: messageId,
         createdAt: new Date(),
         role: 'user' as const,
         parts: message.parts,

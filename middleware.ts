@@ -7,17 +7,10 @@ export async function middleware(request: NextRequest) {
 
   // Логируем все запросы, начинающиеся с /avrora/
   if (pathname.startsWith('/avrora/')) {
-    console.log('[MIDDLEWARE] Avrora path:', {
-      pathname,
-      method: request.method,
-      userAgent: request.headers.get('user-agent'),
-      ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip'),
-    });
   }
-  
+
   // CORS заголовки обрабатываются в next.config.js
   const response = NextResponse.next();
-
 
   /*
    * Playwright starts the dev server and requires a 200 status to
@@ -116,9 +109,9 @@ export async function middleware(request: NextRequest) {
   }
 
   // Пропускаем запросы к /avrora/* без проверки авторизации
-if (pathname.startsWith('/avrora/')) {
-  return response;
-}
+  if (pathname.startsWith('/avrora/')) {
+    return response;
+  }
 
   // AUTH_SECRET загружается из .env.local
 

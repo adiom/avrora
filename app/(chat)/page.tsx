@@ -2,7 +2,8 @@ import { cookies } from 'next/headers';
 import { HomePage } from '@/components/home-page';
 import { ModelManager } from '@/lib/ai/model-manager';
 import { generateUUID } from '@/lib/utils';
-import DataStreamHandler from '@/components/data-stream-handler';
+
+import { DataStreamHandler } from '@/components/data-stream-handler';
 import { auth } from '../(auth)/auth';
 import { redirect } from 'next/navigation';
 import { getRecentChatsForUser } from '@/lib/db/queries';
@@ -18,7 +19,7 @@ export default async function Page({
     redirect('/login');
   }
 
-  const id = generateUUID();
+  const _id = generateUUID();
   const _resolvedSearchParams = await searchParams;
 
   const cookieStore = await cookies();
@@ -44,7 +45,7 @@ export default async function Page({
         initialVisibilityType="private"
         recentChats={recentChats}
       />
-      <DataStreamHandler id={id} />
+      <DataStreamHandler />
     </>
   );
 }

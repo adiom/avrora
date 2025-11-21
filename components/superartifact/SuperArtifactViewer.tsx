@@ -7,11 +7,11 @@
  * Упрощённая версия без metadata/versions/suggestions
  */
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 
 interface ArtifactState {
   id: string;
-  type: 'text' | 'code' | 'image' | 'sheet';
+  type: 'text' | 'code' | 'image' | 'sheet' | 'react';
   title: string;
   content: string;
   language?: string;
@@ -39,7 +39,7 @@ export default function SuperArtifactViewer({
       language: 'javascript',
       visibility: 'private',
       createdAt: new Date(),
-    }
+    },
   );
 
   const [isExecuting, setIsExecuting] = useState(false);
@@ -69,7 +69,9 @@ export default function SuperArtifactViewer({
 
   // Выполнение кода
   const handleExecute = useCallback(async () => {
-    if (state.type !== 'code' || !state.id) return;
+    if (state.type !== 'code' || !state.id) {
+      return;
+    }
 
     setIsExecuting(true);
     try {
@@ -97,33 +99,63 @@ export default function SuperArtifactViewer({
   }, [state]);
 
   // Сохранение изменений
-  const handleSave = useCallback(async (newContent: string) => {
-    if (!state.id) return;
-
-    try {
-      const response = await fetch('/api/superartifact/update', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          documentId: state.id,
-          content: newContent,
-        }),
-      });
-
-      if (response.ok) {
-        setState((prev) => ({
-          ...prev,
-          content: newContent,
-        }));
-        toast.success('Изменения сохранены');
+  const handleSave = useCallback(
+    async (newContent: string) => {
+      if (!state.id) {
+        return;
       }
-    } catch (error) {
-      console.error('Error saving:', error);
-      toast.error('Не удалось сохранить изменения');
-    }
-  }, [state.id]);
+
+      try {
+        const response = await fetch('/api/superartifact/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            documentId: state.id,
+            content: newContent,
+          }),
+        });
+
+        if (response.ok) {
+          setState((prev) => ({
+            ...prev,
+            content: newContent,
+          }));
+          toast.success('Изменения сохранены');
+        }
+      } catch (error) {
+        console.error('Error saving:', error);
+        toast.error('Не удалось сохранить изменения');
+      }
+    },
+    [state.id],
+  );
 
   // Рендер в зависимости от типа
+  const renderReactApp = useMemo(() => {
+    if (state.type !== 'react') {
+      return null;
+    }
+    // Примитивный sandbox: пытаемся извлечь компонент из содержимого
+    // Ожидаем что AI сгенерирует что-то вроде: export default function MyApp() { ... }
+    try {
+      const fn = new Function(
+        'React',
+        `${state.content}; return (typeof App !== 'undefined' ? App : (typeof MyApp !== 'undefined' ? MyApp : null));`,
+      );
+      const Comp = fn(require('react'));
+      if (Comp) {
+        return <Comp />;
+      }
+    } catch (_e) {
+      // swallow
+    }
+    return (
+      <pre className="text-xs whitespace-pre-wrap p-4 bg-gray-100 dark:bg-gray-800 rounded">
+        {state.content.slice(0, 3000)}
+      </pre>
+    );
+  }, [state]);
+
   const renderContent = () => {
     switch (state.type) {
       case 'text':
@@ -149,6 +181,25 @@ export default function SuperArtifactViewer({
                 {state.content}
               </code>
             </pre>
+          </div>
+        );
+      case 'react':
+        return (
+          <div className="p-4">
+            <h3 className="text-sm font-medium mb-2">
+              Предпросмотр React компонента
+            </h3>
+            <div className="border rounded p-4 bg-white dark:bg-gray-900">
+              {renderReactApp}
+            </div>
+            <details className="mt-4">
+              <summary className="cursor-pointer text-xs text-muted-foreground">
+                Показать исходник
+              </summary>
+              <pre className="mt-2 p-4 bg-gray-100 dark:bg-gray-800 rounded-lg overflow-x-auto text-xs">
+                {state.content}
+              </pre>
+            </details>
           </div>
         );
 
@@ -212,9 +263,7 @@ export default function SuperArtifactViewer({
       </div>
 
       {/* Content */}
-      <div className="relative">
-        {renderContent()}
-      </div>
+      <div className="relative">{renderContent()}</div>
 
       {/* Execution Result */}
       {executionResult && (
@@ -222,7 +271,9 @@ export default function SuperArtifactViewer({
           <h3 className="font-medium mb-2">Результат выполнения:</h3>
           <pre className="p-3 bg-gray-100 dark:bg-gray-800 rounded text-sm overflow-x-auto">
             {executionResult.error ? (
-              <span className="text-red-500">Ошибка: {executionResult.error}</span>
+              <span className="text-red-500">
+                Ошибка: {executionResult.error}
+              </span>
             ) : (
               <span className="text-green-500">{executionResult.output}</span>
             )}

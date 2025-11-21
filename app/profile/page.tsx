@@ -6,10 +6,14 @@ import { ProfileForm } from '@/components/profile/profile-form';
 import { McpModules } from '@/components/profile/mcp-modules';
 import { BillingSection } from '@/components/profile/billing-section';
 import { TelegramLink } from '@/components/profile/telegram-link';
-// import { AreasSection } from '@/components/profile/areas-section';
 
 export default async function ProfilePage() {
   const session = await auth();
+
+  if (!session) {
+    console.warn('[profile] unauthenticated access attempt');
+  } else {
+  }
 
   // Проверяем авторизацию
   if (!session?.user) {
@@ -20,12 +24,13 @@ export default async function ProfilePage() {
   if (guestRegex.test(session.user.email ?? '')) {
     redirect('/');
   }
-
-  // Получаем данные пользователя
   const users = await getUser(session.user.email ?? '');
   const user = users[0];
 
   if (!user) {
+    console.warn('[profile] db returned no user', {
+      email: session.user.email,
+    });
     redirect('/');
   }
 

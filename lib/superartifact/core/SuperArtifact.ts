@@ -35,7 +35,7 @@ export abstract class SuperArtifact<T extends ArtifactType = ArtifactType> {
     type: T,
     id: string,
     userId: string,
-    callbacks: ArtifactCallbacks = {}
+    callbacks: ArtifactCallbacks = {},
   ) {
     this.state = {
       id,
@@ -251,8 +251,10 @@ export abstract class SuperArtifact<T extends ArtifactType = ArtifactType> {
 
   // Восстановление версии
   restoreVersion(versionId: string): boolean {
-    const version = this.versions.find(v => v.id === versionId);
-    if (!version) return false;
+    const version = this.versions.find((v) => v.id === versionId);
+    if (!version) {
+      return false;
+    }
 
     this.state.content = version.content;
     this.state.metadata = version.metadata;
@@ -271,8 +273,10 @@ export abstract class SuperArtifact<T extends ArtifactType = ArtifactType> {
 
   // Применение предложения
   applySuggestion(suggestionId: string): boolean {
-    const suggestion = this.suggestions.find(s => s.id === suggestionId);
-    if (!suggestion) return false;
+    const suggestion = this.suggestions.find((s) => s.id === suggestionId);
+    if (!suggestion) {
+      return false;
+    }
 
     // Сохраняем текущую версию перед применением
     this.saveVersion(`Applied suggestion: ${suggestion.description}`);
@@ -309,15 +313,19 @@ export abstract class SuperArtifact<T extends ArtifactType = ArtifactType> {
   protected estimateMemoryUsage(): number {
     // Грубая оценка в MB
     const contentSize = new Blob([this.state.content]).size / (1024 * 1024);
-    const metadataSize = new Blob([JSON.stringify(this.state.metadata)]).size / (1024 * 1024);
-    const versionsSize = new Blob([JSON.stringify(this.versions)]).size / (1024 * 1024);
+    const metadataSize =
+      new Blob([JSON.stringify(this.state.metadata)]).size / (1024 * 1024);
+    const versionsSize =
+      new Blob([JSON.stringify(this.versions)]).size / (1024 * 1024);
 
     return contentSize + metadataSize + versionsSize;
   }
 
   // Генерация diff между версиями
   protected generateDiff(): string {
-    if (this.versions.length === 0) return '';
+    if (this.versions.length === 0) {
+      return '';
+    }
 
     const lastVersion = this.versions[this.versions.length - 1];
     // Здесь можно использовать библиотеку для diff, например diff-match-patch
@@ -335,15 +343,33 @@ export abstract class SuperArtifact<T extends ArtifactType = ArtifactType> {
   }
 
   // Геттеры для состояния
-  getId(): string { return this.state.id; }
-  getType(): T { return this.state.type as T; }
-  getTitle(): string { return this.state.title; }
-  getContent(): string { return this.state.content; }
-  getMetadata(): any { return this.state.metadata; }
-  getStatus(): ArtifactState['status'] { return this.state.status; }
-  getVersions(): Version[] { return this.versions; }
-  getSuggestions(): AISuggestion[] { return this.suggestions; }
-  getMetrics(): PerformanceMetrics { return this.metrics; }
+  getId(): string {
+    return this.state.id;
+  }
+  getType(): T {
+    return this.state.type as T;
+  }
+  getTitle(): string {
+    return this.state.title;
+  }
+  getContent(): string {
+    return this.state.content;
+  }
+  getMetadata(): any {
+    return this.state.metadata;
+  }
+  getStatus(): ArtifactState['status'] {
+    return this.state.status;
+  }
+  getVersions(): Version[] {
+    return this.versions;
+  }
+  getSuggestions(): AISuggestion[] {
+    return this.suggestions;
+  }
+  getMetrics(): PerformanceMetrics {
+    return this.metrics;
+  }
 
   // Сеттеры
   setTitle(title: string): void {

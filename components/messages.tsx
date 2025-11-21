@@ -6,7 +6,6 @@ import { memo, useEffect, useCallback, useState } from 'react';
 import { useMessages } from '@/hooks/use-messages';
 import type { Vote, MessageAnalytics } from '@/lib/db/schema';
 import type { ChatMessage } from '@/lib/types';
-import { useDataStream } from './data-stream-provider';
 import { Conversation, ConversationContent } from './ai-elements/conversation';
 import { Greeting } from './greeting';
 import { ThinkingMessage } from './message';
@@ -172,8 +171,6 @@ function PureMessages({
     initialMessages: messages,
     onLoadMore: loadMoreMessages,
   });
-
-  useDataStream();
 
   // Синхронизируем все сообщения с новыми сообщениями из чата
   useEffect(() => {

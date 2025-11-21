@@ -25,9 +25,9 @@ import { xml } from '@codemirror/lang-xml';
 import { oneDark } from '@codemirror/theme-one-dark';
 import {
   autocompletion,
-  CompletionContext,
-  CompletionResult,
-  acceptCompletion
+  type CompletionContext,
+  type CompletionResult,
+  acceptCompletion,
 } from '@codemirror/autocomplete';
 import {
   lineNumbers,
@@ -38,10 +38,10 @@ import {
   rectangularSelection,
   crosshairCursor,
   highlightActiveLine,
-  keymap
+  keymap,
 } from '@codemirror/view';
 import { defaultKeymap, indentWithTab } from '@codemirror/commands';
-import { linter, Diagnostic } from '@codemirror/lint';
+import { linter, type Diagnostic } from '@codemirror/lint';
 import type { AISuggestion } from '../core/types';
 
 interface CodeEditorProps {
@@ -98,29 +98,38 @@ export default function CodeEditor({
   const [selectedLanguage, setSelectedLanguage] = useState(language);
 
   // AI автодополнение
-  const aiCompletions = useCallback(async (context: CompletionContext): Promise<CompletionResult | null> => {
-    // Получаем контекст вокруг курсора
-    const word = context.matchBefore(/\w*/);
-    if (!word || word.from === word.to || word.text.length < 2) return null;
+  const aiCompletions = useCallback(
+    async (context: CompletionContext): Promise<CompletionResult | null> => {
+      // Получаем контекст вокруг курсора
+      const word = context.matchBefore(/\w*/);
+      if (!word || word.from === word.to || word.text.length < 2) {
+        return null;
+      }
 
-    // Фильтруем предложения по позиции
-    const relevantSuggestions = suggestions.filter(s => {
-      if (!s.position) return true;
-      return s.position.start <= context.pos && s.position.end >= context.pos;
-    });
+      // Фильтруем предложения по позиции
+      const relevantSuggestions = suggestions.filter((s) => {
+        if (!s.position) {
+          return true;
+        }
+        return s.position.start <= context.pos && s.position.end >= context.pos;
+      });
 
-    if (relevantSuggestions.length === 0) return null;
+      if (relevantSuggestions.length === 0) {
+        return null;
+      }
 
-    return {
-      from: word.from,
-      options: relevantSuggestions.map(s => ({
-        label: s.description,
-        type: 'ai',
-        detail: `AI: ${Math.round(s.confidence * 100)}% уверенность`,
-        apply: s.suggestion,
-      })),
-    };
-  }, [suggestions]);
+      return {
+        from: word.from,
+        options: relevantSuggestions.map((s) => ({
+          label: s.description,
+          type: 'ai',
+          detail: `AI: ${Math.round(s.confidence * 100)}% уверенность`,
+          apply: s.suggestion,
+        })),
+      };
+    },
+    [suggestions],
+  );
 
   // Линтер для обнаружения ошибок
   const codeLinter = useCallback((view: EditorView): Diagnostic[] => {
@@ -157,7 +166,7 @@ export default function CodeEditor({
         from: text.length,
         to: text.length,
         severity: 'error',
-        message: `Незакрытые скобки: ${stack.map(b => brackets[b]).join(', ')}`,
+        message: `Незакрытые скобки: ${stack.map((b) => brackets[b]).join(', ')}`,
       });
     }
 
@@ -166,7 +175,9 @@ export default function CodeEditor({
 
   // Создаём и обновляем редактор
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current) {
+      return;
+    }
 
     const startState = EditorState.create({
       doc: content,
@@ -259,7 +270,7 @@ export default function CodeEditor({
     if (viewRef.current) {
       viewRef.current.dispatch({
         effects: languageCompartment.current.reconfigure(
-          languageExtensions[selectedLanguage] || []
+          languageExtensions[selectedLanguage] || [],
         ),
       });
     }
@@ -270,7 +281,7 @@ export default function CodeEditor({
     if (viewRef.current) {
       viewRef.current.dispatch({
         effects: themeCompartment.current.reconfigure(
-          theme === 'dark' ? oneDark : []
+          theme === 'dark' ? oneDark : [],
         ),
       });
     }
@@ -281,7 +292,7 @@ export default function CodeEditor({
     if (viewRef.current) {
       viewRef.current.dispatch({
         effects: readOnlyCompartment.current.reconfigure(
-          EditorState.readOnly.of(readOnly)
+          EditorState.readOnly.of(readOnly),
         ),
       });
     }
@@ -332,12 +343,29 @@ export default function CodeEditor({
             onClick={onRun}
             className="flex items-center space-x-1 px-3 py-1 bg-green-500 hover:bg-green-600 text-white rounded-md text-sm transition-colors"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"
+              />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
             </svg>
             <span>Выполнить</span>
-            <kbd className="ml-2 px-1 py-0.5 text-xs bg-green-600 rounded">⌘↵</kbd>
+            <kbd className="ml-2 px-1 py-0.5 text-xs bg-green-600 rounded">
+              ⌘↵
+            </kbd>
           </button>
         )}
       </div>
@@ -353,11 +381,16 @@ export default function CodeEditor({
       {suggestions.length > 0 && (
         <div className="p-2 border-t bg-blue-50 dark:bg-blue-900/20">
           <div className="flex items-center space-x-2">
-            <svg className="w-4 h-4 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+            <svg
+              className="w-4 h-4 text-blue-500"
+              fill="currentColor"
+              viewBox="0 0 20 20"
+            >
               <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" />
             </svg>
             <span className="text-sm text-blue-700 dark:text-blue-300">
-              {suggestions.length} AI предложений доступно. Нажмите Tab для автодополнения.
+              {suggestions.length} AI предложений доступно. Нажмите Tab для
+              автодополнения.
             </span>
           </div>
         </div>

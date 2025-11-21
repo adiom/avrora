@@ -113,7 +113,7 @@ export class StreamManager {
    * Добавить массив токенов (batch)
    */
   addTokens(tokens: string[]): void {
-    tokens.forEach(token => this.addToken(token));
+    tokens.forEach((token) => this.addToken(token));
   }
 
   /**
@@ -133,7 +133,7 @@ export class StreamManager {
       speculations.push(
         { token: ' ', confidence: 0.9 },
         { token: '(', confidence: 0.7 },
-        { token: ')', confidence: 0.7 }
+        { token: ')', confidence: 0.7 },
       );
     }
 
@@ -178,7 +178,9 @@ export class StreamManager {
    * Отправить обновление контента
    */
   private sendUpdate(): void {
-    if (this.buffer.length === 0) return;
+    if (this.buffer.length === 0) {
+      return;
+    }
 
     // Собираем чанк для отправки
     const chunk = this.buffer.slice(0, this.config.chunkSize).join('');
@@ -233,7 +235,9 @@ export class StreamManager {
    * Завершить стрим
    */
   end(): void {
-    if (!this.isStreaming) return;
+    if (!this.isStreaming) {
+      return;
+    }
 
     // Сбрасываем оставшийся контент
     this.flush();
@@ -248,17 +252,11 @@ export class StreamManager {
     });
 
     // Логируем метрики
-    const accuracy = this.metrics.speculatedTokens > 0
-      ? (this.metrics.correctSpeculations / this.metrics.speculatedTokens) * 100
-      : 0;
-
-    console.log('[StreamManager] Metrics:', {
-      totalTokens: this.metrics.totalTokens,
-      tokensPerSecond: Math.round(this.metrics.tokensPerSecond),
-      speculationAccuracy: `${accuracy.toFixed(1)}%`,
-      speculatedTokens: this.metrics.speculatedTokens,
-      correctSpeculations: this.metrics.correctSpeculations,
-    });
+    const _accuracy =
+      this.metrics.speculatedTokens > 0
+        ? (this.metrics.correctSpeculations / this.metrics.speculatedTokens) *
+          100
+        : 0;
   }
 
   /**
@@ -334,10 +332,7 @@ export class WebSocketStreamManager extends StreamManager {
   private maxReconnectAttempts = 5;
   private reconnectDelay = 1000;
 
-  constructor(
-    wsUrl: string,
-    config: StreamConfig = {}
-  ) {
+  constructor(wsUrl: string, config: StreamConfig = {}) {
     super(config);
     this.connect(wsUrl);
   }
@@ -347,7 +342,6 @@ export class WebSocketStreamManager extends StreamManager {
       this.ws = new WebSocket(url);
 
       this.ws.onopen = () => {
-        console.log('[WebSocketStreamManager] Connected');
         this.reconnectAttempts = 0;
       };
 
@@ -373,7 +367,6 @@ export class WebSocketStreamManager extends StreamManager {
       };
 
       this.ws.onclose = () => {
-        console.log('[WebSocketStreamManager] Disconnected');
         this.tryReconnect(url);
       };
     } catch (error) {
@@ -389,9 +382,7 @@ export class WebSocketStreamManager extends StreamManager {
     }
 
     this.reconnectAttempts++;
-    const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1);
-
-    console.log(`[WebSocketStreamManager] Reconnecting in ${delay}ms...`);
+    const delay = this.reconnectDelay * 2 ** (this.reconnectAttempts - 1);
     setTimeout(() => this.connect(url), delay);
   }
 

@@ -5,7 +5,7 @@
  * так как их нет в схеме БД
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/app/(auth)/auth';
 import { getDocumentsById, updateDocument } from '@/lib/db/queries';
 
@@ -19,10 +19,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body: UpdateRequest = await request.json();
@@ -35,14 +32,18 @@ export async function POST(request: NextRequest) {
     if (!document || document.userId !== session.user.id) {
       return NextResponse.json(
         { error: 'Document not found or access denied' },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     // Обновляем документ
     const updates: any = {};
-    if (content !== undefined) updates.content = content;
-    if (title !== undefined) updates.title = title;
+    if (content !== undefined) {
+      updates.content = content;
+    }
+    if (title !== undefined) {
+      updates.title = title;
+    }
 
     if (Object.keys(updates).length > 0) {
       await updateDocument({
@@ -62,7 +63,7 @@ export async function POST(request: NextRequest) {
     console.error('Error updating SuperArtifact:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

@@ -8,7 +8,11 @@
  */
 
 import { SuperArtifact } from '../core/SuperArtifact';
-import type { StreamDelta, RenderOptions, ExecutionResult } from '../core/types';
+import type {
+  StreamDelta,
+  RenderOptions,
+  ExecutionResult,
+} from '../core/types';
 import { Suspense, lazy } from 'react';
 
 // Динамически загружаем редактор
@@ -62,14 +66,23 @@ export class CodeArtifact extends SuperArtifact<'code'> {
     // Базовая валидация синтаксиса
     const metadata = this.state.metadata as CodeMetadata;
 
-    if (metadata.language === 'javascript' || metadata.language === 'typescript') {
+    if (
+      metadata.language === 'javascript' ||
+      metadata.language === 'typescript'
+    ) {
       try {
         // Простая проверка на парные скобки
         let depth = 0;
         for (const char of content) {
-          if (char === '{' || char === '(' || char === '[') depth++;
-          if (char === '}' || char === ')' || char === ']') depth--;
-          if (depth < 0) return false;
+          if (char === '{' || char === '(' || char === '[') {
+            depth++;
+          }
+          if (char === '}' || char === ')' || char === ']') {
+            depth--;
+          }
+          if (depth < 0) {
+            return false;
+          }
         }
         return depth === 0;
       } catch {
@@ -178,7 +191,10 @@ export class CodeArtifact extends SuperArtifact<'code'> {
       const fileName = metadata.fileName || 'index.js';
 
       // Создаём файлы
-      await this.webContainerInstance.fs.writeFile(fileName, this.state.content);
+      await this.webContainerInstance.fs.writeFile(
+        fileName,
+        this.state.content,
+      );
 
       // Создаём package.json если есть зависимости
       if (metadata.dependencies) {
@@ -189,11 +205,13 @@ export class CodeArtifact extends SuperArtifact<'code'> {
         };
         await this.webContainerInstance.fs.writeFile(
           'package.json',
-          JSON.stringify(packageJson, null, 2)
+          JSON.stringify(packageJson, null, 2),
         );
 
         // Устанавливаем зависимости
-        const installProcess = await this.webContainerInstance.spawn('npm', ['install']);
+        const installProcess = await this.webContainerInstance.spawn('npm', [
+          'install',
+        ]);
         const installExitCode = await installProcess.exit;
         if (installExitCode !== 0) {
           throw new Error('Failed to install dependencies');
@@ -211,7 +229,7 @@ export class CodeArtifact extends SuperArtifact<'code'> {
           write(data) {
             output += data;
           },
-        })
+        }),
       );
 
       process.error.pipeTo(
@@ -219,7 +237,7 @@ export class CodeArtifact extends SuperArtifact<'code'> {
           write(data) {
             error += data;
           },
-        })
+        }),
       );
 
       const exitCode = await process.exit;
@@ -282,7 +300,8 @@ sys.stdout = StringIO()
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Python execution failed',
+        error:
+          error instanceof Error ? error.message : 'Python execution failed',
       };
     }
   }
@@ -313,7 +332,8 @@ sys.stdout = StringIO()
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Server execution failed',
+        error:
+          error instanceof Error ? error.message : 'Server execution failed',
       };
     }
   }
@@ -327,10 +347,11 @@ sys.stdout = StringIO()
       case 'raw':
         return new Blob([this.state.content], { type: 'text/plain' });
 
-      case 'html':
+      case 'html': {
         // HTML с подсветкой синтаксиса
         const html = await this.generateHTMLWithHighlighting();
         return new Blob([html], { type: 'text/html' });
+      }
 
       case 'project':
         // Zip архив с проектом
@@ -356,7 +377,7 @@ sys.stdout = StringIO()
 </head>
 <body>
   <pre><code class="language-${metadata.language}">${this.escapeHtml(
-    this.state.content
+    this.state.content,
   )}</code></pre>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-${metadata.language}.min.js"></script>
@@ -372,7 +393,7 @@ sys.stdout = StringIO()
       '"': '&quot;',
       "'": '&#039;',
     };
-    return text.replace(/[&<>"']/g, m => map[m]);
+    return text.replace(/[&<>"']/g, (m) => map[m]);
   }
 
   private async generateProjectArchive(): Promise<Blob> {
@@ -405,7 +426,10 @@ function CodeArtifactSkeleton() {
         {[...Array(10)].map((_, i) => (
           <div key={i} className="flex space-x-2">
             <div className="h-5 bg-gray-800 rounded w-12" />
-            <div className="h-5 bg-gray-700 rounded flex-1" style={{ width: `${60 + Math.random() * 40}%` }} />
+            <div
+              className="h-5 bg-gray-700 rounded flex-1"
+              style={{ width: `${60 + Math.random() * 40}%` }}
+            />
           </div>
         ))}
       </div>
@@ -419,7 +443,9 @@ function ExecutionPanel({ result, isExecuting }: any) {
     <div className="border-t bg-gray-50 dark:bg-gray-900 p-4">
       <div className="flex items-center justify-between mb-2">
         <h3 className="font-semibold">Вывод</h3>
-        {isExecuting && <span className="text-sm text-blue-500">Выполняется...</span>}
+        {isExecuting && (
+          <span className="text-sm text-blue-500">Выполняется...</span>
+        )}
       </div>
       {result && (
         <div className="font-mono text-sm">

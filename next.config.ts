@@ -71,7 +71,7 @@ const nextConfig: NextConfig = {
 
   // Webpack оптимизации
   // Redirects для обратной совместимости после рефакторинга Variant B (direct-bot / inbox-bot)
-  async redirects() {
+  redirects() {
     return [
       // Direct Bot API redirects (main @avrora_bot)
       {
@@ -190,7 +190,7 @@ const nextConfig: NextConfig = {
     ];
   },
   // Настройка заголовков CORS
-  async headers() {
+  headers() {
     const isDevelopment = process.env.NODE_ENV === 'development';
 
     return [

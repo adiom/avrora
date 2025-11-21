@@ -6,7 +6,6 @@ import { useState } from 'react';
 import type { Vote } from '@/lib/db/schema';
 import type { ChatMessage } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { useDataStream } from './data-stream-provider';
 import { MessageActions } from './message-actions';
 
 export function MessageContainer({
@@ -31,8 +30,6 @@ export function MessageContainer({
   const _attachmentsFromMessage = (message.parts ?? []).filter(
     (part: any) => part.type === 'file',
   ) as any[];
-
-  useDataStream();
 
   return (
     <motion.div

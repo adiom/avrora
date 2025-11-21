@@ -1,97 +1,27 @@
 'use client';
 
-import { useChat } from '@ai-sdk/react';
-import { useEffect, useRef } from 'react';
-import { artifactDefinitions } from './artifact';
+import { useEffect } from 'react';
 import { initialArtifactData, useArtifact } from '@/hooks/use-artifact';
+import { artifactDefinitions } from './artifact';
 import { useDataStream } from './data-stream-provider';
 
-export type DataStreamDelta = {
-  type:
-    | 'text-delta'
-    | 'code-delta'
-    | 'sheet-delta'
-    | 'image-delta'
-    | 'title'
-    | 'id'
-    | 'clear'
-    | 'finish'
-    | 'kind'
-    | 'tool-progress'
-    | 'url_analysis_status'
-    | 'url_content'
-    | 'url_analysis'
-    | 'url_analysis_error'
-    | 'data-appendMessage'
-    | 'data-usage'
-    | 'suggestion'
-    | 'superartifact-init'
-    | 'superartifact-open'
-    | 'superartifact-status'
-    | 'superartifact-error'
-    | 'superartifact-metrics';
-  content: any;
-};
+export function DataStreamHandler() {
+  const { dataStream, setDataStream } = useDataStream();
 
-export default function DataStreamHandler({ id }: { id: string }) {
-  const chatHelpers = useChat({ id });
   const { artifact, setArtifact, setMetadata } = useArtifact();
-  const lastProcessedIndex = useRef(-1);
-  const { setDataStream } = useDataStream();
 
   useEffect(() => {
-    const dataStream = (chatHelpers as any)?.data as any[] | undefined;
-    console.log('[DataStreamHandler] useEffect triggered, dataStream:', dataStream?.length || 0, 'items');
     if (!dataStream?.length) {
       return;
     }
 
-    const newDeltas = dataStream.slice(lastProcessedIndex.current + 1);
-    lastProcessedIndex.current = dataStream.length - 1;
+    const newDeltas = dataStream.slice();
+    setDataStream([]);
 
-    // Прокидываем в глобальный провайдер (для внешних виджетов)
-    setDataStream((prev) => [...prev, ...(newDeltas as any)]);
-
-    (newDeltas as DataStreamDelta[]).forEach((delta: DataStreamDelta) => {
-      // Тосты прогресса инструментов
-      if (delta.type === 'tool-progress') {
-        const { tool, stage, message } = delta.content || {};
-        const _text = `${tool ?? 'tool'}: ${message ?? stage}`;
-      }
-
-      // Тосты статуса URL анализа
-      if (delta.type === 'url_analysis_status') {
-        const { status, message } = delta.content || {};
-      }
-      if (delta.type === 'url_analysis_error') {
-      }
-
-      // Обработка SuperArtifact событий
-      if (delta.type === 'superartifact-open') {
-        console.log('[DataStreamHandler] Received superartifact-open:', delta.content);
-        // Отправляем кастомное событие для открытия модалки
-        window.dispatchEvent(new CustomEvent('openSuperArtifactModal', {
-          detail: delta.content
-        }));
-        console.log('[DataStreamHandler] Dispatched openSuperArtifactModal event');
-      }
-
-      if (delta.type === 'superartifact-status') {
-        // Отправляем событие о статусе
-        window.dispatchEvent(new CustomEvent('superArtifactStatus', {
-          detail: delta.content
-        }));
-      }
-
-      if (delta.type === 'superartifact-error') {
-        // Отправляем событие об ошибке
-        window.dispatchEvent(new CustomEvent('superArtifactError', {
-          detail: delta.content
-        }));
-      }
-
+    for (const delta of newDeltas) {
       const artifactDefinition = artifactDefinitions.find(
-        (artifactDefinition) => artifactDefinition.kind === artifact.kind,
+        (currentArtifactDefinition) =>
+          currentArtifactDefinition.kind === artifact.kind,
       );
 
       if (artifactDefinition?.onStreamPart) {
@@ -108,35 +38,35 @@ export default function DataStreamHandler({ id }: { id: string }) {
         }
 
         switch (delta.type) {
-          case 'id':
+          case 'data-id':
             return {
               ...draftArtifact,
-              documentId: delta.content as string,
+              documentId: delta.data,
               status: 'streaming',
             };
 
-          case 'title':
+          case 'data-title':
             return {
               ...draftArtifact,
-              title: delta.content as string,
+              title: delta.data,
               status: 'streaming',
             };
 
-          case 'kind':
+          case 'data-kind':
             return {
               ...draftArtifact,
-              kind: delta.content as any,
+              kind: delta.data,
               status: 'streaming',
             };
 
-          case 'clear':
+          case 'data-clear':
             return {
               ...draftArtifact,
               content: '',
               status: 'streaming',
             };
 
-          case 'finish':
+          case 'data-finish':
             return {
               ...draftArtifact,
               status: 'idle',
@@ -146,8 +76,8 @@ export default function DataStreamHandler({ id }: { id: string }) {
             return draftArtifact;
         }
       });
-    });
-  }, [chatHelpers, setArtifact, setMetadata, artifact, setDataStream]);
+    }
+  }, [dataStream, setArtifact, setMetadata, artifact, setDataStream]);
 
   return null;
 }

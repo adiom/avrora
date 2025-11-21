@@ -6,6 +6,8 @@ import { DefaultChatTransport } from 'ai';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useSWRConfig } from 'swr';
+import { useDataStream } from './data-stream-provider';
+
 import { unstable_serialize } from 'swr/infinite';
 import {
   AlertDialog,
@@ -28,7 +30,7 @@ import type { Attachment, ChatMessage, AppUsage } from '@/lib/types/index';
 import type { Session } from 'next-auth';
 import { Artifact } from './artifact';
 import { Messages } from './messages';
-import { MultimodalInputV4 } from './multimodal-input-v4';
+import { MultimodalInputV2 } from './multimodal-input-v2';
 import { getChatHistoryPaginationKey } from './sidebar-history';
 import type { VisibilityType } from './visibility-selector';
 import { generateUUID } from '@/lib/utils';
@@ -61,6 +63,7 @@ export default function Chat({
   });
 
   const { mutate } = useSWRConfig();
+  const { setDataStream } = useDataStream();
 
   const [input, setInput] = useState<string>('');
   const [_usage, _setUsage] = useState<AppUsage | undefined>(
@@ -151,6 +154,60 @@ export default function Chat({
       setMessages(initialMessages);
     }
   }, [initialMessages, messages.length, setMessages]);
+
+  // Собираем кастомные streaming части (data-*, text-delta) из последнего сообщения ассистента
+  const lastProcessedRef = useRef<{ id: string; parts: number }>({
+    id: '',
+    parts: 0,
+  });
+  useEffect(() => {
+    const lastAssistant = [...messages]
+      .reverse()
+      .find((m) => m.role === 'assistant');
+    if (!lastAssistant) {
+      return;
+    }
+
+    const parts = lastAssistant.parts || [];
+    // Пропускаем если уже обработаны те же части
+    if (
+      lastAssistant.id === lastProcessedRef.current.id &&
+      parts.length === lastProcessedRef.current.parts
+    ) {
+      return;
+    }
+
+    const harvested: any[] = [];
+    for (const part of parts) {
+      if (!part || typeof part !== 'object') {
+        continue;
+      }
+
+      // Распаковка контейнера { type: 'data', value: [...] }
+      if (part.type === 'data' && Array.isArray((part as any).value)) {
+        for (const inner of (part as any).value) {
+          if (inner?.type) {
+            harvested.push(inner);
+          }
+        }
+        continue;
+      }
+
+      // Плоские data-* события и delta контент
+      if (
+        part.type === 'text-delta' ||
+        (typeof part.type === 'string' && part.type.startsWith('data-'))
+      ) {
+        harvested.push(part);
+      }
+    }
+
+    if (harvested.length) {
+      setDataStream((prev) => [...prev, ...harvested]);
+    }
+
+    lastProcessedRef.current = { id: lastAssistant.id, parts: parts.length };
+  }, [messages, setDataStream]);
 
   const searchParams = useSearchParams();
   const query = searchParams.get('query');
@@ -275,17 +332,13 @@ export default function Chat({
   // Обработчики событий для SuperArtifact
   useEffect(() => {
     const handleOpenSuperArtifactModal = (event: CustomEvent) => {
-      console.log('[Chat] Received openSuperArtifactModal event:', event.detail);
       setSuperArtifactModal({
         isOpen: true,
-        artifact: event.detail
+        artifact: event.detail,
       });
-      console.log('[Chat] SuperArtifact modal state updated');
     };
 
-    const handleSuperArtifactStatus = (event: CustomEvent) => {
-      console.log('SuperArtifact status:', event.detail);
-    };
+    const handleSuperArtifactStatus = (_event: CustomEvent) => {};
 
     const handleSuperArtifactError = (event: CustomEvent) => {
       console.error('SuperArtifact error:', event.detail);
@@ -293,31 +346,35 @@ export default function Chat({
     };
 
     // Регистрируем обработчики
-    window.addEventListener('openSuperArtifactModal', handleOpenSuperArtifactModal as EventListener);
-    window.addEventListener('superArtifactStatus', handleSuperArtifactStatus as EventListener);
-    window.addEventListener('superArtifactError', handleSuperArtifactError as EventListener);
+    window.addEventListener(
+      'openSuperArtifactModal',
+      handleOpenSuperArtifactModal as EventListener,
+    );
+    window.addEventListener(
+      'superArtifactStatus',
+      handleSuperArtifactStatus as EventListener,
+    );
+    window.addEventListener(
+      'superArtifactError',
+      handleSuperArtifactError as EventListener,
+    );
 
-    console.log('[Chat] Event listeners registered');
-
-    // Тест: отправляем событие через 3 секунды
-    setTimeout(() => {
-      const testData = {
-        id: 'test-id',
-        type: 'react',
-        title: 'Test Artifact',
-        content: 'Test content'
-      };
-      console.log('[Chat] Sending test event with data:', testData);
-      window.dispatchEvent(new CustomEvent('openSuperArtifactModal', {
-        detail: testData
-      }));
-    }, 3000);
+    // Удален тестовый автозапуск модалки; теперь модалка открывается только по реальным событиям тулзы
 
     // Очистка при размонтировании
     return () => {
-      window.removeEventListener('openSuperArtifactModal', handleOpenSuperArtifactModal as EventListener);
-      window.removeEventListener('superArtifactStatus', handleSuperArtifactStatus as EventListener);
-      window.removeEventListener('superArtifactError', handleSuperArtifactError as EventListener);
+      window.removeEventListener(
+        'openSuperArtifactModal',
+        handleOpenSuperArtifactModal as EventListener,
+      );
+      window.removeEventListener(
+        'superArtifactStatus',
+        handleSuperArtifactStatus as EventListener,
+      );
+      window.removeEventListener(
+        'superArtifactError',
+        handleSuperArtifactError as EventListener,
+      );
     };
   }, []);
 
@@ -351,7 +408,7 @@ export default function Chat({
                 </Button>
               </div>
             </div>
-            <MultimodalInputV4
+            <MultimodalInputV2
               attachments={attachments}
               chatId={id}
               input={input}

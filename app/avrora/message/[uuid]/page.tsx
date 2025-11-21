@@ -58,56 +58,59 @@ export default async function MessagePage({ params }: PageProps) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-    {/* Header */}
-    <div className="sticky top-0 z-10 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/50 dark:border-slate-800/50">
-      <div className="container mx-auto px-4 py-3 max-w-4xl">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="sm"
-              asChild
-              className="hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-            >
-              <Link href="/avrora" className="flex items-center gap-2">
-                <ArrowLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Назад</span>
-              </Link>
-            </Button>
-
-            {message.chatId && (
+      {/* Header */}
+      <div className="sticky top-0 z-10 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/50 dark:border-slate-800/50">
+        <div className="container mx-auto px-4 py-3 max-w-4xl">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 asChild
                 className="hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
-                <Link href={`/chat/${message.chatId}`} className="flex items-center gap-2">
-                  <span>Открыть чат</span>
-                  <ArrowLeft className="h-4 w-4 rotate-180" />
+                <Link href="/avrora" className="flex items-center gap-2">
+                  <ArrowLeft className="h-4 w-4" />
+                  <span className="hidden sm:inline">Назад</span>
                 </Link>
               </Button>
-            )}
-          </div>
 
-          {/* Placeholder for future actions */}
-          <div className="w-20"></div>
+              {message.chatId && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  asChild
+                  className="hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <Link
+                    href={`/chat/${message.chatId}`}
+                    className="flex items-center gap-2"
+                  >
+                    <span>Открыть чат</span>
+                    <ArrowLeft className="h-4 w-4 rotate-180" />
+                  </Link>
+                </Button>
+              )}
+            </div>
+
+            {/* Placeholder for future actions */}
+            <div className="w-20" />
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="container mx-auto px-4 py-8 max-w-4xl">
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <MessagePortalWrapper
+            author={author}
+            content={content}
+            uuid={uuid}
+            meta={meta}
+            userId={undefined}
+          />
         </div>
       </div>
     </div>
-
-    {/* Content */}
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <MessagePortalWrapper
-          author={author}
-          content={content}
-          uuid={uuid}
-          meta={meta}
-          userId={undefined}
-        />
-      </div>
-    </div>
-  </div>
   );
 }

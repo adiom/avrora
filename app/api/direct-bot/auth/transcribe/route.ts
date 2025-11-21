@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
 /**
  * GET endpoint для проверки состояния
  */
-export async function GET() {
+export function GET() {
   return NextResponse.json({
     status: 'ok',
     message: 'Audio transcription endpoint is running',

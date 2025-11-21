@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import { SessionProvider } from 'next-auth/react';
 import { Inter } from 'next/font/google';
-import { DataStreamProvider } from '@/components/data-stream-provider';
 import './globals.css';
 
 const inter = Inter({
@@ -17,14 +17,12 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode;
+  children: ReactNode;
 }>) {
   return (
     <html lang="ru">
       <body className={`${inter.variable} antialiased`}>
-        <SessionProvider>
-          <DataStreamProvider>{children}</DataStreamProvider>
-        </SessionProvider>
+        <SessionProvider>{children}</SessionProvider>
       </body>
     </html>
   );

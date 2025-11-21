@@ -37,8 +37,8 @@ export function MessagePortalWrapper({
 }: MessagePortalWrapperProps) {
   const router = useRouter();
   const [showShareDialog, setShowShareDialog] = useState(false);
-  const [showAreaDialog, setShowAreaDialog] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [_showAreaDialog, _setShowAreaDialog] = useState(false);
+  const [_isLoading, setIsLoading] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
 
   useEffect(() => {
@@ -89,16 +89,25 @@ export function MessagePortalWrapper({
       }
       case 'fork': {
         // Для публичных сообщений - создать новый чат на основе этого сообщения
-        const messageText = content.text || content.parts?.find((p: any) => p.type === 'text')?.text || '';
-        
+        const messageText =
+          content.text ||
+          content.parts?.find((p: any) => p.type === 'text')?.text ||
+          '';
+
         if (messageText) {
           // Копируем текст сообщения в буфер
-          navigator.clipboard.writeText(messageText).then(() => {
-            notify('success', 'Текст сообщения скопирован! Создайте новый чат и вставьте его.');
-          }).catch(() => {
-            notify('error', 'Не удалось скопировать текст');
-          });
-          
+          navigator.clipboard
+            .writeText(messageText)
+            .then(() => {
+              notify(
+                'success',
+                'Текст сообщения скопирован! Создайте новый чат и вставьте его.',
+              );
+            })
+            .catch(() => {
+              notify('error', 'Не удалось скопировать текст');
+            });
+
           // Через 2 секунды предлагаем перейти к созданию чата
           setTimeout(() => {
             if (confirm('Хотите создать новый чат с этим сообщением?')) {
@@ -111,13 +120,13 @@ export function MessagePortalWrapper({
         }
         break;
       }
-      
+
       default: {
       }
     }
   };
 
-  const loadAvailableAreas = async () => {
+  const _loadAvailableAreas = async () => {
     try {
       setIsLoading(true);
       const response = await fetch(`/api/messages/${uuid}/available-areas`);
@@ -130,7 +139,6 @@ export function MessagePortalWrapper({
       setIsLoading(false);
     }
   };
-
 
   return (
     <>
@@ -171,8 +179,6 @@ export function MessagePortalWrapper({
           </div>
         </DialogContent>
       </Dialog>
-
-      
     </>
   );
 }

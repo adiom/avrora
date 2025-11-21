@@ -7,10 +7,8 @@ import { generateUUID } from '@/lib/utils';
 
 async function testSuperArtifact() {
   try {
-    console.log('🧪 Тестируем создание SuperArtifact...');
-
     const id = generateUUID();
-    const result = await saveSuperArtifact({
+    const _result = await saveSuperArtifact({
       id,
       title: 'Тестовый SuperArtifact',
       type: 'text',
@@ -23,13 +21,9 @@ async function testSuperArtifact() {
       visibility: 'private',
     });
 
-    console.log('✅ SuperArtifact создан успешно:', result);
-    console.log('📍 URL:', `/superartifact/${id}`);
-
     // Проверяем что документ сохранён
     const { getDocumentsById } = await import('@/lib/db/queries');
-    const docs = await getDocumentsById({ id });
-    console.log('📄 Документы в БД:', docs);
+    const _docs = await getDocumentsById({ id });
 
     process.exit(0);
   } catch (error) {

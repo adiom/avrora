@@ -4,7 +4,6 @@ import equal from 'fast-deep-equal';
 import { motion } from 'framer-motion';
 import { memo, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { useDataStream } from './data-stream-provider';
 import { SparklesIcon } from './icons';
 import { MessageActions } from './message-actions';
 import { MessageEditor } from './message-editor';
@@ -41,8 +40,6 @@ const PurePreviewMessage = ({
       : null,
     (url) => fetch(url).then((r) => (r.ok ? r.json() : null)),
   );
-
-  useDataStream();
 
   // Режим редактирования
   if (mode === 'edit') {

@@ -96,8 +96,8 @@ export interface EmbeddingModelConfig {
 export const MODEL_REGISTRY: Record<LanguageModelKey, ModelConfig> = {
   'chat-model': {
     key: 'chat-model',
-    providerId: 'openai/gpt-oss-20b:free',
-    provider: 'openrouter',
+    providerId: 'openai-gpt-oss-20b',
+    provider: 'openai',
     name: 'Avrora',
     description: 'Основная разговорная модель с быстрыми ответами',
     category: 'chat',
@@ -141,7 +141,7 @@ export const MODEL_REGISTRY: Record<LanguageModelKey, ModelConfig> = {
     name: 'Mega5',
     description: 'Самая мощная модель для сложных задач',
     category: 'chat',
-    isVisibleInSelector: true,
+    isVisibleInSelector: false,
     features: {
       streaming: true,
       tools: true,
@@ -294,7 +294,7 @@ export const DEFAULT_EMBEDDING_MODEL: EmbeddingModelKey = 'embedding-model';
 /**
  * Дефолтная модель для новых чатов
  */
-export const DEFAULT_CHAT_MODEL: LanguageModelKey = 'openai-gpt-5';
+export const DEFAULT_CHAT_MODEL: LanguageModelKey = 'chat-model';
 
 /**
  * Legacy interface для обратной совместимости

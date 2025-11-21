@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
+import type { JSX } from 'react';
 import {
   useActionState,
   useEffect,
@@ -12,9 +13,10 @@ import { motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
 
 import { MagicLinkForm } from '@/components/magic-link-form';
+import { Button } from '@/components/ui/button';
 
 import { login, loginWithMagicLink, type LoginActionState } from '../actions';
-import { useSession } from 'next-auth/react';
+import { signIn, useSession } from 'next-auth/react';
 
 const PulsingBorder = dynamic(
   () =>
@@ -24,7 +26,7 @@ const PulsingBorder = dynamic(
   { ssr: false },
 );
 
-function LoginContent() {
+function LoginContent(): JSX.Element {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -42,10 +44,40 @@ function LoginContent() {
     status: 'idle',
   });
 
-  const { update: updateSession } = useSession();
+  const { status, update: updateSession } = useSession();
   const [loginTriggered, setLoginTriggered] = useState(false);
   const [successHandled, setSuccessHandled] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
+
+  useEffect(() => {
+    if (status === 'loading' || status === 'authenticated') {
+      return;
+    }
+
+    const rawCookies = document.cookie.split(';');
+
+    for (const cookie of rawCookies) {
+      const separatorIndex = cookie.indexOf('=');
+      const name = (
+        separatorIndex > -1 ? cookie.slice(0, separatorIndex) : cookie
+      ).trim();
+
+      if (!name) {
+        continue;
+      }
+
+      document.cookie = `${name}=; Max-Age=0; path=/`;
+    }
+  }, [status]);
+
+  useEffect(() => {
+    if (status !== 'authenticated' || successHandled) {
+      return;
+    }
+
+    setSuccessHandled(true);
+    router.push('/');
+  }, [status, successHandled, router]);
 
   // Автоматический вход через Magic Link
   useEffect(() => {
@@ -89,28 +121,15 @@ function LoginContent() {
         window.location.hostname.endsWith('.local');
 
       if (isLocalhost) {
-        // Проверяем User-Agent для доверенных устройств
-        const userAgent = navigator.userAgent;
-
-        // Список доверенных устройств (можно расширить)
+        // Определяем доверенные устройства для автологина
         const trustedDevices = [
-          'iPhone', // iPhone
-          'iPad', // iPad
-          'Macintosh', // Mac
-          'Windows', // Windows PC
-          'Android', // Android
-          'Chrome', // Chrome браузер
-          'Safari', // Safari браузер
-          'Firefox', // Firefox браузер
-          // Специфичные устройства (добавь свои)
-          'iPhone15,2', // iPhone 14 Pro
-          'iPhone15,3', // iPhone 14 Pro Max
-          'SM-G998B', // Samsung Galaxy S21 Ultra
-          'Pixel 7', // Google Pixel 7
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X', // Chrome, Safari, Firefox on Mac
+          'Mozilla/5.0 (Windows NT', // Chrome, Edge, Firefox on Windows
+          'Mozilla/5.0 (X11; Linux x86_64', // Chrome, Firefox on Linux
         ];
 
         const isTrustedDevice = trustedDevices.some((device) =>
-          userAgent.includes(device),
+          navigator.userAgent.includes(device),
         );
 
         if (isTrustedDevice) {
@@ -209,6 +228,13 @@ function LoginContent() {
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
           />
+          <Button
+            className="mt-4 w-full"
+            variant="outline"
+            onClick={() => signIn('yandex')}
+          >
+            Войти через Яндекс
+          </Button>
         </motion.div>
       </motion.div>
     </div>

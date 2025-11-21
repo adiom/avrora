@@ -4,21 +4,18 @@
  * GET /api/superartifact/[id]
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/app/(auth)/auth';
 import { getDocumentsById } from '@/lib/db/queries';
 
 export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
+  _request: NextRequest,
+  { params }: { params: { id: string } },
 ) {
   try {
     const session = await auth();
     if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const documentId = params.id;
@@ -30,7 +27,7 @@ export async function GET(
     if (!document) {
       return NextResponse.json(
         { error: 'Document not found' },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -41,11 +38,8 @@ export async function GET(
     const isOwner = document.userId === session.user.id;
     const isPublic = document.visibility === 'public';
 
-    if (!isOwner && !isPublic) {
-      return NextResponse.json(
-        { error: 'Access denied' },
-        { status: 403 }
-      );
+    if (!(isOwner || isPublic)) {
+      return NextResponse.json({ error: 'Access denied' }, { status: 403 });
     }
 
     // Форматируем ответ
@@ -65,7 +59,7 @@ export async function GET(
     console.error('Error fetching SuperArtifact:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

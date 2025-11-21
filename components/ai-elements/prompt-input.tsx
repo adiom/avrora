@@ -459,6 +459,18 @@ export type PromptInputProps = Omit<
   ) => void | Promise<void>;
 };
 
+export type PromptInputToolbarProps = HTMLAttributes<HTMLDivElement>;
+
+export const PromptInputToolbar = ({
+  className,
+  ...props
+}: PromptInputToolbarProps) => (
+  <div
+    className={cn('flex items-center justify-between p-1', className)}
+    {...props}
+  />
+);
+
 export const PromptInput = ({
   className,
   accept,

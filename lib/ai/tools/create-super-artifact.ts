@@ -18,7 +18,7 @@ import { makeSystemFromBrief } from '@/lib/ai/brief';
 
 interface CreateSuperArtifactProps {
   session: Session;
-  dataStream?: UIMessageStreamWriter;
+  dataStream?: UIMessageStreamWriter; // Вернули прямую передачу, т.к. контекст не даёт dataStream
   defaultBrief?: ArtifactBrief;
 }
 
@@ -28,14 +28,16 @@ const ARTIFACT_CONFIGS = {
     name: 'Текст',
     icon: '📝',
     model: 'artifact-model',
-    systemPrompt: 'Создай текстовый документ с форматированием Markdown. Используй заголовки, списки, выделение текста для структурирования.',
+    systemPrompt:
+      'Создай текстовый документ с форматированием Markdown. Используй заголовки, списки, выделение текста для структурирования.',
     streaming: 'word',
   },
   code: {
     name: 'Код',
     icon: '💻',
     model: 'artifact-model',
-    systemPrompt: 'Создай исполняемый код. Добавь комментарии, правильную структуру, обработку ошибок. Код должен быть готов к запуску.',
+    systemPrompt:
+      'Создай исполняемый код. Добавь комментарии, правильную структуру, обработку ошибок. Код должен быть готов к запуску.',
     streaming: 'line',
     schema: z.object({
       code: z.string(),
@@ -47,23 +49,17 @@ const ARTIFACT_CONFIGS = {
     name: 'React компонент',
     icon: '⚛️',
     model: 'artifact-model',
-    systemPrompt: 'Создай React компонент с современными практиками: хуки, TypeScript, styled-components или Tailwind. Компонент должен быть переиспользуемым.',
+    systemPrompt:
+      'Выведи ТОЛЬКО код одного файла React. Формат: import React (если нужен), затем export default function App() { ... }. Внутри реализуй мини-приложение по заданию. Без комментариев вне кода, без Markdown. Используй только React API: useState, useEffect. Добавь минимум стили через inline style или классы Tailwind если допускается. Никаких JSON структур вне кода.',
     streaming: 'line',
-    schema: z.object({
-      code: z.string(),
-      dependencies: z.record(z.string()).optional(),
-      props: z.array(z.object({
-        name: z.string(),
-        type: z.string(),
-        required: z.boolean(),
-      })).optional(),
-    }),
+    // schema удалена для избежания streamObject и падения _zod
   },
   python: {
     name: 'Python скрипт',
     icon: '🐍',
     model: 'artifact-model',
-    systemPrompt: 'Создай Python скрипт с чистым кодом, type hints, docstrings. Используй современный Python 3.10+.',
+    systemPrompt:
+      'Создай Python скрипт с чистым кодом, type hints, docstrings. Используй современный Python 3.10+.',
     streaming: 'line',
     schema: z.object({
       code: z.string(),
@@ -74,25 +70,37 @@ const ARTIFACT_CONFIGS = {
     name: 'Диаграмма',
     icon: '📊',
     model: 'artifact-model',
-    systemPrompt: 'Создай диаграмму в формате Mermaid. Сделай её информативной и красивой.',
+    systemPrompt:
+      'Создай диаграмму в формате Mermaid. Сделай её информативной и красивой.',
     streaming: 'line',
     schema: z.object({
       mermaidCode: z.string(),
-      type: z.enum(['flowchart', 'sequence', 'class', 'state', 'er', 'gantt', 'pie']),
+      type: z.enum([
+        'flowchart',
+        'sequence',
+        'class',
+        'state',
+        'er',
+        'gantt',
+        'pie',
+      ]),
     }),
   },
   table: {
     name: 'Таблица',
     icon: '📊',
     model: 'artifact-model',
-    systemPrompt: 'Создай таблицу с данными в формате CSV. Добавь заголовки колонок, правильные типы данных.',
+    systemPrompt:
+      'Создай таблицу с данными в формате CSV. Добавь заголовки колонок, правильные типы данных.',
     streaming: 'line',
     schema: z.object({
       csv: z.string(),
-      columns: z.array(z.object({
-        name: z.string(),
-        type: z.enum(['string', 'number', 'date', 'boolean']),
-      })),
+      columns: z.array(
+        z.object({
+          name: z.string(),
+          type: z.enum(['string', 'number', 'date', 'boolean']),
+        }),
+      ),
     }),
   },
   image: {
@@ -107,7 +115,8 @@ const ARTIFACT_CONFIGS = {
     name: 'Node.js приложение',
     icon: '🟢',
     model: 'artifact-model',
-    systemPrompt: 'Создай минимальное Node.js приложение (TypeScript предпочтительно) с package.json, инструкциями по запуску и комментариями.',
+    systemPrompt:
+      'Создай минимальное Node.js приложение (TypeScript предпочтительно) с package.json, инструкциями по запуску и комментариями.',
     streaming: 'line',
     schema: z.object({
       code: z.string(),
@@ -119,38 +128,52 @@ const ARTIFACT_CONFIGS = {
     name: 'Музыка',
     icon: '🎵',
     model: 'artifact-model',
-    systemPrompt: 'Сгенерируй музыкальную последовательность (ABC / MusicXML / LilyPond) с описанием жанра и настроения.',
+    systemPrompt:
+      'Сгенерируй музыкальную последовательность (ABC / MusicXML / LilyPond) с описанием жанра и настроения.',
     streaming: 'line',
   },
   video: {
     name: 'Видео сценарий',
     icon: '🎬',
     model: 'artifact-model',
-    systemPrompt: 'Создай сценарий видео: сцены, таймкоды, визуальные подсказки, диалоги.',
+    systemPrompt:
+      'Создай сценарий видео: сцены, таймкоды, визуальные подсказки, диалоги.',
     streaming: 'word',
   },
   '3d': {
     name: '3D модель',
     icon: '🧊',
     model: 'artifact-model',
-    systemPrompt: 'Опиши 3D модель и предоставь код (Three.js компонент или glTF JSON) для рендера.',
+    systemPrompt:
+      'Опиши 3D модель и предоставь код (Three.js компонент или glTF JSON) для рендера.',
     streaming: 'line',
   },
 } as const;
 
 export const createSuperArtifact = ({
   session,
-  dataStream,
   defaultBrief,
 }: CreateSuperArtifactProps) =>
   tool({
-    description: 'Создаёт SuperArtifact - продвинутый артефакт с поддержкой выполнения кода, коллаборации и AI-редактирования',
+    description:
+      'Создаёт SuperArtifact - продвинутый артефакт с поддержкой выполнения кода, коллаборации и AI-редактирования',
     inputSchema: z.object({
       title: z.string().describe('Название артефакта'),
-      type: z.enum([
-        'text', 'code', 'react', 'python', 'node',
-        'diagram', 'table', 'image', 'music', 'video', '3d'
-      ] as const).describe('Тип артефакта'),
+      type: z
+        .enum([
+          'text',
+          'code',
+          'react',
+          'python',
+          'node',
+          'diagram',
+          'table',
+          'image',
+          'music',
+          'video',
+          '3d',
+        ] as const)
+        .describe('Тип артефакта'),
       brief: z
         .object({
           goal: z.string().optional(),
@@ -162,26 +185,59 @@ export const createSuperArtifact = ({
         })
         .optional()
         .describe('Дополнительные инструкции'),
-      language: z.string().optional().describe('Язык программирования для code артефактов'),
-      framework: z.enum(['react', 'vue', 'angular', 'svelte', 'vanilla']).optional(),
+      language: z
+        .string()
+        .optional()
+        .describe('Язык программирования для code артефактов'),
+      framework: z
+        .enum(['react', 'vue', 'angular', 'svelte', 'vanilla'])
+        .optional(),
       enableCollaboration: z.boolean().default(false),
       enableExecution: z.boolean().default(true),
     }),
-    execute: async ({ title, type, brief, language, framework, enableCollaboration, enableExecution }) => {
-      console.log('[SuperArtifact] TOOL EXECUTED!', { title, type, brief, language, framework, enableCollaboration, enableExecution });
+    // Единственный аргумент: используем замыкание с dataStream
+    execute: async (
+      {
+        title,
+        type,
+        brief,
+        language,
+        framework,
+        enableCollaboration,
+        enableExecution,
+      },
+      { dataStream }: { dataStream?: UIMessageStreamWriter },
+    ) => {
       const id = generateUUID();
       let aggregatedContent = '';
-      console.log('[SuperArtifact] START', { id, type, title, language, framework });
 
       const streamManager = new StreamManager({
         enableSpeculation: true,
         throttleMs: 30,
         onDelta: (delta) => {
-          if (delta.type === 'content-delta' && typeof delta.content === 'string') {
+          // Унифицируем типы в формат DataStreamHandler
+          if (
+            delta.type === 'content-delta' &&
+            typeof delta.content === 'string'
+          ) {
             aggregatedContent += delta.content;
-          }
-          if (dataStream) {
-            (dataStream as any).write({ type: 'data', value: [delta] });
+            if (dataStream) {
+              const streamType =
+                type === 'image'
+                  ? 'image-delta'
+                  : ['code', 'react', 'python', 'node'].includes(type)
+                    ? 'code-delta'
+                    : 'text-delta';
+              (dataStream as any).write({
+                type: 'data',
+                value: [
+                  {
+                    type: streamType,
+                    content: delta.content,
+                  },
+                ],
+              });
+            }
           }
         },
         onError: (error) => {
@@ -200,33 +256,29 @@ export const createSuperArtifact = ({
 
       // Инициализация до старта стрима (AI SDK v5 event style)
       if (dataStream) {
-        console.log('[SuperArtifact] Sending initial events', { id, type, title });
         const events = [
           { type: 'superartifact-init', content: { id, type, title } },
           { type: 'superartifact-status', content: 'initializing' },
           // Сигнал фронтенду открыть модалку сразу (раньше чем завершится генерация)
           { type: 'superartifact-open', content: { id, type, title } },
         ];
-        console.log('[SuperArtifact] Events to send:', events);
         // AI SDK v5 format: отправляем каждое событие отдельно
-        events.forEach(event => {
+        for (const event of events) {
           (dataStream as any).write({
             type: 'data',
             value: [event],
           });
-        });
-        console.log('[SuperArtifact] Events sent to dataStream');
+        }
       } else {
-        console.log('[SuperArtifact] NO dataStream available!');
       }
 
       try {
         streamManager.start();
-        console.log('[SuperArtifact] streamManager.start()', { id });
 
         // Получаем конфигурацию для типа
-        const config = ARTIFACT_CONFIGS[type as keyof typeof ARTIFACT_CONFIGS] || ARTIFACT_CONFIGS.text;
-        console.log('[SuperArtifact] config resolved', { id, type, model: config.model, hasSchema: !!config.schema, streamingMode: config.streaming });
+        const config =
+          ARTIFACT_CONFIGS[type as keyof typeof ARTIFACT_CONFIGS] ||
+          ARTIFACT_CONFIGS.text;
 
         // Строим системный промпт
         const systemPrompt = `${makeSystemFromBrief(brief ?? defaultBrief, type)}
@@ -237,7 +289,6 @@ ${language ? `Язык программирования: ${language}` : ''}
 ${framework ? `Фреймворк: ${framework}` : ''}
 
 ВАЖНО: Создай полноценный, готовый к использованию артефакт.`;
-        console.log('[SuperArtifact] systemPrompt length', { id, length: systemPrompt.length });
 
         // Генерируем контент
         if (type === 'image') {
@@ -245,26 +296,28 @@ ${framework ? `Фреймворк: ${framework}` : ''}
           if (!process.env.OPENROUTER_API_KEY) {
             throw new Error('OPENROUTER_API_KEY не установлен');
           }
-          console.log('[SuperArtifact] image generation begin', { id, model: config.model });
-          const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-              'Content-Type': 'application/json',
-              'X-Title': 'Avrora SuperArtifact',
-              'HTTP-Referer': 'https://avrora.click',
+          const response = await fetch(
+            'https://openrouter.ai/api/v1/chat/completions',
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+                'Content-Type': 'application/json',
+                'X-Title': 'Avrora SuperArtifact',
+                'HTTP-Referer': 'https://avrora.click',
+              },
+              body: JSON.stringify({
+                model: config.model,
+                messages: [
+                  {
+                    role: 'user',
+                    content: title,
+                  },
+                ],
+                modalities: ['image', 'text'],
+              }),
             },
-            body: JSON.stringify({
-              model: config.model,
-              messages: [
-                {
-                  role: 'user',
-                  content: title,
-                },
-              ],
-              modalities: ['image', 'text'],
-            }),
-          });
+          );
 
           if (!response.ok) {
             throw new Error(`OpenRouter API error: ${response.status}`);
@@ -278,13 +331,12 @@ ${framework ? `Фреймворк: ${framework}` : ''}
           }
 
           const imageUrl = images[0].image_url?.url ?? '';
-          const base64Data = imageUrl.includes(',') ? imageUrl.split(',')[1] : imageUrl;
+          const base64Data = imageUrl.includes(',')
+            ? imageUrl.split(',')[1]
+            : imageUrl;
           aggregatedContent = base64Data;
           streamManager.addToken(base64Data);
-          console.log('[SuperArtifact] image token streamed', { id, size: base64Data.length });
-
         } else if (config.schema) {
-          console.log('[SuperArtifact] structured generation attempt', { id });
           try {
             const { fullStream } = streamObject({
               model: myProvider.languageModel(config.model),
@@ -299,14 +351,14 @@ ${framework ? `Фреймворк: ${framework}` : ''}
                 const tokens = content.split('');
                 streamManager.addTokens(tokens);
                 aggregatedContent = content;
-                console.log('[SuperArtifact] structured object received', { id, length: content.length });
               } else {
-                console.log('[SuperArtifact] structured delta', { id, deltaType: (delta as any).type });
               }
             }
-            console.log('[SuperArtifact] structured generation finished', { id, contentLength: aggregatedContent.length });
           } catch (e) {
-            console.error('[SuperArtifact] structured generation error, fallback to text', { id, error: (e as Error).message });
+            console.error(
+              '[SuperArtifact] structured generation error, fallback to text',
+              { id, error: (e as Error).message },
+            );
             const { fullStream } = streamText({
               model: myProvider.languageModel(config.model),
               system: systemPrompt,
@@ -318,9 +370,7 @@ ${framework ? `Фреймворк: ${framework}` : ''}
                 streamManager.addToken(delta.text);
               }
             }
-            console.log('[SuperArtifact] fallback text generation finished', { id, aggregatedLength: aggregatedContent.length });
           }
-
         } else {
           // Генерация текстового контента
           const { fullStream } = streamText({
@@ -336,12 +386,10 @@ ${framework ? `Фреймворк: ${framework}` : ''}
               streamManager.addToken(delta.text);
             }
           }
-          console.log('[SuperArtifact] plain text generation finished', { id, aggregatedLength: aggregatedContent.length });
         }
 
         // Завершаем стриминг
         streamManager.end();
-        console.log('[SuperArtifact] stream ended', { id, metrics: streamManager.getMetrics(), aggregatedLength: aggregatedContent.length });
 
         // Сохраняем в БД
         if (session?.user?.id) {
@@ -363,56 +411,78 @@ ${framework ? `Фреймворк: ${framework}` : ''}
           });
         }
 
-                // Отправляем финальный статус
-                if (dataStream) {
-                  (dataStream as any).write({
-                    type: 'data',
-                    value: [
-                      { type: 'superartifact-status', content: 'completed' },
-                      { type: 'superartifact-metrics', content: streamManager.getMetrics() },
-                    ],
-                  });
-                }
+        // Отправляем финальный статус
+        if (dataStream) {
+          (dataStream as any).write({
+            type: 'data',
+            value: [
+              { type: 'superartifact-status', content: 'completed' },
+              {
+                type: 'superartifact-metrics',
+                content: streamManager.getMetrics(),
+              },
+            ],
+          });
+        }
 
+        // Если нет dataStream, добавим лог и вернём результат — DataStreamHandler должен подхватить tool-result
+        if (dataStream) {
+          (dataStream as any).write({
+            type: 'data',
+            value: [
+              { type: 'superartifact-status', content: 'completed' },
+              {
+                type: 'superartifact-metrics',
+                content: streamManager.getMetrics(),
+              },
+              {
+                type: 'superartifact-open',
+                content: { id, type, title, content: aggregatedContent },
+              },
+            ],
+          });
+        } else {
+        }
         return {
           id,
-          title,
-          type,
           status: 'completed',
-          content: aggregatedContent,
-          metrics: streamManager.getMetrics(),
-          uiEvent: 'open-superartifact-modal',
-          modal: {
-            kind: 'superartifact',
-            action: 'open',
-            artifact: {
-              id,
-              title,
-              type,
-              content: aggregatedContent,
-              metrics: streamManager.getMetrics(),
-            },
+          artifact: {
+            id,
+            title,
+            type,
+            content: aggregatedContent,
+            metrics: streamManager.getMetrics(),
           },
         };
-
       } catch (error) {
         console.error('❌ Error in createSuperArtifact:', error);
-        streamManager.error(error instanceof Error ? error : new Error('Unknown error'));
-        console.error('[SuperArtifact] error context', { id, aggregatedLength: aggregatedContent.length });
+        streamManager.error(
+          error instanceof Error ? error : new Error('Unknown error'),
+        );
+        console.error('[SuperArtifact] error context', {
+          id,
+          aggregatedLength: aggregatedContent.length,
+        });
         if (dataStream) {
           (dataStream as any).write({
             type: 'data',
             value: [
               { type: 'superartifact-status', content: 'error' },
-              { type: 'superartifact-error', content: error instanceof Error ? error.message : 'Unknown error' },
-              { type: 'superartifact-metrics', content: streamManager.getMetrics() },
+              {
+                type: 'superartifact-error',
+                content:
+                  error instanceof Error ? error.message : 'Unknown error',
+              },
+              {
+                type: 'superartifact-metrics',
+                content: streamManager.getMetrics(),
+              },
             ],
           });
         }
         throw error;
       } finally {
         streamManager.dispose();
-        console.log('[SuperArtifact] disposed', { id });
       }
     },
   });
@@ -429,7 +499,9 @@ export const updateSuperArtifact = ({
     inputSchema: z.object({
       artifactId: z.string(),
       instruction: z.string().describe('Что нужно изменить'),
-      mode: z.enum(['edit', 'refactor', 'optimize', 'fix', 'extend']).optional(),
+      mode: z
+        .enum(['edit', 'refactor', 'optimize', 'fix', 'extend'])
+        .optional(),
     }),
     execute: async ({ artifactId, instruction, mode = 'edit' }) => {
       // Здесь логика обновления артефакта

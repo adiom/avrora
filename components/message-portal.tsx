@@ -28,10 +28,7 @@ import {
   Calendar,
   Hash,
   Layers,
-  Sparkles,
   ArrowUpRight,
-  Plus,
-  ChevronRight,
   Activity,
   Cpu,
   Zap,
@@ -50,14 +47,19 @@ interface MessagePortalProps {
 // Helper function to get content type config for tool- prefixed types
 function getContentTypeConfig(type: string) {
   if (type.startsWith('tool-')) {
-    return type.includes('result') || type === 'tool-result' 
+    return type.includes('result') || type === 'tool-result'
       ? { icon: Zap, color: 'yellow' }
       : { icon: Cpu, color: 'orange' };
   }
   if (type === 'tool-invocation') {
     return { icon: Cpu, color: 'orange' };
   }
-  return contentTypes[type as keyof typeof contentTypes] || { icon: FileText, color: 'blue' };
+  return (
+    contentTypes[type as keyof typeof contentTypes] || {
+      icon: FileText,
+      color: 'blue',
+    }
+  );
 }
 
 // Типы контента с иконками и цветами
@@ -97,7 +99,6 @@ export function MessagePortal({
           `${window.location.origin}/avrora/message/${uuid}`,
         );
         break;
-
     }
   };
 
@@ -118,10 +119,7 @@ export function MessagePortal({
   return (
     <div
       ref={containerRef}
-      className={cn(
-        'relative w-full max-w-4xl mx-auto',
-        className,
-      )}
+      className={cn('relative w-full max-w-4xl mx-auto', className)}
     >
       <div className="relative">
         <Card
@@ -164,11 +162,66 @@ export function MessagePortal({
                     {meta.areas.length}
                   </Badge>
                 )}
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={e => {e.stopPropagation(); handleAction('copy')}} title="Копировать"><Copy className="w-4 h-4" /></Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={e => {e.stopPropagation(); handleAction('share')}} title="Поделиться"><Share2 className="w-4 h-4" /></Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={e => {e.stopPropagation(); handleAction('pin')}} title="Закрепить"><Pin className="w-4 h-4" /></Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={e => {e.stopPropagation(); handleAction('fork')}} title="Форк"><GitFork className="w-4 h-4" /></Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={e => {e.stopPropagation(); handleAction('copy-link')}} title="Копировать ссылку"><Hash className="w-4 h-4" /></Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleAction('copy');
+                  }}
+                  title="Копировать"
+                >
+                  <Copy className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleAction('share');
+                  }}
+                  title="Поделиться"
+                >
+                  <Share2 className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleAction('pin');
+                  }}
+                  title="Закрепить"
+                >
+                  <Pin className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleAction('fork');
+                  }}
+                  title="Форк"
+                >
+                  <GitFork className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleAction('copy-link');
+                  }}
+                  title="Копировать ссылку"
+                >
+                  <Hash className="w-4 h-4" />
+                </Button>
               </div>
             </div>
           </CardHeader>
@@ -180,7 +233,8 @@ export function MessagePortal({
               {content.parts && content.parts.length > 1 && (
                 <div className="flex gap-2 p-2 bg-gray-100 dark:bg-gray-800 rounded-lg">
                   {content.parts.map((part: any, idx: number) => {
-                    const config = contentTypes[part.type as keyof typeof contentTypes];
+                    const config =
+                      contentTypes[part.type as keyof typeof contentTypes];
                     const Icon = config?.icon || FileText;
                     return (
                       <Button
@@ -210,13 +264,20 @@ export function MessagePortal({
                     )}
                     {content.attachments && content.attachments.length > 0 && (
                       <div className="grid grid-cols-2 gap-2">
-                        {content.attachments.map((attachment: any, idx: number) => (
-                          <div key={idx} className="flex items-center gap-2 p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer">
-                            <FileText className="w-4 h-4" />
-                            <span className="text-sm flex-1">{attachment.name}</span>
-                            <ArrowUpRight className="w-3 h-3" />
-                          </div>
-                        ))}
+                        {content.attachments.map(
+                          (attachment: any, idx: number) => (
+                            <div
+                              key={idx}
+                              className="flex items-center gap-2 p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
+                            >
+                              <FileText className="w-4 h-4" />
+                              <span className="text-sm flex-1">
+                                {attachment.name}
+                              </span>
+                              <ArrowUpRight className="w-3 h-3" />
+                            </div>
+                          ),
+                        )}
                       </div>
                     )}
                   </>
@@ -236,9 +297,13 @@ export function MessagePortal({
                     <div className="text-muted-foreground mb-1">Метрики</div>
                     <div className="flex items-center gap-2">
                       <Activity className="w-3 h-3" />
-                      <span>{meta.analytics.usage?.totalTokens || 0} токенов</span>
+                      <span>
+                        {meta.analytics.usage?.totalTokens || 0} токенов
+                      </span>
                       {meta.analytics.modelId && (
-                        <Badge variant="outline" className="text-xs">{meta.analytics.modelId}</Badge>
+                        <Badge variant="outline" className="text-xs">
+                          {meta.analytics.modelId}
+                        </Badge>
                       )}
                     </div>
                   </div>
@@ -266,7 +331,9 @@ export function MessagePortal({
           {meta.areas && meta.areas.length > 0 && (
             <CardFooter className="border-t">
               <div className="w-full">
-                <div className="text-xs text-muted-foreground mb-2">Используется в комнатах</div>
+                <div className="text-xs text-muted-foreground mb-2">
+                  Используется в комнатах
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {meta.areas.map((area) => (
                     <Badge
@@ -281,7 +348,6 @@ export function MessagePortal({
               </div>
             </CardFooter>
           )}
-          
         </Card>
       </div>
     </div>
@@ -359,7 +425,7 @@ function PartRenderer({ part }: { part: any }) {
         </div>
       );
 
-    case 'tool-invocation':
+    case 'tool-invocation': {
       const toolInvocation = part.toolInvocation;
       if (!toolInvocation) {
         return (
@@ -372,10 +438,12 @@ function PartRenderer({ part }: { part: any }) {
       return (
         <div className="bg-gray-100 dark:bg-gray-800 p-4 rounded-lg space-y-2">
           <div className="flex items-center gap-2">
-            {isResult ? <Zap className="w-4 h-4" /> : <Cpu className="w-4 h-4" />}
-            <span className="font-mono text-sm">
-              {toolInvocation.toolName}
-            </span>
+            {isResult ? (
+              <Zap className="w-4 h-4" />
+            ) : (
+              <Cpu className="w-4 h-4" />
+            )}
+            <span className="font-mono text-sm">{toolInvocation.toolName}</span>
             {toolInvocation.state && (
               <Badge variant="outline" className="text-xs">
                 {toolInvocation.state}
@@ -402,6 +470,7 @@ function PartRenderer({ part }: { part: any }) {
           )}
         </div>
       );
+    }
 
     default:
       return (

@@ -479,10 +479,17 @@ export async function saveSuperArtifact({
 
     // Если тип не входит в разрешённые, маппим на ближайший
     if (!validKinds.includes(type)) {
-      if (type === 'table') kind = 'sheet';
-      else if (['react', 'python', 'node', 'javascript', 'typescript'].includes(type)) kind = 'code';
-      else if (['diagram', 'music', 'video', '3d'].includes(type)) kind = 'text';
-      else kind = 'text'; // По умолчанию
+      if (type === 'table') {
+        kind = 'sheet';
+      } else if (
+        ['react', 'python', 'node', 'javascript', 'typescript'].includes(type)
+      ) {
+        kind = 'code';
+      } else if (['diagram', 'music', 'video', '3d'].includes(type)) {
+        kind = 'text';
+      } else {
+        kind = 'text'; // По умолчанию
+      }
     }
 
     // Сохраняем как document
@@ -529,7 +536,7 @@ export async function getDocumentById({ id }: { id: string }) {
     console.error('Document ID is required but was undefined');
     throw new Error('Document ID is required');
   }
-  
+
   try {
     const documents = await db
       .select()
@@ -1235,15 +1242,20 @@ export async function updateDocument({
 }) {
   try {
     const updateData: any = {};
-    if (title !== undefined) updateData.title = title;
-    if (content !== undefined) updateData.content = content;
-    if (kind !== undefined) updateData.kind = kind;
-    if (visibility !== undefined) updateData.visibility = visibility;
+    if (title !== undefined) {
+      updateData.title = title;
+    }
+    if (content !== undefined) {
+      updateData.content = content;
+    }
+    if (kind !== undefined) {
+      updateData.kind = kind;
+    }
+    if (visibility !== undefined) {
+      updateData.visibility = visibility;
+    }
 
-    return await db
-      .update(document)
-      .set(updateData)
-      .where(eq(document.id, id));
+    return await db.update(document).set(updateData).where(eq(document.id, id));
   } catch (error) {
     console.error('Failed to update document in database');
     throw error;

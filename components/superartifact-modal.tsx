@@ -1,6 +1,11 @@
 'use client';
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
 import SuperArtifactViewer from './superartifact/SuperArtifactViewer';
@@ -16,8 +21,12 @@ interface SuperArtifactModalProps {
   };
 }
 
-export function SuperArtifactModal({ isOpen, onClose, artifact }: SuperArtifactModalProps) {
-  console.log('[SuperArtifactModal] Render props:', { isOpen, artifact });
+export function SuperArtifactModal({
+  isOpen,
+  onClose,
+  artifact,
+}: SuperArtifactModalProps) {
+  //console.log('[SuperArtifactModal] Render props:', { isOpen, artifact });
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
@@ -36,7 +45,7 @@ export function SuperArtifactModal({ isOpen, onClose, artifact }: SuperArtifactM
             </Button>
           </div>
         </DialogHeader>
-        
+
         {artifact ? (
           <div className="mt-4">
             <SuperArtifactViewer
@@ -56,7 +65,7 @@ export function SuperArtifactModal({ isOpen, onClose, artifact }: SuperArtifactM
         ) : (
           <div className="flex items-center justify-center h-64">
             <div className="text-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4" />
               <p className="text-muted-foreground">Загрузка SuperArtifact...</p>
             </div>
           </div>

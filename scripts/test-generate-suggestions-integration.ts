@@ -4,7 +4,7 @@
 import { config } from 'dotenv';
 config({ path: '.env.local' });
 
-async function testGenerateSuggestionsIntegration() {
+function testGenerateSuggestionsIntegration() {
   try {
     // Заглушка: в будущем интеграционный тест логики предложений
     const _placeholder = true;

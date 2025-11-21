@@ -75,8 +75,8 @@ export async function POST(request: NextRequest) {
       (error) => {
         if (error) {
           console.error('[webhook] Failed to start deployment:', error);
-        } else {
         }
+        // Deployment started successfully (no action needed)
       },
     );
 
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
 /**
  * Health check endpoint
  */
-export async function GET() {
+export function GET() {
   return NextResponse.json({
     status: 'ok',
     message: 'GitHub webhook endpoint is ready',

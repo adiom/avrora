@@ -9,7 +9,6 @@
 
 import { SuperArtifact } from '../core/SuperArtifact';
 import type { StreamDelta, RenderOptions } from '../core/types';
-import dynamic from 'next/dynamic';
 import { Suspense, lazy } from 'react';
 
 // Динамически загружаем тяжелый редактор
@@ -89,10 +88,11 @@ export class TextArtifact extends SuperArtifact<'text'> {
       case 'md':
         return new Blob([this.state.content], { type: 'text/markdown' });
 
-      case 'html':
+      case 'html': {
         // Конвертируем markdown в HTML
         const html = await this.convertToHTML();
         return new Blob([html], { type: 'text/html' });
+      }
 
       case 'pdf':
         // Здесь нужна библиотека для PDF

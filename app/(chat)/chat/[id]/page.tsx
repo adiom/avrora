@@ -4,7 +4,9 @@ import { notFound, redirect } from 'next/navigation';
 import { auth } from '@/app/(auth)/auth';
 import Chat from '@/components/chat';
 import { getChatById, getMessagesByChatIdPaginated } from '@/lib/db/queries';
-import DataStreamHandler from '@/components/data-stream-handler';
+
+import { DataStreamHandler } from '@/components/data-stream-handler';
+
 import { DEFAULT_CHAT_MODEL } from '@/lib/ai/models';
 import type { DBMessage } from '@/lib/db/schema';
 // import type { Attachment } from 'ai';
@@ -126,18 +128,15 @@ export default async function Page({
 
   if (!chatModelFromCookie) {
     return (
-      <>
-        <Chat
-          id={chat.id}
-          initialMessages={convertedMessages}
-          initialChatModel={DEFAULT_CHAT_MODEL}
-          initialVisibilityType={chat.visibility}
-          isReadonly={!isOwner}
-          session={session}
-          autoResume={true}
-        />
-        <DataStreamHandler id={id} />
-      </>
+      <Chat
+        id={chat.id}
+        initialMessages={convertedMessages}
+        initialChatModel={DEFAULT_CHAT_MODEL}
+        initialVisibilityType={chat.visibility}
+        isReadonly={!isOwner}
+        session={session}
+        autoResume={true}
+      />
     );
   }
 
@@ -152,7 +151,8 @@ export default async function Page({
         session={session}
         autoResume={true}
       />
-      <DataStreamHandler id={id} />
+      {/* DataStreamHandler expects no props, so remove the id prop */}
+      <DataStreamHandler />
     </>
   );
 }

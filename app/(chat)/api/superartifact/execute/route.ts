@@ -7,7 +7,7 @@
  * - SQL через виртуальную базу
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/app/(auth)/auth';
 import { getDocumentsById } from '@/lib/db/queries';
 
@@ -24,11 +24,12 @@ async function executeCode(code: string, language: string): Promise<any> {
   try {
     switch (language) {
       case 'javascript':
-      case 'typescript':
+      case 'typescript': {
         // В реальности здесь WebContainer
         // Сейчас простая эмуляция
         const result = await executeJavaScript(code);
         return result;
+      }
 
       case 'python':
         // В реальности здесь Pyodide
@@ -62,15 +63,21 @@ async function executeJavaScript(code: string): Promise<any> {
     const sandbox = {
       console: {
         log: (...args: any[]) => {
-          outputs.push(args.map(arg =>
-            typeof arg === 'object' ? JSON.stringify(arg, null, 2) : String(arg)
-          ).join(' '));
+          outputs.push(
+            args
+              .map((arg) =>
+                typeof arg === 'object'
+                  ? JSON.stringify(arg, null, 2)
+                  : String(arg),
+              )
+              .join(' '),
+          );
         },
         error: (...args: any[]) => {
           outputs.push(`[ERROR] ${args.join(' ')}`);
         },
       },
-      setTimeout: (fn: Function, ms: number) => {
+      setTimeout: (fn: () => void, ms: number) => {
         // Эмуляция setTimeout
         return setTimeout(fn, Math.min(ms, 5000)); // Max 5 секунд
       },
@@ -116,10 +123,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body: ExecuteRequest = await request.json();
@@ -132,7 +136,7 @@ export async function POST(request: NextRequest) {
     if (!document || document.userId !== session.user.id) {
       return NextResponse.json(
         { error: 'Document not found or access denied' },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -151,7 +155,7 @@ export async function POST(request: NextRequest) {
     console.error('Error executing code:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

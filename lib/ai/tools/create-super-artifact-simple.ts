@@ -44,49 +44,59 @@ export const createSuperArtifact = ({
 - AI suggestions для улучшений
 - Безопасное выполнение кода
 `,
-inputSchema: z.object({
-  type: z
-    .enum([
-      'text',
-      'code',
-      'image',
-      'table',
-      'react',
-      'python',
-      'node',
-      'diagram',
-      'music',
-      'video',
-      '3d',
-    ])
-    .describe('Тип артефакта'),
-  title: z.string().describe('Заголовок артефакта'),
-  content: z.string().optional().describe('Содержимое артефакта (если уже готово)'),
-  brief: z
-    .object({
-      goal: z.string().optional(),
-      audience: z.string().optional(),
-      tone: z.string().optional(),
-      constraints: z.array(z.string()).optional(),
-      sources: z.array(z.string()).optional(),
-      successCriteria: z.array(z.string()).optional(),
-    })
-    .optional()
-    .describe('Инструкции для генерации контента'),
-  language: z
-    .string()
-    .optional()
-    .describe('Язык программирования для code артефактов'),
-  enableCollaboration: z.boolean().optional(),
-  enableExecution: z.boolean().optional(),
-  metadata: z
-    .record(z.any())
-    .optional()
-    .describe('Дополнительные метаданные'),
-}),
+    inputSchema: z.object({
+      type: z
+        .enum([
+          'text',
+          'code',
+          'image',
+          'table',
+          'react',
+          'python',
+          'node',
+          'diagram',
+          'music',
+          'video',
+          '3d',
+        ])
+        .describe('Тип артефакта'),
+      title: z.string().describe('Заголовок артефакта'),
+      content: z
+        .string()
+        .optional()
+        .describe('Содержимое артефакта (если уже готово)'),
+      brief: z
+        .object({
+          goal: z.string().optional(),
+          audience: z.string().optional(),
+          tone: z.string().optional(),
+          constraints: z.array(z.string()).optional(),
+          sources: z.array(z.string()).optional(),
+          successCriteria: z.array(z.string()).optional(),
+        })
+        .optional()
+        .describe('Инструкции для генерации контента'),
+      language: z
+        .string()
+        .optional()
+        .describe('Язык программирования для code артефактов'),
+      enableCollaboration: z.boolean().optional(),
+      enableExecution: z.boolean().optional(),
+      metadata: z
+        .record(z.any())
+        .optional()
+        .describe('Дополнительные метаданные'),
+    }),
     execute: async (args) => {
       try {
-        const { type, title, content: providedContent, brief, language, metadata } = args;
+        const {
+          type,
+          title,
+          content: providedContent,
+          brief,
+          language,
+          metadata,
+        } = args;
         const id = generateUUID();
 
         // Генерируем контент на основе brief если он не предоставлен
@@ -94,22 +104,22 @@ inputSchema: z.object({
 
         if (!content && brief) {
           // Простая заглушка для контента на основе brief
-          const briefText = JSON.stringify(brief, null, 2);
+          const _briefText = JSON.stringify(brief, null, 2);
           content = `# ${title}\n\n## Описание\n\n${brief.goal || 'Документ создан с помощью SuperArtifact'}\n\n## Детали\n\n- Аудитория: ${brief.audience || 'Общая'}\n- Тон: ${brief.tone || 'Профессиональный'}\n\n## Контент\n\n[Здесь будет основное содержимое документа]\n\n---\n*Создано с помощью SuperArtifact*`;
         }
 
         // Маппинг типов SuperArtifact на ArtifactKind из схемы БД
         const typeMapping: Record<string, string> = {
-          'text': 'text',
-          'code': 'code',
-          'image': 'image',
-          'table': 'sheet',
-          'react': 'code',
-          'python': 'code',
-          'node': 'code',
-          'diagram': 'image',
-          'music': 'text',
-          'video': 'text',
+          text: 'text',
+          code: 'code',
+          image: 'image',
+          table: 'sheet',
+          react: 'code',
+          python: 'code',
+          node: 'code',
+          diagram: 'image',
+          music: 'text',
+          video: 'text',
           '3d': 'code',
         };
 
@@ -154,7 +164,10 @@ inputSchema: z.object({
       } catch (error) {
         console.error('❌ Error creating SuperArtifact:', error);
         return {
-          error: error instanceof Error ? error.message : 'Не удалось создать SuperArtifact',
+          error:
+            error instanceof Error
+              ? error.message
+              : 'Не удалось создать SuperArtifact',
         };
       }
     },
